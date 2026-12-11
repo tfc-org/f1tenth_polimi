@@ -3,6 +3,16 @@
 set -e
 RESOLUTION=${RESOLUTION:-1920x1080x24}
 
+case "${NOVNC_BIND:-127.0.0.1}" in
+    127.0.0.1 | localhost) ;;
+    *)
+        if [ -z "${VNC_PASSWORD:-}" ]; then
+            echo "noVNC: NOVNC_BIND=$NOVNC_BIND opens the desktop to the network; set VNC_PASSWORD in .env" >&2
+            exit 1
+        fi
+        ;;
+esac
+
 # Shared socket dir must be world-writable (sticky) so the ROS user can connect.
 mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix
 rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
