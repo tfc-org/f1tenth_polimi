@@ -1,0 +1,92 @@
+"""The launch files' choices: one mux named as its config, hw:=sim|car, teleop into the mux, a clear stop without polimi_sim."""
+import ast
+import pathlib
+import sys
+import types
+from collections.abc import Callable
+
+import pytest
+
+LAUNCH_DIR = pathlib.Path(__file__).parents[1] / 'launch'
+
+
+def test_common_is_one_mux_named_as_its_config() -> None:
+    from polimi_bringup.selection import MUX
+
+    assert MUX == {'package': 'ackermann_mux', 'executable': 'ackermann_mux', 'name': 'ackermann_mux'}
+
+
+def test_the_mux_is_not_remapped() -> None:
+    source = (LAUNCH_DIR / 'common.launch.py').read_text()
+    assert 'Node(**MUX' in source
+    assert 'remappings' not in source
+
+
+def test_sim_selects_sim_launch() -> None:
+    from polimi_bringup.selection import hardware_launch
+
+    assert hardware_launch('sim') == 'sim.launch.py'
+
+
+def test_car_points_to_car_bringup() -> None:
+    from polimi_bringup.selection import hardware_launch
+
+    with pytest.raises(RuntimeError, match=r'car\.launch\.py comes with car bringup \(TDD_F1tenth plan step 7\)'):
+        hardware_launch('car')
+
+
+def test_unknown_hw_names_both_values() -> None:
+    from polimi_bringup.selection import hardware_launch
+
+    with pytest.raises(RuntimeError, match="hw must be 'car' or 'sim', not 'simm'"):
+        hardware_launch('simm')
+
+
+def _declared(launch_file: str, name: str) -> ast.Call:
+    """The DeclareLaunchArgument call for name in launch_file."""
+    calls = [node for node in ast.walk(ast.parse((LAUNCH_DIR / launch_file).read_text()))
+             if isinstance(node, ast.Call) and getattr(node.func, 'id', None) == 'DeclareLaunchArgument'
+             and node.args and isinstance(node.args[0], ast.Constant) and node.args[0].value == name]
+    assert len(calls) == 1
+    return calls[0]
+
+
+def test_hw_has_no_default() -> None:
+    assert 'default_value' not in [k.arg for k in _declared('stack.launch.py', 'hw').keywords]
+
+
+def test_sim_reads_the_car_configs_unless_told_otherwise() -> None:
+    defaults = {k.arg: k.value for k in _declared('sim.launch.py', 'config_dir').keywords}
+    assert isinstance(defaults['default_value'], ast.Constant)
+    assert defaults['default_value'].value == '~/ws/config'
+
+
+def test_sim_routes_teleop_into_the_mux() -> None:
+    from polimi_bringup.selection import SIM_CAR_ARGUMENTS
+
+    assert SIM_CAR_ARGUMENTS == {'teleop_topic': 'teleop'}
+
+
+def _fake_ament_index(monkeypatch: pytest.MonkeyPatch, resolve: Callable[[str], str]) -> None:
+    packages = types.ModuleType('ament_index_python.packages')
+    packages.get_package_share_directory = resolve  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, 'ament_index_python', types.ModuleType('ament_index_python'))
+    monkeypatch.setitem(sys.modules, 'ament_index_python.packages', packages)
+
+
+def test_sim_car_launch_file_is_in_polimi_sim(monkeypatch: pytest.MonkeyPatch) -> None:
+    from polimi_bringup.selection import sim_car_launch_file
+
+    _fake_ament_index(monkeypatch, lambda name: f'/share/{name}')
+    assert sim_car_launch_file() == '/share/polimi_sim/launch/sim_car.launch.py'
+
+
+def test_sim_without_polimi_sim_says_where_it_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+    from polimi_bringup.selection import sim_car_launch_file
+
+    def missing(name: str) -> str:
+        raise KeyError(name)  # ament_index_python's PackageNotFoundError is a KeyError
+
+    _fake_ament_index(monkeypatch, missing)
+    with pytest.raises(RuntimeError, match='hw:=sim needs polimi_sim: the simulator runs in the arm and x86 images'):
+        sim_car_launch_file()

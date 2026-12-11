@@ -1,0 +1,55 @@
+# polimi_bringup
+
+How the stack starts, and the contract it is built against: the **car interface**. The stack talks to the car only through the topics and frames below. On the car, `f1tenth_system`'s drivers and `orbbec_camera` serve them; in the simulator, `polimi_sim` serves the same ones. The stack cannot tell which one it runs on. The design is in `TDD_F1tenth` (*Architecture*, *Interfaces*, DEC-03 to DEC-10), under `docs/software/PDF_Documentation/car/`.
+
+## Start
+
+```bash
+ros2 launch polimi_bringup stack.launch.py hw:=sim [map:=demo_room] [any sim_car.launch.py argument]
+```
+
+`simcar` (from `docker/ros/bashrc_polimi`) is the shortcut, and `make sim` calls it.
+
+| `hw` | Starts |
+|---|---|
+| `sim` | `common.launch.py` and `sim.launch.py`: `polimi_sim`'s `sim_car.launch.py` with `teleop_topic:=teleop` and `config_dir` defaulting to `~/ws/config` (the car's measured files). Every other argument (`map`, `ideal`, `camera`, `debug_map_to_odom`, ...) passes through; `--show-args` lists only `hw`, so see `ros2 launch polimi_sim sim_car.launch.py --show-args`. Only in the `arm` and `x86` images; elsewhere it stops with `hw:=sim needs polimi_sim` |
+| `car` | Not yet: stops with `car.launch.py comes with car bringup (TDD_F1tenth plan step 7)`. Until then the car starts with `f1tenth_stack`'s `no_lidar_bringup_launch.py` ([Docker](../../../docs/software/docker.md)) |
+
+`hw` has no default: the hardware is always said out loud. The logic (SLAM, localization, line detection, control) joins `stack.launch.py` as it is written.
+
+## The car interface
+
+Only `/ackermann_cmd` goes from the stack to the hardware; every other row comes from the hardware.
+
+| Topic / frame | Type | Car | Simulator |
+|---|---|---|---|
+| `/ackermann_cmd` | `AckermannDriveStamped` | `ackermann_to_vesc` | `actuation_model` |
+| `/teleop` | `AckermannDriveStamped` | `joy_teleop` | `teleop_bridge` (keyboard, Foxglove) |
+| `/joy` | `Joy` | `joy_node` | stand-in, not yet (T-01) |
+| `/scan`, frame `laser` | `LaserScan` | `orbbec_camera` LiDAR | `lidar_model` |
+| `/odom` | `Odometry` | `vesc_to_odom` | `odom_model` |
+| TF `odom → base_link` | TF | `vesc_to_odom` | `odom_model` |
+| camera image, info | `Image`, `CameraInfo` | `orbbec_camera` | `camera_model` |
+| IMU | `Imu` | `orbbec_camera` | `imu_model`, deferred until OI-08 |
+| TF `base_link → laser`, `camera_link` | static TF | `car.launch.py`, from `config/car/*.yaml` | `polimi_sim`, from the same files |
+
+`/drive` (`AckermannDriveStamped`) is inside the stack, not part of the interface: any controller writes it, and it enters the mux at priority 10. The simulator's own topics (`/sim/*`, `ego_racecar/*`, the `sim_world` frame) are for debugging and scoring; the stack never reads them.
+
+## The common layer
+
+`common.launch.py` starts what runs unchanged on the car and in the simulator (DEC-03): today `ackermann_mux` with [`config/mux.yaml`](config/mux.yaml).
+
+| Input | Topic | Priority | Timeout |
+|---|---|---|---|
+| `joystick` | `/teleop` | 100 | 0.2 s |
+| `navigation` | `/drive` | 10 | 0.2 s |
+
+The mux publishes `/ackermann_cmd`. Hold teleop to drive: it wins while it sends, and the input drops 0.2 s after the last message. The e-stop and deadman locks and the AEB input (OI-09) join `mux.yaml` and this layer with the safety step (`TDD_F1tenth` plan step 3).
+
+## Tests
+
+The launch files' choices are plain data in `polimi_bringup/selection.py`, so the tests run without ROS:
+
+```bash
+cd ros2_ws/src/polimi_bringup && python3 -m pytest test -q
+```

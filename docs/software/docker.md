@@ -39,7 +39,7 @@ Inside the container:
 ```bash
 cb [colcon args]                           # colcon build --symlink-install + source, e.g. cb --packages-select f1tenth_stack
 sauce                                      # re-source ROS + workspace
-simcar [map] [launch args]                 # simulator as the car, see simulator.md (arm / x86)
+simcar [map] [launch args]                 # the stack on the simulator (stack.launch.py hw:=sim), see simulator.md (arm / x86)
 ```
 
 `cb` and `sauce` are shell functions, so they also work from a non-interactive shell:
@@ -111,6 +111,8 @@ docker compose up -d jet
 docker compose exec jet bash
 ros2 launch f1tenth_stack no_lidar_bringup_launch.py
 ```
+
+This is upstream's bringup, a stopgap. Our own `car.launch.py` comes with car bringup (`TDD_F1tenth` plan step 7, DEC-06); until then `ros2 launch polimi_bringup stack.launch.py hw:=car` stops with that message.
 
 The VESC packages build with the rest of the workspace: `cb`. What is still missing before the first run is in the TDD's open items (`docs/software/PDF_Documentation/car/`).
 

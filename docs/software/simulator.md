@@ -4,7 +4,7 @@ How to run the simulator: f1tenth_gym (`dev-jax`, JAX on the CPU) and f1tenth_gy
 
 ## Run
 
-One command, `simcar`, starts everything. Build the workspace once before the first run.
+One command, `simcar`, starts everything: the stack's common layer (the mux, from [`polimi_bringup`](../../ros2_ws/src/polimi_bringup/README.md)) and the simulator, as `stack.launch.py hw:=sim`. Build the workspace once before the first run.
 
 ```bash
 docker compose up -d arm
@@ -26,7 +26,7 @@ docker compose exec arm bash -c "source /etc/bashrc_polimi && simcar levine idea
 ```
 
 - From the host, the same in one line each: `bash scripts/sim/start.real.sh`, `start.ideal.sh`, `start.teleop.sh`, `reset.sh`, `stop.sh` (see [scripts/sim](../../scripts/sim/README.md)), or `make sim`, `make sim-ideal`, `make teleop`, `make reset`, `make stop` from the root `Makefile`.
-- `simcar [map] [launch args]` is a shell function from `docker/ros/bashrc_polimi`. `map` is a file name in `maps/` (ours or the defaults, below). It passes `config_dir:=~/ws/config`; the rest goes to `ros2 launch polimi_sim sim_car.launch.py`.
+- `simcar [map] [launch args]` is a shell function from `docker/ros/bashrc_polimi`. `map` is a file name in `maps/` (ours or the defaults, below). It runs `ros2 launch polimi_bringup stack.launch.py hw:=sim` with `config_dir:=~/ws/config`; the rest passes through to `polimi_sim`'s `sim_car.launch.py`.
 - The car only moves when commanded (teleop or `/drive`).
 - Stop: `Ctrl-C`.
 
@@ -107,7 +107,7 @@ There are two frame trees, and by default nothing connects them: `map → ego_ra
 
 ## Drive (teleop)
 
-Teleop goes through the mux, exactly like the joystick on the car. Use the Foxglove **Teleop** panel on `/cmd_vel` (up / down as `linear-x`, left / right as `angular-z`, which is the steering angle in rad), or the keyboard in a second shell:
+Teleop goes through the stack's mux (`polimi_bringup`'s `mux.yaml`), exactly like the joystick on the car. Use the Foxglove **Teleop** panel on `/cmd_vel` (up / down as `linear-x`, left / right as `angular-z`, which is the steering angle in rad), or the keyboard in a second shell:
 
 ```bash
 docker compose exec arm bash \
@@ -176,6 +176,15 @@ The model logic is plain Python without ROS, unit-tested on synthetic data:
 
 ```bash
 docker compose exec arm bash -c "source /etc/bashrc_polimi && cd ~/ws/src/f1tenth_gym_ros/polimi_sim && python3 -m pytest test -q"
+```
+
+## The simulator alone
+
+No mux and no stack: `polimi_sim` with `teleop_bridge` publishing straight on `/ackermann_cmd` (its `teleop_topic`), so the keyboard drives with no 0.2 s timeout and nothing else can drive. A bare clone of the fork runs this way:
+
+```bash
+docker compose exec arm bash \
+  -c "source /etc/bashrc_polimi && ros2 launch polimi_sim sim_car.launch.py config_dir:=\$HOME/ws/config"
 ```
 
 ## The gym alone
