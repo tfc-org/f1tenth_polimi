@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>polimi_bringup</name>
+  <version>0.1.0</version>
+  <description>The car interface and how the stack starts: stack.launch.py hw:=car|sim, the common layer (our mux), our configs.</description>
+  <maintainer email="tommasofabrizio.costantini@mail.polimi.it">TF-Costantini</maintainer>
+  <license>MIT</license>
+
+  <exec_depend>ackermann_mux</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <!-- hw:=sim also needs polimi_sim (the f1tenth_gym_ros submodule). Not listed: the jet image has no gym,
+       and sim.launch.py looks it up only when hw:=sim runs. -->
+
+  <test_depend>python3-pytest</test_depend>
+  <test_depend>python3-yaml</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
