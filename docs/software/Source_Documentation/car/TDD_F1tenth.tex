@@ -14,6 +14,7 @@
 \docclassification{Public}
 
 \newcommand{\prop}{\target{Proposed}}
+\newcommand{\planned}{\target{Planned}}
 
 \begin{document}
 \docfrontmatter{
@@ -51,17 +52,17 @@ This document defines how the car's software is built: the layers of the stack, 
 \end{itemize}
 
 \subsection{Status Conventions}
-\dec\ agreed \quad \prop\ proposed, waiting for the team's confirmation \quad \target{V2} later phase \quad \tbd\ open.
+\dec\ agreed \quad \planned\ decided, not built yet \quad \prop\ proposed, waiting for the team's confirmation \quad \target{V2} later phase \quad \tbd\ open.
 
 \begin{caveat}
-\textbf{Today versus target.} The images run ROS~2 Jazzy and the drivers come from \code{jazzy-polimi}: the Jazzy migration (\cref{sec:migration}) is done: the simulator runs the JAX gym and our fork of the bridge, the submodule \code{ros2\_ws/src/f1tenth\_gym\_ros}, with \code{polimi\_sim} inside. The forks' default branches are the Jazzy ones, and the Humble images and volumes are removed. This document describes the Jazzy stack; what is not built yet is marked \prop\ or \tbd.
+\textbf{Today versus target.} The images run ROS~2 Jazzy and the drivers come from \code{jazzy-polimi}: the Jazzy migration (\cref{sec:migration}) is done: the simulator runs the JAX gym and our fork of the bridge, the submodule \code{ros2\_ws/src/f1tenth\_gym\_ros}, with \code{polimi\_sim} inside. The forks' default branches are the Jazzy ones, and the Humble images and volumes are removed. This document describes the Jazzy stack; what is not built yet is marked \planned\ or \tbd.
 \end{caveat}
 
 % ============================================================================
 \section{Architecture}\label{sec:arch}
 % ============================================================================
 \begin{takeaway}
-\textbf{Key point.} One stack, two cars. The stack talks to the car only through a fixed set of ROS topics and TF frames, the \term{car interface}. On the car, \code{f1tenth\_system}'s drivers and \code{orbbec\_camera} serve it. In the simulator, our fork of \code{f1tenth\_gym\_ros} serves the same interface. The stack cannot tell which one it is running on, and neither fork depends on anything of ours. \prop
+\textbf{Key point.} One stack, two cars. The stack talks to the car only through a fixed set of ROS topics and TF frames, the \term{car interface}. On the car, \code{f1tenth\_system}'s drivers and \code{orbbec\_camera} serve it. In the simulator, our fork of \code{f1tenth\_gym\_ros} serves the same interface. The stack cannot tell which one it is running on, and neither fork depends on anything of ours. \planned
 \end{takeaway}
 
 \subsection{Component View}
@@ -211,7 +212,7 @@ VESC 6 MkVI & USB, \code{/dev/sensors/vesc} (udev rule \tbd) & \code{vesc\_drive
 Dependencies point one way only: from our repo outwards. Neither fork knows our stack exists (DEC-08).
 
 \subsubsection{Launch}
-One entry point, \code{stack.launch.py}, with \code{hw:=car} or \code{hw:=sim}. It always starts the common layer and the logic asked for, plus exactly one hardware launch. \prop
+One entry point, \code{stack.launch.py}, with \code{hw:=car} or \code{hw:=sim}. It always starts the common layer and the logic asked for, plus exactly one hardware launch. \planned
 \begin{itemize}
   \item \code{stack.launch.py hw:=car|sim}
   \begin{itemize}
@@ -232,14 +233,14 @@ Today the car starts with \code{f1tenth\_stack}'s \code{no\_lidar\_bringup\_laun
 \endhead
 DEC-01 & ROS~2 Jazzy on every image \dec & Humble ends on 31 May 2027, before or during the summer school; Jazzy is supported to 31 May 2029. Lyrical is too new: no \code{f1tenth\_gym\_ros} branch, no JetPack for its Ubuntu. (OI-13, 21 Oct 2026.) \\
 DEC-02 & One image rebuild adds \code{nav2\_amcl}, \code{robot\_localization}, \code{image\_transport\_plugins}, \code{cv\_bridge} \dec & In the Jazzy base apt layer, so AMCL and the EKF can be tried before any stack package exists. \code{cv\_bridge} brings apt's \code{python3-opencv}; the apt layer goes first and pip after, so the gym's pip \code{cv2} and NumPy shadow apt's. Python nodes never import \code{cv\_bridge} (its Python module breaks under the gym's NumPy~2) and convert images with NumPy; C++ nodes are unaffected. A \code{numpy<2} pin is no fallback, as the JAX gym needs NumPy $\geq$ 2.2: if a Python node ever needs \code{cv\_bridge}, build it from source against NumPy~2. Checked after the rebuild (\cref{sec:migration}, step 1). (OI-10, 22 Oct 2026.) \\
-DEC-03 & Seam below the mux, at \code{/ackermann\_cmd} \prop & The simulator replaces the VESC, the motor, the chassis and the sensors, nothing above them. With the mux above the seam, takeover, deadman and AEB are the same nodes in both places. (R1) \\
-DEC-04 & Plain topics are the contract; no extension mechanism \prop & Our launch includes the fork's launch with two arguments; one switch, \code{hw:=}. No new code in the fork, and the contract can be checked with \code{ros2 topic info} on both sides. (R2) \\
-DEC-05 & \code{polimi\_bringup} holds the contract and the launches; one package per function for the logic \prop & Functions have different dependencies (the camera stack versus none) and their own tests; one bringup package keeps how it all starts in one place. (R3) \\
-DEC-06 & Our own \code{car.launch.py}, not \code{f1tenth\_stack}'s bringup \prop & Upstream's \code{bringup\_launch.py} starts the Hokuyo driver, its own mux and a hard-coded laser TF, none of which match our car. \code{f1tenth\_system} stays a pure upstream fork: the scope's ``our fork, extended with all our drivers'' (\code{RASD\_F1tenth} C-022) becomes ``its driver packages, launched by our bringup''. (R4) \\
-DEC-07 & Our own \code{mux.yaml}, in \code{polimi\_bringup/config/} \prop & Starts from today's values (joystick 100, autonomy 10). OI-09 adds the e-stop and deadman locks and the AEB input, and those are ours, not upstream's. (R5) \\
-DEC-08 & The simulator fork runs from a bare clone, after the Jazzy migration \prop & During the migration the fork keeps \code{ackermann\_mux} in \code{sim\_car.launch.py} and needs \code{f1tenth\_system} next to it, so the migration changes only the distro, the gym and the repo layout (8 Nov 2026). Afterwards, with \code{polimi\_bringup}'s \code{common.launch.py}: \code{polimi\_sim} drops the mux node and its \code{ackermann\_mux} and \code{f1tenth\_stack} dependencies, and gains \code{teleop\_topic} (default \code{ackermann\_cmd}). Earlier, the simulator would have no mux until the common layer exists. (R6) \\
-DEC-09 & The hardware side publishes the mount TF, from the same files \prop & Car: \code{car.launch.py} from \code{config/car/*.yaml}. Simulator: \code{polimi\_sim} from the same files via \code{config\_dir}. One file, two readers. (R7) \\
-DEC-10 & \code{odom}\arrowto\code{base\_link} has one owner at a time \prop & The odometry publishes it until the EKF lands (OI-08); then the EKF does, and \code{publish\_tf} goes off on car and simulator in the same change. Two publishers make the tree jump. (R8) \\
+DEC-03 & Seam below the mux, at \code{/ackermann\_cmd} \dec & The simulator replaces the VESC, the motor, the chassis and the sensors, nothing above them: it offers the interface of a car with no brain. All driving code, the mux and the safety nodes are what is under test and plug in unchanged, so takeover, deadman and AEB are the same nodes in both places. (R1; confirmed 11 Dec 2026.) \\
+DEC-04 & Plain topics are the contract; no extension mechanism \dec & Our launch includes the fork's launch with two arguments; one switch, \code{hw:=}. No new code in the fork, and the contract can be checked with \code{ros2 topic info} on both sides. (R2) \\
+DEC-05 & \code{polimi\_bringup} holds the contract and the launches; one package per function for the logic \dec & Functions have different dependencies (the camera stack versus none) and their own tests; one bringup package keeps how it all starts in one place. (R3) \\
+DEC-06 & Our own \code{car.launch.py}, not \code{f1tenth\_stack}'s bringup \dec & Upstream's \code{bringup\_launch.py} starts the Hokuyo driver, its own mux and a hard-coded laser TF, none of which match our car. \code{f1tenth\_system} stays a pure upstream fork: the scope's ``our fork, extended with all our drivers'' (\code{RASD\_F1tenth} C-022) becomes ``its driver packages, launched by our bringup''. (R4) \\
+DEC-07 & Our own \code{mux.yaml}, in \code{polimi\_bringup/config/} \dec & Starts from today's values (joystick 100, autonomy 10). OI-09 adds the e-stop and deadman locks and the AEB input, and those are ours, not upstream's. (R5) \\
+DEC-08 & The simulator fork runs from a bare clone, after the Jazzy migration \dec & During the migration the fork keeps \code{ackermann\_mux} in \code{sim\_car.launch.py} and needs \code{f1tenth\_system} next to it, so the migration changes only the distro, the gym and the repo layout (8 Nov 2026). Afterwards, with \code{polimi\_bringup}'s \code{common.launch.py}: \code{polimi\_sim} drops the mux node and its \code{ackermann\_mux} and \code{f1tenth\_stack} dependencies, and gains \code{teleop\_topic} (default \code{ackermann\_cmd}). Earlier, the simulator would have no mux until the common layer exists. (R6) \\
+DEC-09 & The hardware side publishes the mount TF, from the same files \dec & Car: \code{car.launch.py} from \code{config/car/*.yaml}. Simulator: \code{polimi\_sim} from the same files via \code{config\_dir}. One file, two readers. (R7) \\
+DEC-10 & \code{odom}\arrowto\code{base\_link} has one owner at a time \dec & The odometry publishes it until the EKF lands (OI-08); then the EKF does, and \code{publish\_tf} goes off on car and simulator in the same change. Two publishers make the tree jump. (R8) \\
 DEC-11 & Everything runs in Docker, code bind-mounted \dec & Same images on Mac, PC and car; the host needs only Docker and git. \\
 DEC-12 & In a fork, upstream's files take only upstreamable fixes; our code lives in \code{polimi\_*} packages, in our repo or in a fork's own folder \dec & Upstream fixes can be pulled and offered back, one commit each; only fixes we cannot make from outside touch upstream's files. \code{polimi\_sim} lives in the simulator fork's \code{polimi\_sim/} folder, never mixed with upstream's files (RASD NFR-MNT-001). \\
 DEC-13 & JetPack 7.2.1 on the Orin Nano \dec & Jetson Linux 39.2.1, Ubuntu 24.04 like the \code{ros:jazzy} containers, CUDA 13: the GPU is usable from the container (RASD C-024), for example by a learned line detector (OI-06). JetPack 6 is Ubuntu 22.04, where a 24.04 container runs on the CPU only. (8 Nov 2026.) \\
@@ -261,8 +262,8 @@ The measured car lives in \code{ros2\_ws/config/}, written once and read by both
 \code{config/lidar/sl450.yaml} & simulator & SL450 model: 40\,Hz, 270\textdegree, 0.2\textdegree, ranges 0.05--25\,m, noise, dropout \\
 \code{config/maps/*.yaml} \tbd & simulator & our track maps; until then the fork's \code{polimi\_sim/config/defaults/maps/} (\code{spielberg}, \code{levine}) \\
 \code{maps/} & SLAM, AMCL & saved room maps \\
-\code{polimi\_bringup/config/mux.yaml} \prop & mux & priorities, timeouts (0.2\,s), locks \\
-\code{polimi\_bringup/config/} slam, amcl, ekf \prop & logic & node parameters \\
+\code{polimi\_bringup/config/mux.yaml} \planned & mux & priorities, timeouts (0.2\,s), locks \\
+\code{polimi\_bringup/config/} slam, amcl, ekf \planned & logic & node parameters \\
 \code{vesc.yaml} (\code{f1tenth\_stack}) & VESC driver & gains, servo offset, wheelbase \\
 \code{joy\_teleop.yaml} (\code{f1tenth\_stack}) & joystick teleop & button map: LB enables \code{/teleop}; RB's \code{autonomous\_control} gates nothing today (OI-09) \\
 \bottomrule
@@ -272,7 +273,7 @@ The measured car lives in \code{ros2\_ws/config/}, written once and read by both
 \section{Interfaces}\label{sec:interfaces}
 % ============================================================================
 \begin{docfigure}[{\subsection{The car interface}
-\Cref{fig:iface} and the table after it are the contract the stack is built against; the table becomes the README of \code{polimi\_bringup} \prop. All message types are standard ROS ones, so no interface package is needed. Exact camera and IMU topic names follow \code{orbbec\_camera}'s defaults, so the car needs no remaps \tbd[T-02].
+\Cref{fig:iface} and the table after it are the contract the stack is built against; the table becomes the README of \code{polimi\_bringup} \planned. All message types are standard ROS ones, so no interface package is needed. Exact camera and IMU topic names follow \code{orbbec\_camera}'s defaults, so the car needs no remaps \tbd[T-02].
 
 Only \code{/ackermann\_cmd} goes from the stack to the hardware; every other row comes from the hardware.}]
 % BEGIN shared-figure car-interface (identical in TDD_F1tenth and TDD_Gym; make build checks it)
@@ -530,7 +531,7 @@ As in \code{RASD\_F1tenth}: AC-V1-01 to 04 for the base platform, AC-V2-A or AC-
 T-01 & Deadman and e-stop in the simulator & Docker Desktop on macOS has no USB passthrough, so there is no joystick in the container. The locks need a stand-in for \code{/joy}: a keyboard or Foxglove key that holds the deadman and toggles the emergency stop, built with the OI-09 locks (Plan, step 3). \\
 T-02 & Camera and IMU topic names [VERIFY] & From \code{orbbec\_camera}'s Gemini launch, once the camera is on the bench; the simulator's camera model uses the same names. \\
 T-03 & LiDAR frame name [VERIFY] & From \code{orbbec\_camera}'s \code{lidar.launch.py}; set it to \code{laser} in \code{car.launch.py} if it differs. \\
-T-04 & Confirm DEC-03 to DEC-10 & DEC-08 is decided to follow the Jazzy migration (8 Nov 2026). The others are still Proposed; with DEC-06, \code{RASD\_F1tenth} C-022 is reworded. \\
+T-04 & Confirm DEC-03 to DEC-10 & Done (11 Dec 2026): all confirmed. DEC-08 had been decided to follow the Jazzy migration (8 Nov 2026). With DEC-06, \code{RASD\_F1tenth} C-022 is reworded. \\
 T-05 & Wheelbase & \code{vesc.yaml} has 0.25\,m, the simulated odometry the gym's 0.3302\,m. Measure the car and align both. \\
 T-06 & Mount measurements [MEASURE] & \code{laser\_mount.yaml} holds f1tenth's defaults; the camera mount comes from the calibration procedure (FR-DRV-005). \\
 T-07 & VESC device & udev rule on the Jetson for \code{/dev/sensors/vesc}, expected by \code{vesc.yaml}. \\
