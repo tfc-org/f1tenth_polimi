@@ -14,6 +14,7 @@
 \docclassification{Public}
 
 \newcommand{\prop}{\target{Proposed}}
+\newcommand{\planned}{\target{Planned}}
 
 \begin{document}
 \docfrontmatter{
@@ -51,17 +52,17 @@ This document defines how the car's software is built: the layers of the stack, 
 \end{itemize}
 
 \subsection{Status Conventions}
-\dec\ agreed \quad \prop\ proposed, waiting for the team's confirmation \quad \target{V2} later phase \quad \tbd\ open.
+\dec\ agreed \quad \planned\ decided, not built yet \quad \prop\ proposed, waiting for the team's confirmation \quad \target{V2} later phase \quad \tbd\ open.
 
 \begin{caveat}
-\textbf{Today versus target.} The images run ROS~2 Jazzy and the drivers come from \code{jazzy-polimi}: the Jazzy migration (\cref{sec:migration}) is done: the simulator runs the JAX gym and our fork of the bridge, the submodule \code{ros2\_ws/src/f1tenth\_gym\_ros}, with \code{polimi\_sim} inside. The forks' default branches are the Jazzy ones, and the Humble images and volumes are removed. This document describes the Jazzy stack; what is not built yet is marked \prop\ or \tbd.
+\textbf{Today versus target.} The images run ROS~2 Jazzy and the drivers come from \code{jazzy-polimi}: the Jazzy migration (\cref{sec:migration}) is done: the simulator runs the JAX gym and our fork of the bridge, the submodule \code{ros2\_ws/src/f1tenth\_gym\_ros}, with \code{polimi\_sim} inside. The forks' default branches are the Jazzy ones, and the Humble images and volumes are removed. This document describes the Jazzy stack; what is not built yet is marked \planned\ or \tbd.
 \end{caveat}
 
 % ============================================================================
 \section{Architecture}\label{sec:arch}
 % ============================================================================
 \begin{takeaway}
-\textbf{Key point.} One stack, two cars. The stack talks to the car only through a fixed set of ROS topics and TF frames, the \term{car interface}. On the car, \code{f1tenth\_system}'s drivers and \code{orbbec\_camera} serve it. In the simulator, our fork of \code{f1tenth\_gym\_ros} serves the same interface. The stack cannot tell which one it is running on, and neither fork depends on anything of ours. \prop
+\textbf{Key point.} One stack, two cars. The stack talks to the car only through a fixed set of ROS topics and TF frames, the \term{car interface}. On the car, \code{f1tenth\_system}'s drivers and \code{orbbec\_camera} serve it. In the simulator, our fork of \code{f1tenth\_gym\_ros} serves the same interface. The stack cannot tell which one it is running on, and neither fork depends on anything of ours. \planned
 \end{takeaway}
 
 \subsection{Component View}
@@ -211,7 +212,7 @@ VESC 6 MkVI & USB, \code{/dev/sensors/vesc} (udev rule \tbd) & \code{vesc\_drive
 Dependencies point one way only: from our repo outwards. Neither fork knows our stack exists (DEC-08).
 
 \subsubsection{Launch}
-One entry point, \code{stack.launch.py}, with \code{hw:=car} or \code{hw:=sim}. It always starts the common layer and the logic asked for, plus exactly one hardware launch. \prop
+One entry point, \code{stack.launch.py}, with \code{hw:=car} or \code{hw:=sim}. It always starts the common layer and the logic asked for, plus exactly one hardware launch. \planned
 \begin{itemize}
   \item \code{stack.launch.py hw:=car|sim}
   \begin{itemize}
@@ -261,8 +262,8 @@ The measured car lives in \code{ros2\_ws/config/}, written once and read by both
 \code{config/lidar/sl450.yaml} & simulator & SL450 model: 40\,Hz, 270\textdegree, 0.2\textdegree, ranges 0.05--25\,m, noise, dropout \\
 \code{config/maps/*.yaml} \tbd & simulator & our track maps; until then the fork's \code{polimi\_sim/config/defaults/maps/} (\code{spielberg}, \code{levine}) \\
 \code{maps/} & SLAM, AMCL & saved room maps \\
-\code{polimi\_bringup/config/mux.yaml} \prop & mux & priorities, timeouts (0.2\,s), locks \\
-\code{polimi\_bringup/config/} slam, amcl, ekf \prop & logic & node parameters \\
+\code{polimi\_bringup/config/mux.yaml} \planned & mux & priorities, timeouts (0.2\,s), locks \\
+\code{polimi\_bringup/config/} slam, amcl, ekf \planned & logic & node parameters \\
 \code{vesc.yaml} (\code{f1tenth\_stack}) & VESC driver & gains, servo offset, wheelbase \\
 \code{joy\_teleop.yaml} (\code{f1tenth\_stack}) & joystick teleop & button map: LB enables \code{/teleop}; RB's \code{autonomous\_control} gates nothing today (OI-09) \\
 \bottomrule
@@ -272,7 +273,7 @@ The measured car lives in \code{ros2\_ws/config/}, written once and read by both
 \section{Interfaces}\label{sec:interfaces}
 % ============================================================================
 \begin{docfigure}[{\subsection{The car interface}
-\Cref{fig:iface} and the table after it are the contract the stack is built against; the table becomes the README of \code{polimi\_bringup} \prop. All message types are standard ROS ones, so no interface package is needed. Exact camera and IMU topic names follow \code{orbbec\_camera}'s defaults, so the car needs no remaps \tbd[T-02].
+\Cref{fig:iface} and the table after it are the contract the stack is built against; the table becomes the README of \code{polimi\_bringup} \planned. All message types are standard ROS ones, so no interface package is needed. Exact camera and IMU topic names follow \code{orbbec\_camera}'s defaults, so the car needs no remaps \tbd[T-02].
 
 Only \code{/ackermann\_cmd} goes from the stack to the hardware; every other row comes from the hardware.}]
 % BEGIN shared-figure car-interface (identical in TDD_F1tenth and TDD_Gym; make build checks it)
