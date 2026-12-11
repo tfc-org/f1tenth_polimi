@@ -14,14 +14,16 @@ cb() {
     (cd "$HOME/ws" && colcon build --symlink-install "${paths[@]}" "$@") && sauce
 }
 
-# Simulator as the car (polimi_sim): gym + LiDAR / actuation / odometry models + the car's mux.
+# The stack on the simulator: polimi_bringup's stack.launch.py hw:=sim, the common layer (our mux) plus
+# polimi_sim (gym + LiDAR / actuation / odometry / camera models), teleop into the mux as the joystick on the car.
 #   simcar                    -> map spielberg, laser sl450
 #   simcar spielberg debug_map_to_odom:=truth
 #   simcar spielberg lidar:=sl450
 #   simcar spielberg ideal:=true      -> no imperfections, to compare
 # The first argument is a map: a file name in maps/ of ~/ws/config or polimi_sim's defaults. The rest goes straight to ros2 launch.
+# The bare simulator, no mux, teleop straight to /ackermann_cmd: ros2 launch polimi_sim sim_car.launch.py.
 simcar() {
     local map="spielberg"
     if [ $# -gt 0 ] && [[ "$1" != *":="* ]]; then map="$1"; shift; fi
-    ros2 launch polimi_sim sim_car.launch.py map:="$map" config_dir:="$HOME/ws/config" foxglove_port:="${FOXGLOVE_PORT:-8765}" "$@"
+    ros2 launch polimi_bringup stack.launch.py hw:=sim map:="$map" config_dir:="$HOME/ws/config" foxglove_port:="${FOXGLOVE_PORT:-8765}" "$@"
 }
