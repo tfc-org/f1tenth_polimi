@@ -26,27 +26,29 @@ x-user-args: &user-args
   UID: "${HOST_UID:?set HOST_UID in .env (id -u)}"
   GID: "${HOST_GID:?set HOST_GID in .env (id -g)}"
 
+x-env: &env
+  # GUI goes to the novnc service (virtual display :1), viewed in the browser.
+  DISPLAY: ":1"
+  LIBGL_ALWAYS_SOFTWARE: "1"
+  USER: ${USER}
+  ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-48}
+  RMW_IMPLEMENTATION: rmw_zenoh_cpp
+  RCUTILS_COLORIZED_OUTPUT: "1"
+  FOXGLOVE_PORT: ${FOXGLOVE_PORT:-8765}   # simcar hands it to foxglove_bridge
+  TERM: xterm-256color
+
 x-common: &common
   ipc: host
   privileged: true
   shm_size: "1gb"
   stdin_open: true
   tty: true
-  # Starts the zenoh router in the background, then keeps the container alive.
+  # Starts the zenoh router (docker/ros/zenoh_router.sh) in the background, then keeps the container alive.
   command: >
     bash -c "source /opt/ros/$$ROS_DISTRO/setup.bash &&
-    (ros2 run rmw_zenoh_cpp rmw_zenohd > /tmp/zenohd.log 2>&1 &) ;
+    (/etc/zenoh_router.sh > /tmp/zenohd.log 2>&1 &) ;
     exec tail -f /dev/null"
-  environment:
-    # GUI goes to the novnc service (virtual display :1), viewed in the browser.
-    - DISPLAY=:1
-    - LIBGL_ALWAYS_SOFTWARE=1
-    - USER=${USER}
-    - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-48}
-    - RMW_IMPLEMENTATION=rmw_zenoh_cpp
-    - RCUTILS_COLORIZED_OUTPUT=1
-    - FOXGLOVE_PORT=${FOXGLOVE_PORT:-8765}   # simcar hands it to foxglove_bridge
-    - TERM=xterm-256color
+  environment: *env
 
 services:
   # Optional virtual display + browser viewer for RViz. Opt-in: --profile gui
@@ -58,7 +60,8 @@ services:
     environment:
       - RESOLUTION=${NOVNC_RESOLUTION:-1920x1080x24}
       - VNC_PASSWORD=${VNC_PASSWORD:-}
-    # 127.0.0.1 = only this computer. On the car set NOVNC_BIND=0.0.0.0 (and a VNC_PASSWORD).
+      - NOVNC_BIND=${NOVNC_BIND:-127.0.0.1}
+    # 127.0.0.1 = only this computer. On the car set NOVNC_BIND=0.0.0.0 and a VNC_PASSWORD: without one it refuses to start.
     ports:
       - "${NOVNC_BIND:-127.0.0.1}:${NOVNC_PORT:-8080}:8080"
     volumes:
@@ -86,6 +89,7 @@ services:
       - ./docker/ros/python3-ros:/opt/ros-python/bin/python:ro   # IDE interpreter with the ROS environment
       - x11socket:/tmp/.X11-unix
       - ./docker/ros/bashrc_polimi:/etc/bashrc_polimi:ro   # live: edit, then open a new shell
+      - ./docker/ros/zenoh_router.sh:/etc/zenoh_router.sh:ro
       - build_jazzy_arm:/home/${USER}/ws/build
       - install_jazzy_arm:/home/${USER}/ws/install
       - log_jazzy_arm:/home/${USER}/ws/log
@@ -111,6 +115,7 @@ services:
       - ./docker/ros/python3-ros:/opt/ros-python/bin/python:ro   # IDE interpreter with the ROS environment
       - x11socket:/tmp/.X11-unix
       - ./docker/ros/bashrc_polimi:/etc/bashrc_polimi:ro   # live: edit, then open a new shell
+      - ./docker/ros/zenoh_router.sh:/etc/zenoh_router.sh:ro
       - build_jazzy_x86:/home/${USER}/ws/build
       - install_jazzy_x86:/home/${USER}/ws/install
       - log_jazzy_x86:/home/${USER}/ws/log
@@ -128,6 +133,13 @@ services:
     <<: *common
     network_mode: host
     runtime: nvidia
+    environment:
+      <<: *env
+      # H3: the router listens on loopback, plus the laptop link when ZENOH_LAPTOP_LINK is set in .env;
+      # the nodes reach it on 127.0.0.1.
+      ZENOH_ROUTER_LOCAL: "1"
+      ZENOH_LAPTOP_LINK: ${ZENOH_LAPTOP_LINK:-}
+      ZENOH_CONFIG_OVERRIDE: connect/endpoints=["tcp/127.0.0.1:7447"]
     volumes:
       - ./ros2_ws/src:/home/${USER}/ws/src:rw
       - ./ros2_ws/config:/home/${USER}/ws/config:rw
@@ -137,6 +149,7 @@ services:
       - ./docker/ros/python3-ros:/opt/ros-python/bin/python:ro   # IDE interpreter with the ROS environment
       - x11socket:/tmp/.X11-unix
       - ./docker/ros/bashrc_polimi:/etc/bashrc_polimi:ro   # live: edit, then open a new shell
+      - ./docker/ros/zenoh_router.sh:/etc/zenoh_router.sh:ro
       - build_jazzy_jet:/home/${USER}/ws/build
       - install_jazzy_jet:/home/${USER}/ws/install
       - log_jazzy_jet:/home/${USER}/ws/log

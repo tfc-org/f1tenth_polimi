@@ -5,12 +5,7 @@
 # Repo root: the scripts work from any directory.
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 
-if [ -z "${SERVICE:-}" ]; then
-    case "$(uname -m)" in
-        arm64 | aarch64) SERVICE=arm ;;
-        *) SERVICE=x86 ;;
-    esac
-fi
+[ -n "${SERVICE:-}" ] || SERVICE=$(bash scripts/sim/.utils/service.sh)
 
 # Run a command in the container with ROS, the workspace and our shell helpers loaded.
 in_container() {

@@ -10,12 +10,12 @@ Pick the service for your machine. `arm` is used in the examples; replace it wit
 |---|---|---|---|
 | `arm` | Apple Silicon Mac | yes | ports: `8765` (Foxglove) |
 | `x86` | Linux / Windows PC | yes | ports: `8765` (Foxglove) |
-| `jet` | Orin Nano on the car | no | host |
+| `jet` | Orin Nano on the car | no | host; Zenoh router on `127.0.0.1` (+ `ZENOH_LAPTOP_LINK`) |
 | `novnc` | Optional browser display for RViz (profile `gui`) | – | port `8080` |
 
 - One image per target, built from `docker/ros/Dockerfile` on `ros:jazzy` (Ubuntu 24.04, Python 3.12). The distro is the build argument `ROS_DISTRO`; images are tagged `f1tenth_polimi:jazzy_<service>`.
 - The container user gets the host's UID and GID (`HOST_UID`, `HOST_GID`). The base image's own `ubuntu` user (UID 1000) is removed first, so a host UID of 1000 (usual on the Jetson and on Linux PCs) works too.
-- Bind mounts: `ros2_ws/src`, `ros2_ws/config`, `ros2_ws/maps`, `ros2_ws/runs` (the simulator's lap CSVs), `docker/ros/bashrc_polimi` (read-only, over the copy baked into the image), and `docker/ros/python3-ros` (read-only, see [PyCharm interpreter](#pycharm-interpreter)).
+- Bind mounts: `ros2_ws/src`, `ros2_ws/config`, `ros2_ws/maps`, `ros2_ws/runs` (the simulator's lap CSVs), `docker/ros/bashrc_polimi` (read-only, over the copy baked into the image), `docker/ros/zenoh_router.sh` (read-only: starts the Zenoh router), and `docker/ros/python3-ros` (read-only, see [PyCharm interpreter](#pycharm-interpreter)).
 - `build/`, `install/`, `log/` live in Docker volumes named after the distro (`build_jazzy_arm`, …), not in the repo: build output stays out of git and is kept between container restarts.
 - Ports bind to `127.0.0.1` only.
 - Each worktree is its own compose project (named after its folder), with its own containers and build volumes. To run a second simulator from another worktree, give it another Foxglove port: `FOXGLOVE_PORT=8766 make sim`. The port is the same inside the container: `foxglove_bridge` listens on it, so every log line names the port to connect to.
@@ -111,6 +111,14 @@ docker compose up -d jet
 docker compose exec jet bash
 ros2 launch f1tenth_stack no_lidar_bringup_launch.py
 ```
+
+**Who can reach the car's ROS graph.** `jet` uses host networking, and Zenoh ignores `ROS_DOMAIN_ID`, so a router listening on every interface would let anyone on the car's Wi-Fi publish `/drive`. The router therefore listens on `127.0.0.1:7447` only, and the car's nodes connect to it there.
+
+- **Laptop link (optional):** set `ZENOH_LAPTOP_LINK` in `.env` to the car's IPv4 address on that link (e.g. `192.168.50.1`) and recreate the container: `docker compose up -d --force-recreate jet`. The router then also listens on `<address>:7447`. Empty turns it off again. Anyone on that link can join the graph, so use a link only the team's laptops reach.
+- On the laptop, point the router at the car: `docker compose exec arm bash -c "pkill rmw_zenohd; ZENOH_CONFIG_OVERRIDE='connect/endpoints=[\"tcp/192.168.50.1:7447\"]' ros2 run rmw_zenoh_cpp rmw_zenohd"`, then RViz and `ros2 topic list` see the car.
+- Foxglove needs no link: it talks to `foxglove_bridge` on port 8765, not to Zenoh.
+- A wrong `ZENOH_LAPTOP_LINK` (not an IPv4 address, or not one of the car's) stops the router: no node finds another. `docker compose exec jet cat /tmp/zenohd.log` says why.
+- Check on the car: `ss -ltn | grep 7447` lists `127.0.0.1:7447`, plus the link address when it is on.
 
 This is upstream's bringup, a stopgap. Our own `car.launch.py` comes with car bringup (`TDD_F1tenth` plan step 7, DEC-06); until then `ros2 launch polimi_bringup stack.launch.py hw:=car` stops with that message.
 

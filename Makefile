@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-SERVICE ?= $(if $(filter arm64 aarch64,$(shell uname -m)),arm,x86)
+SERVICE ?= $(shell bash scripts/sim/.utils/service.sh)
 export SERVICE
 
 MAP ?=
