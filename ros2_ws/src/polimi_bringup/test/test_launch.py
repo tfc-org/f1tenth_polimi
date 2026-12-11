@@ -1,6 +1,6 @@
 """The launch files' choices: one mux named as its config, hw:=sim|car, teleop into the mux, a clear stop without polimi_sim."""
+import ast
 import pathlib
-import re
 import sys
 import types
 from collections.abc import Callable
@@ -42,10 +42,23 @@ def test_unknown_hw_names_both_values() -> None:
         hardware_launch('simm')
 
 
+def _declared(launch_file: str, name: str) -> ast.Call:
+    """The DeclareLaunchArgument call for name in launch_file."""
+    calls = [node for node in ast.walk(ast.parse((LAUNCH_DIR / launch_file).read_text()))
+             if isinstance(node, ast.Call) and getattr(node.func, 'id', None) == 'DeclareLaunchArgument'
+             and node.args and isinstance(node.args[0], ast.Constant) and node.args[0].value == name]
+    assert len(calls) == 1
+    return calls[0]
+
+
 def test_hw_has_no_default() -> None:
-    declared = re.search(r"DeclareLaunchArgument\(\s*'hw'[^)]*\)", (LAUNCH_DIR / 'stack.launch.py').read_text())
-    assert declared is not None
-    assert 'default_value' not in declared.group(0)
+    assert 'default_value' not in [k.arg for k in _declared('stack.launch.py', 'hw').keywords]
+
+
+def test_sim_reads_the_car_configs_unless_told_otherwise() -> None:
+    defaults = {k.arg: k.value for k in _declared('sim.launch.py', 'config_dir').keywords}
+    assert isinstance(defaults['default_value'], ast.Constant)
+    assert defaults['default_value'].value == '~/ws/config'
 
 
 def test_sim_routes_teleop_into_the_mux() -> None:
