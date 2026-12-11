@@ -51,6 +51,18 @@ f1tenth_polimi/
 
 Everything runs in Docker; nothing is installed on the host besides Docker itself.
 
+**Machine.** "Runs" means the physics holds about 100 Hz. Only an M4 Pro (48 GB, 10 CPUs to Docker) has been measured: physics at 99.8 Hz or more with the camera on, 5.45 ms per camera frame. The other rows are estimates from that run.
+
+| Use | CPUs for Docker | Host RAM | For example |
+|---|---|---|---|
+| Walled maps (`spielberg`, `levine`), no camera | 4 | 8 GB (4 to Docker) | M1 MacBook Air; x86 laptop, 4+ cores, 2020 or later |
+| Room worlds with the camera (`demo_room`) | 6 | 16 GB (6–8 to Docker) | M1 Pro / M2; x86 laptop, 6–8 cores |
+| Comfortable, Foxglove alongside | 8+ | 16 GB+ | M2 Pro / M3 Pro and up |
+
+- Disk: about 20 GB (the 5.7 GB image, build volumes, Docker's VM).
+- macOS and Windows run Docker in a VM, so only the CPUs and memory set in Docker Desktop count (Settings → Resources). Linux x86 runs it natively. Intel Macs are the weakest: walled maps only, probably.
+- Too slow shows as `/sim/health/physics_rate` below 95 and `the gym is starved` in the log. Lighten it with `camera:=none`, by closing the Foxglove image panel, then `ideal:=true`.
+
 ```bash
 git clone --recurse-submodules https://github.com/tfc-org/f1tenth_polimi.git
 cd f1tenth_polimi && bash scripts/setup_git.sh
