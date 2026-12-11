@@ -52,7 +52,7 @@ This document defines how the simulator stands in for the car: what the gym comp
 \dec\ agreed \quad \planned\ decided, not built yet \quad \deferred\ designed, built only when its trigger comes (Open Items) \quad \prop\ proposed, waiting for the team's confirmation \quad \tbd\ open \quad [MEASURE] replace with a measurement on the car \quad [VERIFY] check against the real driver or firmware.
 
 \begin{caveat}
-\textbf{Today versus target.} Built today: ROS~2 Jazzy images; f1tenth\_gym \code{dev-jax} pinned by \code{GYM\_REF} in \code{docker/ros/Dockerfile}; our fork \code{f1tenth\_gym\_polimi} of the \code{dev-jazzy} bridge as the submodule \code{ros2\_ws/src/f1tenth\_gym\_ros}, with \code{polimi\_sim} inside (the LiDAR, camera, actuation, odometry and teleop models, labelled default configs and the config overlay); walled tracks and the room world with a taped track; the track monitor; and \code{ackermann\_mux} inside \code{sim\_car.launch.py}. Planned, in the build order of the \code{TDD\_F1tenth} plan: the camera's bag replay. Planned parts are marked \planned. The IMU, the localization monitor and some camera and world extras are deferred until a decision needs them (S-12 to S-15).
+\textbf{Today versus target.} Built today: ROS~2 Jazzy images; f1tenth\_gym \code{dev-jax} pinned by \code{GYM\_REF} in \code{docker/ros/Dockerfile}; our fork \code{f1tenth\_gym\_polimi} of the \code{dev-jazzy} bridge as the submodule \code{ros2\_ws/src/f1tenth\_gym\_ros}, with \code{polimi\_sim} inside (the LiDAR, camera, actuation, odometry and teleop models, labelled default configs and the config overlay); walled tracks and the room world with a taped track; and the track monitor. The mux is the stack's: \code{polimi\_bringup}'s \code{stack.launch.py hw:=sim} starts it next to the simulator (DEC-09). Planned, in the build order of the \code{TDD\_F1tenth} plan: the camera's bag replay. Planned parts are marked \planned. The IMU, the localization monitor and some camera and world extras are deferred until a decision needs them (S-12 to S-15).
 \end{caveat}
 
 % ============================================================================
@@ -84,7 +84,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
 
   \node[font=\sffamily\scriptsize, align=center, text width=5.1cm] at (8.6,1.35) {%
     logic: SLAM / AMCL, line detection,\\PID / Pure Pursuit\\
-    common: AEB, locks, \code{ackermann\_mux}\textsuperscript{*}\\
+    common: AEB, locks, \code{ackermann\_mux}\\
     owns \code{/map}, \code{/initialpose}, \code{/drive},\\TF \code{map}\arrowto\code{odom}};
 
   \foreach \y/\n/\t/\s in {
@@ -152,7 +152,6 @@ The stack is a black box: it talks to the car and to the simulator through the s
   \node[font=\sffamily\scriptsize, anchor=west] at (1.65,-11.3) {car-interface topic};
   \node[font=\sffamily\scriptsize, anchor=north west, text width=4.6cm, align=left] at (0.45,-11.75) {%
     Same names, types and frames on both sides.\\
-    \textsuperscript{*}runs in \code{sim\_car.launch.py}\\until DEC-08.\\
     Bag replay adds \code{/clock}, \code{use\_sim\_time}.\\
 Truth: \code{/ego\_racecar/odom}, TF \code{sim\_world}\arrowto\\\code{ego\_racecar/base\_link}; all \code{/sim/*}.};
 \end{tikzpicture}
@@ -171,7 +170,7 @@ Truth: \code{/ego\_racecar/odom}, TF \code{sim\_world}\arrowto\\\code{ego\_racec
   \node[data] (img) at (10.4,4.8) {\code{/camera/color/image\_raw}, 30\,Hz};
   \node[data] (scan) at (10.4,3.2) {\code{/scan}, \code{laser}, 40\,Hz};
   \node[data] (odom) at (10.4,1.6) {\code{/odom}, TF, 50\,Hz};
-  \node[svc, text width=2.4cm] (mux) at (10.4,0) {\code{ackermann\_mux}};
+  \node[svc, text width=2.4cm] (mux) at (10.4,0) {\code{ackermann\_mux}\\(the stack's)};
   \node[svc, text width=2.4cm] (tel) at (10.4,-1.6) {\code{teleop\_bridge}};
   \draw[http] (gym.east |- cam) -- node[lbl, above] {truth pose} (cam.west);
   \draw[http] (gym.east |- lid) -- node[lbl, above] {truth pose} (lid.west);
@@ -187,7 +186,7 @@ Truth: \code{/ego\_racecar/odom}, TF \code{sim\_world}\arrowto\\\code{ego\_racec
   \node[lbl, anchor=west] (cv) at (12.6,-0.85) {\code{/cmd\_vel}};
   \draw[http] (cv.south west) |- (tel.east);
 \end{tikzpicture}
-\caption{The simulator graph today, without the room world's nodes (\cref{tab:components}). The gym computes where the car really is; four model nodes turn that into what the car's sensors would report and what its actuators would do. The mux is the car's own; it stays in the simulator through the Jazzy migration and moves to the stack's common layer with \code{TDD\_F1tenth} DEC-08.}\label{fig:graph}
+\caption{The simulator graph today, without the room world's nodes (\cref{tab:components}). The gym computes where the car really is; four model nodes turn that into what the car's sensors would report and what its actuators would do. The mux is not the simulator's: it is the stack's common layer (\code{polimi\_bringup}, DEC-09), drawn because \code{simcar} starts it next to the simulator.}\label{fig:graph}
 \end{docfigure}
 
 Read bottom-up: the stack publishes \code{/drive}, the mux lets teleop override it, \code{actuation\_model} delays and limits the command as the VESC and servo would, and the gym moves the car. From the new true pose, \code{lidar\_model} produces \code{/scan}, \code{odom\_model} produces \code{/odom} and, on a room world, \code{camera\_model} draws the image. Static TFs \code{base\_link}\arrowto\code{laser} and \code{base\_link}\arrowto\code{camera\_link}\arrowto\code{camera\_color\_optical\_frame} come from \code{config/car/laser\_mount.yaml}, \code{config/car/camera\_mount.yaml} and the camera file. The truth, \code{sim\_world}\arrowto\code{ego\_racecar/base\_link} and \code{/ego\_racecar/odom} (DEC-10), is for evaluation only.
@@ -203,8 +202,8 @@ f1tenth\_gym & Physics: single-track model, collisions, ray caster & Python API 
 \code{lidar\_model} & The SL450 as a rotating sensor with its errors & truth pose \arrowto\ \code{/scan} \\
 \code{odom\_model} & The car's \code{vesc\_to\_odom}, drift included & truth pose, \code{/sim/steering\_command} \arrowto\ \code{/odom}, TF \code{odom}\arrowto\code{base\_link} \\
 \code{actuation\_model} & The VESC and servo: delays, rates, limits, timeout & \code{/ackermann\_cmd} \arrowto\ \code{/sim/drive}, \code{/sim/steering\_command} \\
-\code{teleop\_bridge} & Keyboard and Foxglove teleop into the mux & \code{/cmd\_vel} \arrowto\ \code{/teleop} \\
-\code{ackermann\_mux} & The car's mux and \code{mux.yaml}, until \code{TDD\_F1tenth} DEC-08 & \code{/teleop}, \code{/drive} \arrowto\ \code{/ackermann\_cmd} \\
+\code{teleop\_bridge} & Keyboard and Foxglove teleop & \code{/cmd\_vel} \arrowto\ \code{teleop\_topic}: \code{/teleop} into the stack's mux under \code{simcar}, \code{/ackermann\_cmd} alone \\
+\code{ackermann\_mux} & Not the simulator's: \code{polimi\_bringup}'s common layer starts it with \code{hw:=sim} (DEC-09) & \code{/teleop}, \code{/drive} \arrowto\ \code{/ackermann\_cmd} \\
 \code{make\_world} & World source file \arrowto\ every generated file (\cref{sec:world}) & CLI; run by the launch at every start \\
 \code{world\_publisher} & The tape as markers, for Foxglove & \code{/sim/truth/tape} \\
 \code{track\_monitor} & On-track status, laps, lateral offset, simulator health (\cref{sec:eval}) & truth pose \arrowto\ \code{/sim/eval/*}, \code{/sim/health/*}, lap CSV \\
@@ -238,7 +237,7 @@ DEC-05 & \code{lidar\_model} ray-casts with the gym's own caster \dec & From the
 DEC-06 & Ideal mode is the same graph with overrides \dec & Same nodes, topics and frames; only the imperfections go. The overrides live in \code{sim\_car.launch.py} (\code{IDEAL\_*}) and win over the parameter files. \\
 DEC-07 & Controllers read beam angles from each \code{LaserScan} \dec & \code{angle\_min + i * angle\_increment}, never hard-coded indices, so the same code runs with any laser and on the car. \\
 DEC-08 & \code{sim/gym.yaml} is the bridge's \code{config/sim.yaml} at the pinned commit, minus our keys \dec & Re-copied when the bridge is bumped; its header lists what differs. It is one of the fork's default configs (DEC-15). \\
-DEC-09 & The mux leaves the simulator after the Jazzy migration \dec & Follows \code{TDD\_F1tenth} DEC-08: the fork then runs from a bare clone, the stack's common layer owns the mux, and \code{teleop\_bridge} publishes on \code{teleop\_topic}. Through the migration the mux stays, so the simulator always has one. \\
+DEC-09 & The mux leaves the simulator after the Jazzy migration \dec & Follows \code{TDD\_F1tenth} DEC-08: the fork then runs from a bare clone, the stack's common layer owns the mux, and \code{teleop\_bridge} publishes on \code{teleop\_topic}. Through the migration the mux stays, so the simulator always has one. Done (11 Dec 2026, fork \#12). \\
 DEC-10 & The simulator's own names live under \code{/sim} and \code{sim\_world} \dec & The truth frame becomes \code{sim\_world} (a fork parameter \code{truth\_frame}, default \code{map} as upstream); the gym's map is remapped to \code{/sim/map} and its reset input to \code{/sim/initialpose}. \code{/map}, \code{map} and \code{/initialpose} then belong to SLAM and AMCL, as on the car: giving AMCL an initial pose no longer teleports the car, and the stack cannot reach the truth through TF. Only \code{truth\_frame} changes the bridge (one parameter, upstream's default kept); the remaps name their node (\code{bridge:/initialpose}, \code{map\_server:/map}), so upstream's launch and its \code{foxglove\_bridge} stay untouched; checked with the simulator running (gate G-0b), so the fallback \code{start\_foxglove} is not needed. \\
 DEC-11 & One world source file generates everything the simulator needs & Room, objects with a height, tape and start in one hand-edited file; a generator writes the collision map, the LiDAR slice, the camera scene and the tape truth from it, so a layout change is one edit and one command, and the LiDAR, the collisions and the camera never disagree. \\
 DEC-12 & The camera draws flat-shaded polygons with OpenCV, with no imperfections & What closed-loop work needs is correct geometry (the real intrinsics and mount) and the driver's topics and timing. A per-pixel ray tracer, off-screen OpenGL, Gazebo and photoreal simulators were considered: slower, new dependencies or no Apple Silicon. Robustness to real images is developed on camera bags of the real tape; imperfections are added only when a real-versus-simulated comparison shows the stack needs one (S-10). \\

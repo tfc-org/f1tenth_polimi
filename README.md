@@ -40,7 +40,7 @@ f1tenth_polimi/
 │   ├── src/
 │   │   ├── f1tenth_system/   # Submodule: drivers (our fork)
 │   │   ├── f1tenth_gym_ros/  # Submodule: the simulator (our fork: bridge + polimi_sim)
-│   │   └── polimi_*/         # Our packages (none yet)
+│   │   └── polimi_bringup/   # The car interface (README), stack.launch.py hw:=sim|car, our mux.yaml
 │   ├── config/               # our car's measured configs (laser mount, body, laser) and generated maps, no rebuild
 │   ├── maps/src/             # room world sources (demo_room); make_world writes next to them (git-ignored)
 │   └── runs/                 # lap CSVs from the simulator (git-ignored)
@@ -59,7 +59,7 @@ docker compose build arm          # x86 on a PC
 docker compose up -d arm
 docker compose exec arm bash
 cb                                # build the workspace (first time)
-simcar                            # simulator as the car: map spielberg, laser sl450
+simcar                            # the stack on the simulator: map spielberg, laser sl450
 ```
 
 Once the image is built, `make sim` does the last four lines in one go. `make` lists every command.
@@ -88,6 +88,7 @@ Runbooks:
 | Doc | Contents |
 |---|---|
 | [Docker](docs/software/docker.md) | Services, networking, day-to-day commands, rebuilds, car bringup, PyCharm interpreter, cleanup |
+| [Car interface](ros2_ws/src/polimi_bringup/README.md) | The topics and frames between the stack and the car or simulator, `stack.launch.py`, the mux |
 | [Simulator](docs/software/simulator.md) | `simcar`: run, map / laser configs, room worlds, camera, evaluation, live parameters, Foxglove, teleop, reset |
 | [Contributing](CONTRIBUTING.md) | Fork and submodule workflow, teams, permissions, rulesets, who can review and merge |
 
