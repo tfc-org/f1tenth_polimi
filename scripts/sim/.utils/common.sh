@@ -39,9 +39,9 @@ open_foxglove() {
     fi
 }
 
-# Map of the running simulator, empty if it is not running.
+# Map of the running simulator, empty if it is not running: simcar (stack.launch.py) or the bare sim_car.launch.py.
 running_map() {
-    docker compose exec -T "$SERVICE" pgrep -af 'sim_car.launch.py' 2>/dev/null \
+    docker compose exec -T "$SERVICE" pgrep -af 'stack.launch.py|sim_car.launch.py' 2>/dev/null \
         | grep -o 'map:=[^ ]*' | head -n 1 | cut -d= -f2 || true
 }
 
