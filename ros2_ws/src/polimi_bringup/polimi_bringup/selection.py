@@ -7,11 +7,13 @@ SIM_CAR_ARGUMENTS: dict[str, str] = {'teleop_topic': 'teleop'}
 
 
 def hardware_launch(hw: str) -> str:
-    """The hardware launch file for hw:=; the car's comes with car bringup."""
+    """The hardware launch file for hw:=, checked before stack.launch.py starts the mux; the car's comes with car bringup."""
     if hw == 'car':
         raise RuntimeError('hw:=car: car.launch.py comes with car bringup (TDD_F1tenth plan step 7)')
     if hw not in HARDWARE:
         raise RuntimeError(f"hw must be 'car' or 'sim', not '{hw}'")
+    if hw == 'sim':
+        sim_car_launch_file()
     return HARDWARE[hw]
 
 

@@ -22,10 +22,22 @@ def test_the_mux_is_not_remapped() -> None:
     assert 'remappings' not in source
 
 
-def test_sim_selects_sim_launch() -> None:
+def test_sim_selects_sim_launch(monkeypatch: pytest.MonkeyPatch) -> None:
     from polimi_bringup.selection import hardware_launch
 
+    _fake_ament_index(monkeypatch, lambda name: f'/share/{name}')
     assert hardware_launch('sim') == 'sim.launch.py'
+
+
+def test_sim_fails_before_the_mux_starts_where_polimi_sim_is_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    from polimi_bringup.selection import hardware_launch
+
+    def missing(name: str) -> str:
+        raise KeyError(name)
+
+    _fake_ament_index(monkeypatch, missing)
+    with pytest.raises(RuntimeError, match='hw:=sim needs polimi_sim'):
+        hardware_launch('sim')
 
 
 def test_car_points_to_car_bringup() -> None:
