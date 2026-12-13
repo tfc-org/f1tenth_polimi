@@ -265,7 +265,7 @@ The measured car lives in \code{ros2\_ws/config/}, written once and read by both
 \code{polimi\_bringup/config/mux.yaml} & mux & priorities, timeouts (0.2\,s); the locks with OI-09 \planned \\
 \code{polimi\_bringup/config/} slam, amcl, ekf \planned & logic & node parameters \\
 \code{vesc.yaml} (\code{f1tenth\_stack}) & VESC driver & gains, servo offset, wheelbase \\
-\code{joy\_teleop.yaml} (\code{f1tenth\_stack}) & joystick teleop & button map: LB enables \code{/teleop}; RB's \code{autonomous\_control} gates nothing today (OI-09) \\
+\code{joy\_teleop.yaml} (\code{f1tenth\_stack}) & joystick teleop & button map: LB enables \code{/teleop}; with no button pressed it sends zero speed, which holds \code{/drive} back; any other button, not only RB, lets \code{/drive} through (OI-09) \\
 \bottomrule
 \end{tabularx}
 
