@@ -148,7 +148,7 @@ make joy          # terminal 2, on the host: pair the pad first (Bluetooth or it
 - **Button and axis numbers:** SDL on macOS numbers a pad differently from Linux, so button 6 on the Mac may not be button 6 on the Jetson. `make joy JOY_ARGS=--show` prints the axes moved and buttons pressed. Then put the pad's numbers in the car's order, e.g. `JOY_ARGS ?= --axes 0,1,3,2 --buttons 0,1,2,3,4,5,9,7,10` in `local.mk`: slot *i* takes the pad's axis or button at position *i*. The car's own numbers come from `ros2 topic echo /joy` on the Jetson with the same pad.
 - `make joy` keeps reading while Foxglove or another window has the focus (`SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS`).
 - A datagram that is not what `joy_bridge.py` sends (not JSON, axes outside [-1, 1], buttons not 0 / 1, more than 64 entries) is dropped with a warning; nothing is published for it.
-- A second simulator from another worktree needs another port: `JOY_PORT ?= 8771` in that worktree's `local.mk`, for `make sim` and `make joy` alike. A changed port needs the container recreated (`make stop`, then `make sim`).
+- A second simulator from another worktree needs another port: `JOY_PORT ?= 8771` in that worktree's `local.mk`, for `make sim` and `make joy` alike. `make sim` recreates the container when the port changes.
 
 ## Room worlds
 

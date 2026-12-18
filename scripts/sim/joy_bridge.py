@@ -58,7 +58,10 @@ def show(axes: list[float], buttons: list[int]) -> None:
 
 
 def indices(text: str) -> list[int]:
-    return [int(i) for i in text.split(',')] if text else []
+    order = [int(i) for i in text.split(',')] if text else []
+    if any(i < 0 for i in order):
+        raise argparse.ArgumentTypeError(f'indices start at 0: {text}')
+    return order
 
 
 def main() -> None:

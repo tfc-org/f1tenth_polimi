@@ -1,11 +1,12 @@
 """joy_bridge.py makes the /joy joy_node makes on the car, so the car's joy_teleop.yaml drives the same in the simulator."""
+import argparse
 import pathlib
 import sys
 
 import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from joy_bridge import hat_axes, reorder, ros_axis
+from joy_bridge import hat_axes, indices, reorder, ros_axis
 
 
 @pytest.mark.parametrize('sdl, ros', [
@@ -32,6 +33,12 @@ def test_hats_as_joy_node() -> None:
 def test_reorder_puts_the_pads_index_in_the_cars_slot() -> None:
     assert reorder([10, 11, 12], [2, 0], 'axes') == [12, 10]
     assert reorder([10, 11], [], 'axes') == [10, 11]
+
+
+def test_indices_refuse_negatives() -> None:
+    assert indices('0,3,2') == [0, 3, 2]
+    with pytest.raises(argparse.ArgumentTypeError, match='indices start at 0'):
+        indices('0,-1')
 
 
 def test_reorder_past_the_pad_stops_with_the_count() -> None:
