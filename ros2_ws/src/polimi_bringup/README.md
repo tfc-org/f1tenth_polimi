@@ -45,10 +45,10 @@ Only `/ackermann_cmd` goes from the stack to the hardware; every other row comes
 
 | Node | Does | Config |
 |---|---|---|
-| `joy_shaper` | Stick swap (`swap_sticks: true`): speed on the right stick, steering on the left. Speed limit: full stick = `max_speed` (2.5 m/s at start), **D-pad up / down** ±0.5 m/s per press, 0.5 to 5.0. Steering limit: full stick = `max_steer` of full lock (100% at start), **D-pad right / left** ±10% per press, 10% to 100%. Steering feel: deadzone 0.05, then expo 0.6 (gentle near the centre). Raw `/joy` stays as it is for anything else that reads it | [`config/joy_shaper.yaml`](config/joy_shaper.yaml); live: `ros2 param set /joy_shaper max_speed 3.0`, `max_steer`, `steer_deadzone`, `steer_expo`, `swap_sticks`; out-of-range values are refused |
-| `joy_teleop` | The car's: deadman, `/joy_shaped` to `/teleop` (axis 1 × 5.0 m/s, axis 2 × 0.34 rad) | `f1tenth_stack/config/joy_teleop.yaml`, unchanged; a test checks `joy_shaper`'s axes and scale against it |
+| `joy_shaper` | Game-style driving: **RT** forward up to `max_speed` (2.5 m/s at start), **LT** brake and reverse up to `max_reverse` (1.0 m/s), **left stick** steering (deadzone 0.05, expo 0.6) up to `max_steer` of full lock (100% at start). A pressed trigger sets `joy_teleop`'s enable button (6); both released: speed 0. **RB** latches an emergency stop (every driving axis and button cleared, so `joy_teleop` sends speed 0), **Start** clears it. **D-pad** up / down ±0.5 m/s, right / left ±10% of lock. Raw `/joy` stays as it is for anything else that reads it | [`config/joy_shaper.yaml`](config/joy_shaper.yaml); live: `ros2 param set /joy_shaper max_speed 3.0`, `max_reverse`, `max_steer`, `steer_deadzone`, `steer_expo`; out-of-range values are refused |
+| `joy_teleop` | The car's: enable button 6, `/joy_shaped` to `/teleop` (axis 1 × 5.0 m/s, axis 2 × 0.34 rad) | `f1tenth_stack/config/joy_teleop.yaml`, unchanged; a test checks `joy_shaper`'s axes, scale and enable button against it |
 
-The shaping is input logic, not driving logic: it lives here so the car and the simulator drive the same. On the car it runs once the car starts through `stack.launch.py hw:=car` (car bringup, plan step 7); until then upstream's bringup starts its own `joy_teleop`, without shaping. `dpad_axis: 7` is where `joy_node` puts the D-pad after this pad's 6 axes: verify it on the Jetson.
+The shaping is input logic, not driving logic: it lives here so the car and the simulator drive the same. On the car it runs once the car starts through `stack.launch.py hw:=car` (car bringup, plan step 7); until then upstream's bringup starts its own `joy_teleop`, without shaping. The pad's numbers in the yaml (RT 4, LT 5, RB 7, Start 11, D-pad 6 and 7) are to verify with `make joy JOY_ARGS=--show` and on the Jetson. The RB stop is the gamepad's: it holds only while `/joy` flows; the car's e-stop is the mux lock of the safety step (OI-09).
 
 | Input | Topic | Priority | Timeout |
 |---|---|---|---|
@@ -64,7 +64,7 @@ Docker Desktop on macOS cannot pass a gamepad into the container, so `sim.launch
 
 - No datagram, no `/joy`: when the host stops sending, `joy_teleop` stops and the mux drops the gamepad after 0.2 s. `joy_udp` never repeats the last one.
 - A datagram that `polimi_bringup/joy_packet.py` rejects (not JSON, axes outside [-1, 1], buttons not 0 / 1, more than 64 entries) is dropped with a warning. Float rounding past full travel (within 1e-6) is clamped to ±1, not dropped: a value further out is a sender bug, and clamping it would turn the bug into full throttle.
-- The car's `joy_teleop.yaml` sends speed 0 on `/teleop` whenever no button is held: with the pad connected, autonomy drives only while a button other than the deadman is held (button 8 in the file's intent), and the keyboard not at all. How to drive and map the buttons: [Drive (gamepad)](../../../docs/software/simulator.md#drive-gamepad). The e-stop and deadman locks and the AEB input (OI-09) join `mux.yaml` and this layer with the safety step (`TDD_F1tenth` plan step 3).
+- The car's `joy_teleop.yaml` sends speed 0 on `/teleop` whenever no button is held: with the pad connected, autonomy drives only while a face button is held (any button but the enable 6, which `joy_shaper` drives from the triggers), and the keyboard not at all. How to drive and map the buttons: [Drive (gamepad)](../../../docs/software/simulator.md#drive-gamepad). The e-stop and deadman locks and the AEB input (OI-09) join `mux.yaml` and this layer with the safety step (`TDD_F1tenth` plan step 3).
 
 ## Tests
 
