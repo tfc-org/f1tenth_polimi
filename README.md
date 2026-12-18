@@ -82,7 +82,7 @@ Once the image is built, `make sim` does the last four lines in one go (`MODE=tr
 - Pick the service for your machine: `arm` Apple Silicon, `x86` PC, `jet` Orin Nano on the car. The first build takes a while (the apt packages and the JAX gym).
 - Code, configs and maps are bind-mounted, so most changes need only `cb`; when to rebuild the image is in [Docker](docs/software/docker.md#rebuild).
 
-Then open Foxglove at `ws://localhost:8765` to see the track, the car and the scan. The car stands still until it gets a command: [Simulator](docs/software/simulator.md) shows how to drive it.
+Then open Foxglove at `ws://localhost:8765` to see the track, the car and the scan. The car stands still until it gets a command: [Driving](docs/software/driving.md) shows how to drive it.
 
 ## Documentation
 
@@ -102,7 +102,8 @@ Runbooks:
 |---|---|
 | [Docker](docs/software/docker.md) | Services, networking, day-to-day commands, rebuilds, car bringup, PyCharm interpreter, cleanup |
 | [Car interface](ros2_ws/src/polimi_bringup/README.md) | The topics and frames between the stack and the car or simulator, `stack.launch.py`, the mux |
-| [Simulator](docs/software/simulator.md) | `simcar`: run, map / laser configs, room worlds, camera, evaluation, live parameters, Foxglove, teleop, gamepad, reset |
+| [Driving](docs/software/driving.md) | Driving by hand, the same on the car and in the simulator: inputs and mux priorities, gamepad controls (RT / LT / left stick, RB stop, D-pad limits), keyboard keys |
+| [Simulator](docs/software/simulator.md) | `simcar`: run, map / laser configs, room worlds, camera, evaluation, live parameters, Foxglove, `make joy`, reset |
 | [Simulator scripts](scripts/sim/README.md) | The host shortcuts behind `make sim`, `make teleop`, `make joy`, `make reset`, `make stop`, and the gate checks |
 | [Contributing](CONTRIBUTING.md) | Fork and submodule workflow, teams, permissions, rulesets, who can review and merge |
 
