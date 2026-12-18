@@ -1,18 +1,28 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-SERVICE ?= $(shell bash scripts/sim/.utils/service.sh)
-export SERVICE
+# Per-checkout defaults (git-ignored); local.mk.example lists them. Included first, so its values beat the ?= below.
+-include local.mk
 
+SERVICE ?= $(shell bash scripts/sim/.utils/service.sh)
+MODE ?= standard
 MAP ?=
 ARGS ?=
 POSE ?=
 WINDOW ?= 10
+FOXGLOVE_PORT ?= 8765
+FOXGLOVE ?= 1
+export SERVICE FOXGLOVE_PORT FOXGLOVE
 
 SIM := scripts/sim
 PY_IN_CONTAINER = docker compose exec -T $(SERVICE) bash -c 'source /etc/bashrc_polimi && python3 - $(1)'
 
-.PHONY: help env setup sim sim-ideal teleop reset stop stop-volumes pose-rate scan-compare
+# ARGS go last: ros2 launch keeps the last value of a repeated argument, so they override the mode's.
+SIM_standard = start.real.sh $(MAP) $(ARGS)
+SIM_truth = start.real.sh $(MAP) debug_map_to_odom:=truth $(ARGS)
+SIM_ideal = start.ideal.sh $(MAP) $(ARGS)
+
+.PHONY: help env setup sim shell teleop reset stop stop-volumes pose-rate scan-compare
 
 help: ## Show this help
 	@printf "\n\033[1mF1tenth PoliMI\033[0m\n\n"
@@ -21,7 +31,8 @@ help: ## Show this help
 		/^##@/ {printf "\n\033[1m%s\033[0m\n", substr($$0, 5)} \
 		/^[a-z-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@printf "\n\033[1mVariables\033[0m\n"
-	@printf "  \033[33m%-9s\033[0m %s\n" SERVICE "$(SERVICE)" MAP "$(MAP)" ARGS "$(ARGS)" POSE "$(POSE)" WINDOW "$(WINDOW)"
+	@printf "  \033[33m%-14s\033[0m %s\n" SERVICE "$(SERVICE)" MODE "$(MODE)" MAP "$(MAP)" ARGS "$(ARGS)" POSE "$(POSE)" \
+		WINDOW "$(WINDOW)" FOXGLOVE_PORT "$(FOXGLOVE_PORT)" FOXGLOVE "$(FOXGLOVE)"
 	@printf "\n"
 
 env:
@@ -34,11 +45,13 @@ setup: ## One-time git setup of a fresh clone (submodules, upstreams, branches)
 
 ##@ Simulator
 
-sim: env ## Start the simulator as the car, with all its imperfections [MAP, ARGS]
-	bash $(SIM)/start.real.sh $(MAP) $(ARGS)
+sim: env ## Start the simulator [MODE=standard|truth|ideal, MAP, ARGS]
+	@case "$(MODE)" in standard|truth|ideal) ;; \
+		*) echo "MODE must be standard (the car, all imperfections), truth (same, scan on the map) or ideal (no imperfections), not '$(MODE)'" >&2; exit 1;; esac
+	bash $(SIM)/$(SIM_$(MODE))
 
-sim-ideal: env ## Start the simulator without sensor and actuator imperfections [MAP, ARGS]
-	bash $(SIM)/start.ideal.sh $(MAP) $(ARGS)
+shell: env ## Bash in the container, with ROS, the workspace and simcar / cb loaded
+	@bash -c 'source $(SIM)/.utils/common.sh && ensure_up && docker compose exec "$$SERVICE" bash'
 
 teleop: env ## Keyboard control of the running simulator (second terminal)
 	bash $(SIM)/start.teleop.sh

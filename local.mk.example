@@ -1,0 +1,17 @@
+# Copy to local.mk (git-ignored) to change the Makefile's defaults in this checkout or worktree.
+# Use ?=: a value from the environment (FOXGLOVE_PORT=8766 make sim) still wins. The command line always wins.
+# Keep comments on their own lines: make keeps the spaces before a trailing comment in the value.
+# make (help) shows the values in use.
+
+# standard, truth or ideal
+# MODE ?= truth
+# MAP ?= levine
+# ARGS ?= lidar:=sl450
+# arm, x86 or jet; detected when unset
+# SERVICE ?= x86
+# A second worktree's simulator needs its own port
+# FOXGLOVE_PORT ?= 8766
+# 0: don't open Foxglove in the browser
+# FOXGLOVE ?= 0
+# make pose-rate window, in s
+# WINDOW ?= 5
