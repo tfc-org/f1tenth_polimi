@@ -209,7 +209,7 @@ f1tenth\_gym & Physics: single-track model, collisions, ray caster & Python API 
 \code{teleop\_bridge} & Keyboard and Foxglove teleop & \code{/cmd\_vel} \arrowto\ \code{teleop\_topic}: \code{/teleop\_key} into the stack's mux under \code{simcar}, \code{/ackermann\_cmd} alone \\
 \code{ackermann\_mux} & Not the simulator's: \code{polimi\_bringup}'s common layer starts it with \code{hw:=sim} (DEC-09) & \code{/teleop}, \code{/teleop\_key}, \code{/drive} \arrowto\ \code{/ackermann\_cmd} \\
 \code{joy\_udp} & Not the simulator's: \code{polimi\_bringup}'s \code{sim.launch.py}, \code{joy\_node}'s stand-in: a gamepad on the host (\code{make joy}) over UDP (S-01) & UDP \arrowto\ \code{/joy} \\
-\code{joy\_shaper}, \code{joy\_teleop} & Not the simulator's: the stack's common layer, the same on the car (\code{TDD\_F1tenth} DEC-14). Stick swap, speed limit on the D-pad, steering deadzone and expo, then the car's \code{joy\_teleop} & \code{/joy} \arrowto\ \code{/joy\_shaped} \arrowto\ \code{/teleop} \\
+\code{joy\_shaper}, \code{joy\_teleop} & Not the simulator's: the stack's common layer, the same on the car (\code{TDD\_F1tenth} DEC-14). Stick swap, speed and steering limits on the D-pad, steering deadzone and expo, then the car's \code{joy\_teleop} & \code{/joy} \arrowto\ \code{/joy\_shaped} \arrowto\ \code{/teleop} \\
 \code{make\_world} & World source file \arrowto\ every generated file (\cref{sec:world}) & CLI; run by the launch at every start \\
 \code{world\_publisher} & The tape as markers, for Foxglove & \code{/sim/truth/tape} \\
 \code{track\_monitor} & On-track status, laps, lateral offset, simulator health (\cref{sec:eval}) & truth pose \arrowto\ \code{/sim/eval/*}, \code{/sim/health/*}, lap CSV \\

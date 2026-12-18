@@ -111,7 +111,7 @@ EKF (\code{robot\_localization}) & Fused \code{odom} \tbd[OI-08] & \code{/odom},
 \code{polimi\_control} & PID and Pure Pursuit, same interface (FR-PTH) & path, TF \arrowto\ \code{/drive}, tracking errors \\
 \multicolumn{3}{@{}l}{\textit{Common}} \\
 \code{ackermann\_mux} & Pick the highest-priority input still sending; locks (FR-SAF) & \code{/teleop}, \code{/teleop\_key}, \code{/drive}, \code{/joy} \arrowto\ \code{/ackermann\_cmd} \\
-\code{joy\_shaper} & Joystick input shaping (DEC-14): stick swap, speed limit on the D-pad, steering deadzone and expo & \code{/joy} \arrowto\ \code{/joy\_shaped} \\
+\code{joy\_shaper} & Joystick input shaping (DEC-14): stick swap, speed and steering limits on the D-pad, steering deadzone and expo & \code{/joy} \arrowto\ \code{/joy\_shaped} \\
 \code{joy\_teleop} & Joystick (FR-DRV-002), the car's \code{joy\_teleop.yaml} & \code{/joy\_shaped} \arrowto\ \code{/teleop} \\
 \code{polimi\_safety} & AEB (FR-SAF-004) & \code{/scan}, \code{/odom} \arrowto\ mux input \\
 \code{polimi\_bringup} & The car interface (README), launches, our configs & \code{stack.launch.py hw:=car|sim} \\
@@ -247,7 +247,7 @@ DEC-10 & \code{odom}\arrowto\code{base\_link} has one owner at a time \dec & The
 DEC-11 & Everything runs in Docker, code bind-mounted \dec & Same images on Mac, PC and car; the host needs only Docker and git. \\
 DEC-12 & In a fork, upstream's files take only upstreamable fixes; our code lives in \code{polimi\_*} packages, in our repo or in a fork's own folder \dec & Upstream fixes can be pulled and offered back, one commit each; only fixes we cannot make from outside touch upstream's files. \code{polimi\_sim} lives in the simulator fork's \code{polimi\_sim/} folder, never mixed with upstream's files (RASD NFR-MNT-001). \\
 DEC-13 & JetPack 7.2.1 on the Orin Nano \dec & Jetson Linux 39.2.1, Ubuntu 24.04 like the \code{ros:jazzy} containers, CUDA 13: the GPU is usable from the container (RASD C-024), for example by a learned line detector (OI-06). JetPack 6 is Ubuntu 22.04, where a 24.04 container runs on the CPU only. (8 Nov 2026.) \\
-DEC-14 & Joystick input shaping in the common layer \dec & Stick layout (speed on the right stick), speed limit (2.5\,m/s at start, D-pad $\pm$0.5) and steering feel (deadzone, expo) are input logic, not driving logic: \code{joy\_shaper} sits between \code{/joy} and the car's unchanged \code{joy\_teleop}, in \code{common.launch.py}, so the car and the simulator drive the same. Raw \code{/joy} stays for the safety code. Until car bringup (Plan, step 7) the car runs upstream's bringup, without shaping (18 Dec 2026). \\
+DEC-14 & Joystick input shaping in the common layer \dec & Stick layout (speed on the right stick), speed limit (2.5\,m/s at start, D-pad up / down $\pm$0.5), steering limit (full lock at start, D-pad right / left $\pm$10\,\%) and steering feel (deadzone, expo) are input logic, not driving logic: \code{joy\_shaper} sits between \code{/joy} and the car's unchanged \code{joy\_teleop}, in \code{common.launch.py}, so the car and the simulator drive the same. Raw \code{/joy} stays for the safety code. Until car bringup (Plan, step 7) the car runs upstream's bringup, without shaping (18 Dec 2026). \\
 \bottomrule
 \end{tabularx}
 
@@ -266,7 +266,7 @@ The measured car lives in \code{ros2\_ws/config/}, written once and read by both
 \code{config/lidar/sl450.yaml} & simulator & SL450 model: 40\,Hz, 270\textdegree, 0.2\textdegree, ranges 0.05--25\,m, noise, dropout \\
 \code{config/maps/*.yaml} \tbd & simulator & our track maps; until then the fork's \code{polimi\_sim/config/defaults/maps/} (\code{spielberg}, \code{levine}) \\
 \code{maps/} & SLAM, AMCL & saved room maps \\
-\code{polimi\_bringup/config/joy\_shaper.yaml} & joystick shaping & stick swap, speed limit, D-pad step and axis, steering deadzone and expo; axes and scale checked against \code{joy\_teleop.yaml} by a test \\
+\code{polimi\_bringup/config/joy\_shaper.yaml} & joystick shaping & stick swap, speed and steering limits, D-pad steps and axes, steering deadzone and expo; axes and scale checked against \code{joy\_teleop.yaml} by a test \\
 \code{polimi\_bringup/config/mux.yaml} & mux & priorities (joystick 100, keyboard 90, autonomy 10), timeouts (0.2\,s); the locks with OI-09 \planned \\
 \code{polimi\_bringup/config/} slam, amcl, ekf \planned & logic & node parameters \\
 \code{vesc.yaml} (\code{f1tenth\_stack}) & VESC driver & gains, servo offset, wheelbase \\
