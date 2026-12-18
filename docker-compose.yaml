@@ -9,6 +9,7 @@
 #   simcar                            # simulator as the car, map spielberg (arm / x86)
 #   ros2 launch f1tenth_stack no_lidar_bringup_launch.py                  # drivers (car)
 #
+# Gamepad: make joy on the host sends it to joy_udp on udp://localhost:8770, which publishes /joy.
 # GUI: Foxglove at ws://localhost:8765 (foxglove_bridge). For RViz or other
 # Linux GUI apps, start the optional noVNC display and open http://localhost:8080:
 #   docker compose --profile gui up -d novnc
@@ -35,6 +36,7 @@ x-env: &env
   RMW_IMPLEMENTATION: rmw_zenoh_cpp
   RCUTILS_COLORIZED_OUTPUT: "1"
   FOXGLOVE_PORT: ${FOXGLOVE_PORT:-8765}   # simcar hands it to foxglove_bridge
+  JOY_PORT: ${JOY_PORT:-8770}   # joy_udp listens on it (sim.launch.py)
   TERM: xterm-256color
 
 x-common: &common
@@ -79,6 +81,7 @@ services:
     <<: *common
     ports:
       - "127.0.0.1:${FOXGLOVE_PORT:-8765}:${FOXGLOVE_PORT:-8765}"   # Foxglove, the same port inside
+      - "127.0.0.1:${JOY_PORT:-8770}:${JOY_PORT:-8770}/udp"   # gamepad from the host (make joy) to joy_udp
     # build artefacts in named volumes: fast on macOS, no symlink issues on external drives
     volumes:
       - ./ros2_ws/src:/home/${USER}/ws/src:rw
@@ -106,6 +109,7 @@ services:
     <<: *common
     ports:
       - "127.0.0.1:${FOXGLOVE_PORT:-8765}:${FOXGLOVE_PORT:-8765}"   # Foxglove, the same port inside
+      - "127.0.0.1:${JOY_PORT:-8770}:${JOY_PORT:-8770}/udp"   # gamepad from the host (make joy) to joy_udp
     volumes:
       - ./ros2_ws/src:/home/${USER}/ws/src:rw
       - ./ros2_ws/config:/home/${USER}/ws/config:rw

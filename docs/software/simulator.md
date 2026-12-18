@@ -109,20 +109,46 @@ There are two frame trees, and by default nothing connects them: `sim_world → 
 
 ## Drive (teleop)
 
-Teleop goes through the stack's mux (`polimi_bringup`'s `mux.yaml`), exactly like the joystick on the car. Use the Foxglove **Teleop** panel on `/cmd_vel` (up / down as `linear-x`, left / right as `angular-z`, which is the steering angle in rad), or the keyboard in a second shell:
+Teleop goes through the stack's mux (`polimi_bringup`'s `mux.yaml`), the same mux as on the car. Three inputs, highest priority first:
+
+| Input | Topic | Priority | From |
+|---|---|---|---|
+| Gamepad | `/teleop` | 100 | `joy_teleop` with the car's `joy_teleop.yaml`, on `/joy` from `make joy` ([below](#drive-gamepad)) |
+| Keyboard, Foxglove | `/teleop_key` | 90 | `teleop_bridge`, from `/cmd_vel` |
+| Autonomy | `/drive` | 10 | the stack |
+
+Use the Foxglove **Teleop** panel on `/cmd_vel` (up / down as `linear-x`, left / right as `angular-z`, which is the steering angle in rad), or the keyboard in a second shell (`make teleop`, or):
 
 ```bash
 docker compose exec arm bash \
   -c "source /etc/bashrc_polimi && ros2 run teleop_twist_keyboard teleop_twist_keyboard"
 ```
 
-- Teleop has priority 100, autonomy (`/drive`) 10. While teleop messages arrive, they win.
+- While teleop messages arrive, they beat autonomy. The gamepad beats the keyboard.
 - The mux input times out after 0.2 s: **hold** the key or the panel button. One key press does not keep driving until `k`, as it does with the gym alone.
 - Let go: autonomy takes over again. With no autonomy the car stops 0.5 s later (VESC timeout).
 - Keyboard: keys work only while that terminal has focus. No arrow keys (they send zeros).
 - `i` forward · `,` reverse · `k` stop · `u` / `o` forward-left / forward-right. `q` / `z`: speed ±10% (starts at 0.5 m/s).
 - Keyboard `angular.z` is 1.0, so `u` / `o` give full lock (clamped to 0.4189 rad).
 - A command that is not a finite number (NaN, infinity) stops the car.
+
+### Drive (gamepad)
+
+Docker Desktop on macOS cannot pass a gamepad into the container, so `make joy` reads it on the host and sends it over UDP (`127.0.0.1:8770`, `JOY_PORT`) to `joy_udp` in the simulator, which publishes `/joy`. From `/joy` on it is the car's own chain: `joy_teleop` with `f1tenth_stack/config/joy_teleop.yaml`, then the mux. On the car `joy_node` reads the pad directly and the rest is the same.
+
+```bash
+make sim          # terminal 1
+make joy          # terminal 2, on the host: pair the pad first (Bluetooth or its USB dongle)
+```
+
+- `make joy` runs `scripts/sim/joy_bridge.py` with `uv` (it fetches `pygame-ce` the first time). It sends 20 times a second, like `joy_node`'s `autorepeat_rate`, in `joy_node`'s form: axes with the sign flipped (up and left positive), the 0.01 deadzone, each hat as two axes.
+- The car's mapping (`joy_teleop.yaml`): **hold button 6** (deadman) and use axis 1 for speed (×5.0 m/s) and axis 2 for steering (×0.34 rad).
+- While `make joy` runs and no button is held, the pad sends speed 0 (the file's `default` command) at priority 100: the car stays still and neither the keyboard nor autonomy can drive. **Hold any button but the deadman** (the file means button 8, RB) to let autonomy drive: the car's indirect gate, `TDD_F1tenth` OI-09. Stop `make joy` to drive with the keyboard.
+- Pad lost or `make joy` stopped: nothing is sent, `/joy` stops, the mux drops the input after 0.2 s and the car stops. Nothing repeats the last command.
+- **Button and axis numbers:** SDL on macOS numbers a pad differently from Linux, so button 6 on the Mac may not be button 6 on the Jetson. `make joy JOY_ARGS=--show` prints the axes moved and buttons pressed. Then put the pad's numbers in the car's order, e.g. `JOY_ARGS ?= --axes 0,1,3,2 --buttons 0,1,2,3,4,5,9,7,10` in `local.mk`: slot *i* takes the pad's axis or button at position *i*. The car's own numbers come from `ros2 topic echo /joy` on the Jetson with the same pad.
+- `make joy` keeps reading while Foxglove or another window has the focus (`SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS`).
+- A datagram that is not what `joy_bridge.py` sends (not JSON, axes outside [-1, 1], buttons not 0 / 1, more than 64 entries) is dropped with a warning; nothing is published for it.
+- A second simulator from another worktree needs another port: `JOY_PORT ?= 8771` in that worktree's `local.mk`, for `make sim` and `make joy` alike. A changed port needs the container recreated (`make stop`, then `make sim`).
 
 ## Room worlds
 

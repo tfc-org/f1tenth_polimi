@@ -1,4 +1,5 @@
-"""The launch files' choices: one mux named as its config, hw:=sim|car, teleop into the mux, a clear stop without polimi_sim."""
+"""The launch files' choices: one mux named as its config, hw:=sim|car, teleop into the mux, the car's joy_teleop in the sim,
+a clear stop without polimi_sim."""
 import ast
 import pathlib
 import sys
@@ -73,10 +74,34 @@ def test_sim_reads_the_car_configs_unless_told_otherwise() -> None:
     assert defaults['default_value'].value == '~/ws/config'
 
 
-def test_sim_routes_teleop_into_the_mux() -> None:
+def test_sim_routes_the_keyboard_into_the_mux_below_the_gamepad() -> None:
     from polimi_bringup.selection import SIM_CAR_ARGUMENTS
 
-    assert SIM_CAR_ARGUMENTS == {'teleop_topic': 'teleop'}
+    assert SIM_CAR_ARGUMENTS == {'teleop_topic': 'teleop_key'}
+
+
+CAR_JOY_TELEOP = pathlib.Path(__file__).parents[2] / 'f1tenth_system' / 'f1tenth_stack' / 'config' / 'joy_teleop.yaml'
+
+
+def test_sim_runs_the_cars_joy_teleop_under_the_name_its_file_uses() -> None:
+    import yaml
+
+    from polimi_bringup.selection import JOY_TELEOP, JOY_TELEOP_CONFIG
+
+    assert JOY_TELEOP_CONFIG == ('f1tenth_stack', 'config/joy_teleop.yaml')
+    if not CAR_JOY_TELEOP.exists():
+        pytest.skip('f1tenth_system submodule not checked out')
+    # The file is keyed by node name: under any other name joy_teleop loads nothing and never publishes.
+    car = yaml.safe_load(CAR_JOY_TELEOP.read_text())
+    assert JOY_TELEOP['name'] in car
+    assert car[JOY_TELEOP['name']]['ros__parameters']['human_control']['topic_name'] == 'teleop'
+
+
+def test_joy_nodes_start_only_in_the_sim() -> None:
+    sim = (LAUNCH_DIR / 'sim.launch.py').read_text()
+    assert 'Node(**JOY_UDP' in sim
+    assert 'Node(**JOY_TELEOP' in sim
+    assert 'JOY' not in (LAUNCH_DIR / 'common.launch.py').read_text()
 
 
 def _fake_ament_index(monkeypatch: pytest.MonkeyPatch, resolve: Callable[[str], str]) -> None:

@@ -45,7 +45,7 @@ f1tenth_polimi/
 │   ├── config/               # our car's configs (laser and camera mounts, body, laser, camera) and generated maps, no rebuild
 │   ├── maps/src/             # room world sources (demo_room); make_world writes next to them (git-ignored)
 │   └── runs/                 # lap CSVs from the simulator (git-ignored)
-└── scripts/              # setup_git.sh, sim/ (start, teleop, reset, stop the simulator)
+└── scripts/              # setup_git.sh, sim/ (start, teleop, gamepad, reset, stop the simulator)
 ```
 
 ## Quick start (simulator)
@@ -102,8 +102,8 @@ Runbooks:
 |---|---|
 | [Docker](docs/software/docker.md) | Services, networking, day-to-day commands, rebuilds, car bringup, PyCharm interpreter, cleanup |
 | [Car interface](ros2_ws/src/polimi_bringup/README.md) | The topics and frames between the stack and the car or simulator, `stack.launch.py`, the mux |
-| [Simulator](docs/software/simulator.md) | `simcar`: run, map / laser configs, room worlds, camera, evaluation, live parameters, Foxglove, teleop, reset |
-| [Simulator scripts](scripts/sim/README.md) | The host shortcuts behind `make sim`, `make teleop`, `make reset`, `make stop`, and the gate checks |
+| [Simulator](docs/software/simulator.md) | `simcar`: run, map / laser configs, room worlds, camera, evaluation, live parameters, Foxglove, teleop, gamepad, reset |
+| [Simulator scripts](scripts/sim/README.md) | The host shortcuts behind `make sim`, `make teleop`, `make joy`, `make reset`, `make stop`, and the gate checks |
 | [Contributing](CONTRIBUTING.md) | Fork and submodule workflow, teams, permissions, rulesets, who can review and merge |
 
 ## License

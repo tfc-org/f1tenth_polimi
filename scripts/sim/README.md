@@ -7,10 +7,11 @@ Shortcuts to run the simulator from the host, without typing the `docker compose
 | `start.real.sh [map] [launch args]` | The simulator as the car, with all its imperfections. |
 | `start.ideal.sh [map] [launch args]` | Same, without sensor and actuator imperfections, to compare (`ideal:=true`, `debug_map_to_odom:=truth`). |
 | `start.teleop.sh` | Keyboard control. Run it in a second terminal. |
+| `joy_bridge.py` | Gamepad control: reads a gamepad on the host and sends it to the simulator's `/joy`. Runs on the host with `uv`: `make joy`. See [Drive (gamepad)](../../docs/software/simulator.md#drive-gamepad). |
 | `reset.sh [map \| x y yaw]` | Puts the car back at the start pose of the running map, of another map, or at a pose, and zeroes `/odom`. |
 | `stop.sh [--volumes]` | Stops the simulator and the container. |
 
-The root `Makefile` runs the same scripts: `make` lists the commands and the variables in use. Mode, map, launch args and pose go in variables: `make sim MODE=truth MAP=levine ARGS='lidar:=sl450'`, `make reset POSE='2.0 1.0 1.57'`, `make stop-volumes` (`stop.sh --volumes`). It also runs the checks in `.utils/`: `make pose-rate WINDOW=5`, `make scan-compare`, and opens a shell in the container: `make shell`.
+The root `Makefile` runs the same scripts: `make` lists the commands and the variables in use. Mode, map, launch args and pose go in variables: `make sim MODE=truth MAP=levine ARGS='lidar:=sl450'`, `make reset POSE='2.0 1.0 1.57'`, `make stop-volumes` (`stop.sh --volumes`). It also runs the checks in `.utils/`: `make pose-rate WINDOW=5`, `make scan-compare`, opens a shell in the container: `make shell`, and the gamepad: `make joy`.
 
 | `MODE` | Runs |
 |---|---|
@@ -30,6 +31,8 @@ The root `Makefile` runs the same scripts: `make` lists the commands and the var
 | `WINDOW` | `pose-rate` | How long to measure, in seconds. | `10` |
 | `FOXGLOVE_PORT` | `sim` | The Foxglove port, the same on the host and in the container. | `8765` |
 | `FOXGLOVE` | `sim` | `1` opens Foxglove in the browser at start, `0` does not. | `1` |
+| `JOY_PORT` | `sim`, `joy` | The gamepad's UDP port, the same on the host and in the container. | `8770` |
+| `JOY_ARGS` | `joy` | `--show` prints the pad's axes and buttons; `--axes` / `--buttons` put them in the car's order. | none |
 
 `make` prints the same list with the values in use.
 
@@ -61,3 +64,4 @@ The start scripts open Foxglove in the browser, already pointed at `ws://localho
 - `FOXGLOVE=0 bash scripts/sim/start.real.sh` (or `make sim FOXGLOVE=0`) starts without opening the browser, e.g. when the tab is already open.
 - Service: `jet` on the car's Jetson (`/etc/nv_tegra_release` or a Jetson device-tree model), `arm` on Apple Silicon, `x86` elsewhere, from `.utils/service.sh` (the Makefile uses it too). Override with `SERVICE=x86 bash scripts/sim/start.real.sh`.
 - `.utils/` holds the helpers the scripts share (`common.sh`, `start_mask.sh`, `service.sh`); don't run them directly. It also holds the migration's gate checks, `pose_rate.py` (distinct poses per second on `/ego_racecar/odom`) and `scan_compare.py` (`/scan` against `/sim/scan_unused` beam by beam, fails above a 1 cm median); run them with `make pose-rate` and `make scan-compare` while the simulator runs.
+- `joy_bridge.py`'s tests run on the host, no ROS needed: `uv run --no-project --with pytest python -m pytest scripts/sim/test_joy_bridge.py -q`.

@@ -8,8 +8,8 @@ Pick the service for your machine. `arm` is used in the examples; replace it wit
 
 | Service | Use | Simulator | Networking |
 |---|---|---|---|
-| `arm` | Apple Silicon Mac | yes | ports: `8765` (Foxglove) |
-| `x86` | Linux / Windows PC | yes | ports: `8765` (Foxglove) |
+| `arm` | Apple Silicon Mac | yes | ports: `8765` (Foxglove), `8770/udp` (gamepad, `make joy`) |
+| `x86` | Linux / Windows PC | yes | ports: `8765` (Foxglove), `8770/udp` (gamepad, `make joy`) |
 | `jet` | Orin Nano on the car | no | host; Zenoh router on `127.0.0.1` (+ `ZENOH_LAPTOP_LINK`) |
 | `novnc` | Optional browser display for RViz (profile `gui`) | – | port `8080` |
 
@@ -18,7 +18,7 @@ Pick the service for your machine. `arm` is used in the examples; replace it wit
 - Bind mounts: `ros2_ws/src`, `ros2_ws/config`, `ros2_ws/maps`, `ros2_ws/runs` (the simulator's lap CSVs), `docker/ros/bashrc_polimi` (read-only, over the copy baked into the image), `docker/ros/zenoh_router.sh` (read-only: starts the Zenoh router), and `docker/ros/python3-ros` (read-only, see [PyCharm interpreter](#pycharm-interpreter)).
 - `build/`, `install/`, `log/` live in Docker volumes named after the distro (`build_jazzy_arm`, …), not in the repo: build output stays out of git and is kept between container restarts.
 - Ports bind to `127.0.0.1`. noVNC alone can bind elsewhere (`NOVNC_BIND`, below).
-- Each worktree is its own compose project (named after its folder), with its own containers and build volumes. To run a second simulator from another worktree, give it another Foxglove port: `FOXGLOVE_PORT=8766 make sim`, or `FOXGLOVE_PORT ?= 8766` in that worktree's `local.mk` (see `local.mk.example`). The port is the same inside the container: `foxglove_bridge` listens on it, so every log line names the port to connect to.
+- Each worktree is its own compose project (named after its folder), with its own containers and build volumes. To run a second simulator from another worktree, give it another Foxglove port and gamepad port: `FOXGLOVE_PORT=8766 JOY_PORT=8771 make sim`, or `FOXGLOVE_PORT ?= 8766` and `JOY_PORT ?= 8771` in that worktree's `local.mk` (see `local.mk.example`). The port is the same inside the container: `foxglove_bridge` listens on it, so every log line names the port to connect to.
 
 ## Everyday commands
 
