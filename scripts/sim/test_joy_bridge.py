@@ -6,7 +6,7 @@ import sys
 import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from joy_bridge import hat_axes, indices, reorder, ros_axis
+from joy_bridge import hat_axes, indices, limit_speed, reorder, ros_axis, step_max_speed
 
 
 @pytest.mark.parametrize('sdl, ros', [
@@ -39,6 +39,21 @@ def test_hats_as_joy_node() -> None:
 def test_reorder_puts_the_pads_index_in_the_cars_slot() -> None:
     assert reorder([10, 11, 12], [2, 0], 'axes') == [12, 10]
     assert reorder([10, 11], [], 'axes') == [10, 11]
+
+
+def test_dpad_steps_the_max_speed_once_per_press_within_limits() -> None:
+    assert step_max_speed(2.5, 1, 0) == 3.0    # up: faster
+    assert step_max_speed(2.5, 1, 1) == 2.5    # held: one step per press
+    assert step_max_speed(2.5, -1, 0) == 2.0   # down: slower
+    assert step_max_speed(2.5, 0, 1) == 2.5    # release
+    assert step_max_speed(5.0, 1, 0) == 5.0    # the car's full scale
+    assert step_max_speed(0.5, -1, 0) == 0.5   # never 0: the stick must still move the car
+
+
+def test_speed_limit_scales_only_the_speed_axis() -> None:
+    assert limit_speed([0.3, 1.0, -1.0], 2.5) == [0.3, 0.5, -1.0]
+    assert limit_speed([0.3, -1.0], 5.0) == [0.3, -1.0]
+    assert limit_speed([0.3], 2.5) == [0.3]
 
 
 def test_indices_refuse_negatives() -> None:
