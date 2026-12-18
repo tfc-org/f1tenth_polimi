@@ -1,10 +1,11 @@
 # Input shaping between /joy and joy_teleop (common layer: the same on the car and in the simulator).
-# Live: ros2 param set /joy_shaper max_speed 3.0 (also steer_deadzone, steer_expo); the D-pad steps max_speed.
+# Live: ros2 param set /joy_shaper max_speed 3.0 (also steer_deadzone, steer_expo, swap_sticks); the D-pad steps max_speed.
 # speed_axis, steer_axis and speed_scale must match f1tenth_stack's joy_teleop.yaml (a test checks them).
 joy_shaper:
   ros__parameters:
-    speed_axis: 1          # joy_teleop's drive-speed axis
-    steer_axis: 2          # joy_teleop's drive-steering_angle axis
+    swap_sticks: true      # speed on the right stick, steering on the left; false: joy_teleop.yaml's own layout
+    speed_axis: 1          # joy_teleop's drive-speed axis, after the swap
+    steer_axis: 2          # joy_teleop's drive-steering_angle axis, after the swap
     speed_scale: 5.0       # joy_teleop's drive-speed scale: m/s at full stick without the limit
     max_speed: 2.5         # m/s at full stick at start, in [speed_step, speed_scale]
     speed_step: 0.5        # m/s per D-pad press
