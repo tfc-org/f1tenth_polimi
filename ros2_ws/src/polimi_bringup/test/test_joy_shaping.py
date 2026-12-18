@@ -1,8 +1,30 @@
-"""joy_shaper's shaping: the D-pad steps the speed limit once per press, and steering is gentle near the centre with
-full lock still at full stick."""
+"""joy_shaper's game layout: RT forward, LT brake and reverse, left stick steering, a pressed trigger enables, RB latches
+an emergency stop until Start, and the D-pad steps the speed and steering limits once per press."""
 import pytest
 
-from polimi_bringup.joy_shaping import shape, steer, step_limit
+from polimi_bringup.joy_shaping import arm, drive, next_estop, pressed, steer, step_limit
+
+P = {'speed_axis': 1, 'steer_axis': 2, 'enable_button': 6, 'speed_scale': 5.0, 'throttle_axis': 4, 'brake_axis': 5,
+     'steer_source_axis': 0, 'enable_threshold': 0.05, 'max_reverse': 1.0, 'steer_deadzone': 0.05, 'steer_expo': 0.6}
+REST = [0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]   # sticks centred, both triggers released (+1), D-pad idle
+ARMED = (True, True)
+
+
+def pad(left_x: float = 0.0, rt: float = 0.0, lt: float = 0.0) -> list[float]:
+    """Axes with the triggers given as travel, 0 released to 1 fully pressed."""
+    axes = list(REST)
+    axes[0], axes[4], axes[5] = left_x, 1.0 - 2.0 * rt, 1.0 - 2.0 * lt
+    return axes
+
+
+def run(axes: list[float], buttons: list[int] | None = None, estop: bool = False,
+        armed: tuple[bool, bool] = ARMED,
+        max_speed: float = 2.5, max_steer: float = 1.0) -> tuple[list[float], list[int]]:
+    return drive(axes, buttons if buttons is not None else [0] * 16, P, max_speed, max_steer, estop, armed)
+
+
+def speed(axes: list[float]) -> float:
+    return axes[1] * P['speed_scale']
 
 
 def test_dpad_steps_the_max_speed_once_per_press_within_limits() -> None:
@@ -11,16 +33,21 @@ def test_dpad_steps_the_max_speed_once_per_press_within_limits() -> None:
     assert step_limit(2.5, -1.0, 0.0, 0.5, 5.0) == 2.0   # down: slower
     assert step_limit(2.5, 0.0, 1.0, 0.5, 5.0) == 2.5    # release
     assert step_limit(5.0, 1.0, 0.0, 0.5, 5.0) == 5.0    # the car's full scale
-    assert step_limit(0.5, -1.0, 0.0, 0.5, 5.0) == 0.5   # never 0: the stick must still move the car
+    assert step_limit(0.5, -1.0, 0.0, 0.5, 5.0) == 0.5   # never 0: the trigger must still move the car
 
 
-@pytest.mark.parametrize('stick, expected', [
-    (0.0, 0.0),
-    (0.04, 0.0),     # inside the deadzone
-    (-0.04, 0.0),
-    (1.0, 1.0),      # full lock still at full stick
-    (-1.0, -1.0),
-])
+def test_steering_limit_steps_in_tenths_down_to_one_tenth() -> None:
+    limit = 1.0
+    for _ in range(7):
+        limit = step_limit(limit, -1.0, 0.0, 0.1, 1.0)
+    assert limit == 0.3   # exact: the log and ros2 param get show 0.3, not 0.30000000000000004
+    for _ in range(5):
+        limit = step_limit(limit, -1.0, 0.0, 0.1, 1.0)
+    assert limit == 0.1
+    assert step_limit(1.0, 1.0, 0.0, 0.1, 1.0) == 1.0
+
+
+@pytest.mark.parametrize('stick, expected', [(0.0, 0.0), (0.04, 0.0), (-0.04, 0.0), (1.0, 1.0), (-1.0, -1.0)])
 def test_steer_keeps_the_ends_and_kills_the_centre(stick: float, expected: float) -> None:
     assert steer(stick, 0.05, 0.6) == pytest.approx(expected)
 
@@ -29,45 +56,60 @@ def test_steer_is_gentler_than_linear_near_the_centre_and_continuous_at_the_dead
     linear = steer(0.3, 0.05, 0.0)
     assert steer(0.3, 0.05, 0.6) == pytest.approx(0.4 * linear + 0.6 * linear ** 3)   # about 0.12 instead of 0.26
     assert steer(0.0501, 0.05, 0.6) == pytest.approx(0.0, abs=1e-3)
-    assert steer(0.5, 0.05, 0.0) == pytest.approx((0.5 - 0.05) / 0.95)   # expo 0: linear past the deadzone
+    assert steer(0.5, 0.05, 0.0) == pytest.approx((0.5 - 0.05) / 0.95)
 
 
-def test_shape_scales_speed_shapes_steering_and_leaves_the_rest() -> None:
-    axes = [0.3, 1.0, 1.0, 0.7, 1.0, 1.0, 0.0, 1.0]
-    shaped = shape(axes, max_speed=2.5, speed_scale=5.0, speed_axis=1, steer_axis=2, deadzone=0.05, expo=0.6,
-                   swap_sticks=False, max_steer=1.0)
-    assert shaped[1] == 0.5
-    assert shaped[2] == pytest.approx(1.0)
-    assert [shaped[i] for i in (0, 3, 4, 5, 6, 7)] == [0.3, 0.7, 1.0, 1.0, 0.0, 1.0]
-    assert axes[1] == 1.0   # the input is not changed in place
+def test_trigger_travel_from_joy_node_values() -> None:
+    assert pressed(1.0) == 0.0 and pressed(-1.0) == 1.0 and pressed(0.0) == 0.5
+    assert pressed(1.0000001) == 0.0 and pressed(-1.0000001) == 1.0
 
 
-def test_shape_with_fewer_axes_than_configured_passes_them_through() -> None:
-    assert shape([0.4], 2.5, 5.0, 1, 2, 0.05, 0.6, True, 1.0) == [0.4]
+def test_rt_drives_forward_up_to_max_speed_and_enables() -> None:
+    axes, buttons = run(pad(rt=1.0))
+    assert speed(axes) == pytest.approx(2.5) and buttons[6] == 1
+    axes, _ = run(pad(rt=0.5), max_speed=4.0)
+    assert speed(axes) == pytest.approx(2.0)
 
 
-def test_swap_puts_speed_on_the_right_stick_and_steering_on_the_left() -> None:
-    left_x, left_y, right_x, right_y = 0.0, 0.2, 0.0, 1.0   # right stick full forward
-    shaped = shape([left_x, left_y, right_x, right_y, 1.0, 1.0, 0.0, 0.0], 2.5, 5.0, 1, 2, 0.05, 0.6, swap_sticks=True, max_steer=1.0)
-    assert shaped[1] == 0.5    # speed axis: the right stick's 1.0, limited to 2.5 of 5.0 m/s
-    assert shaped[3] == 0.2    # the left stick's y, unused by joy_teleop
-    assert shape([1.0, 0.0, 0.0, 0.0], 2.5, 5.0, 1, 2, 0.05, 0.6, swap_sticks=True, max_steer=1.0)[2] == 1.0   # left x steers
+def test_lt_reverses_up_to_max_reverse_and_enables() -> None:
+    axes, buttons = run(pad(lt=1.0))
+    assert speed(axes) == pytest.approx(-1.0) and buttons[6] == 1
+    axes, _ = run(pad(rt=1.0, lt=1.0))
+    assert speed(axes) == pytest.approx(1.5)   # both: braking against the throttle
 
 
-def test_steering_limit_steps_in_tenths_down_to_one_tenth() -> None:
-    limit = 1.0
-    for _ in range(7):
-        limit = step_limit(limit, -1.0, 0.0, 0.1, 1.0)
-    assert limit == 0.3   # exact: the log and ros2 param get show 0.3, not 0.30000000000000004
-    for _ in range(5):   # left, release, left, release, ...: more presses than steps
-        limit = step_limit(limit, -1.0, 0.0, 0.1, 1.0)
-    assert limit == 0.1
-    assert step_limit(0.3, 1.0, 0.0, 0.1, 1.0) == 0.4
-    assert step_limit(1.0, 1.0, 0.0, 0.1, 1.0) == 1.0
+def test_released_triggers_disable_and_stop() -> None:
+    axes, buttons = run(pad(left_x=1.0, rt=0.04), buttons=[0] * 6 + [1] + [0] * 9)   # LB held: no longer the enable
+    assert buttons[6] == 0
+    assert sum(buttons) == 0   # joy_teleop's default command: speed 0
 
 
-def test_max_steer_scales_full_stick_and_keeps_the_rest() -> None:
-    shaped = shape([0.0, 0.0, 1.0, 0.0], 2.5, 5.0, 1, 2, 0.05, 0.6, False, max_steer=0.5)
-    assert shaped[2] == 0.5
-    assert shape([0.0, 0.0, -1.0, 0.0], 2.5, 5.0, 1, 2, 0.05, 0.6, False, max_steer=0.5)[2] == -0.5
-    assert shape([0.0, 1.0, 1.0, 0.0], 2.5, 5.0, 1, 2, 0.05, 0.6, False, max_steer=0.5)[1] == 0.5   # speed unchanged
+def test_left_stick_steers_within_max_steer_and_the_right_stick_does_nothing() -> None:
+    axes, _ = run(pad(left_x=1.0, rt=1.0), max_steer=0.8)
+    assert axes[2] == pytest.approx(0.8)
+    right_stick = pad(rt=1.0)
+    right_stick[2], right_stick[3] = 1.0, 1.0
+    axes, _ = run(right_stick)
+    assert axes[2] == 0.0 and speed(axes) == pytest.approx(2.5)
+
+
+def test_an_unarmed_trigger_does_not_drive() -> None:
+    axes, buttons = run(pad(rt=0.5, lt=0.5), armed=(False, False))   # SDL's 0 before the first event: half travel
+    assert speed(axes) == 0.0 and buttons[6] == 0
+    assert not arm(False, 0.0) and arm(False, 1.0) and arm(True, -1.0)
+
+
+def test_estop_latches_until_reset_and_clears_everything() -> None:
+    assert next_estop(False, True, False) and next_estop(True, False, False)
+    assert next_estop(True, True, True)          # both held: stays stopped
+    assert not next_estop(True, False, True)
+    assert not next_estop(False, False, False)
+    everything = pad(left_x=1.0, rt=1.0)
+    everything[1] = everything[2] = 1.0   # joy_teleop's own slots, as raw sticks would leave them
+    axes, buttons = run(everything, buttons=[1] * 16, estop=True)
+    assert speed(axes) == 0.0 and axes[2] == 0.0 and sum(buttons) == 0
+
+
+def test_short_messages_read_missing_controls_as_rest() -> None:
+    axes, buttons = run([0.5], buttons=[])
+    assert speed(axes) == 0.0 and buttons[6] == 0

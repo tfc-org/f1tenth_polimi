@@ -122,6 +122,8 @@ def test_shaper_axes_and_scale_match_the_cars_joy_teleop() -> None:
     assert shaper['speed_axis'] == teleop['drive-speed']['axis']
     assert shaper['speed_scale'] == teleop['drive-speed']['scale']
     assert shaper['steer_axis'] == teleop['drive-steering_angle']['axis']
+    human = yaml.safe_load(CAR_JOY_TELEOP.read_text())['joy_teleop']['ros__parameters']['human_control']
+    assert human['deadman_buttons'] == [shaper['enable_button']]
     assert shaper['speed_step'] <= shaper['max_speed'] <= shaper['speed_scale']
 
 
