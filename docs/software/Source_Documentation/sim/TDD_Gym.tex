@@ -84,7 +84,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
 
   \node[font=\sffamily\scriptsize, align=center, text width=5.1cm] at (8.6,1.35) {%
     logic: SLAM / AMCL, line detection,\\PID / Pure Pursuit\\
-    common: AEB, locks, \code{ackermann\_mux}\\
+    common: AEB, locks, \code{ackermann\_mux},\\\code{joy\_shaper}, \code{joy\_teleop}\\
     owns \code{/map}, \code{/initialpose}, \code{/drive},\\TF \code{map}\arrowto\code{odom}};
 
   \foreach \y/\n/\t/\s in {
@@ -94,7 +94,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
      -3.3/imu/{\code{/camera/gyro\_accel/sample}}/defer,
      -4.4/stf/{static TF \code{base\_link}\arrowto\\\code{laser}, \code{camera\_link}}/built,
      -5.5/joy/{\code{/joy} (deadman, e-stop)}/built,
-     -6.6/tel/{\code{/teleop} (100),\\\code{/teleop\_key} (90)}/built,
+     -6.6/tel/{\code{/teleop\_key} (keyboard, 90)}/built,
      -7.7/ack/{\code{/ackermann\_cmd}}/built} {
     \node[port, \s] (p\n) at (8.6,\y) {\t};
   }
@@ -105,7 +105,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
   \node[carn, defer] (cimu) at (2.4,-3.3) {\code{orbbec\_camera}, IMU};
   \node[carn, plan] (cstf) at (2.4,-4.4) {\code{car.launch.py}};
   \node[carn] (cjoy)  at (2.4,-5.5) {\code{joy\_node}};
-  \node[carn] (ctel)  at (2.4,-6.6) {\code{joy\_teleop}};
+  \node[carn] (ctel)  at (2.4,-6.6) {none by default};
   \node[carn] (cack)  at (2.4,-7.7) {\code{ackermann\_to\_vesc}\\\arrowto\ VESC};
 
   \node[simn] (sscan) at (14.8,0.0)  {\code{lidar\_model}};
@@ -114,7 +114,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
   \node[simn, defer] (simu) at (14.8,-3.3) {\code{imu\_model}};
   \node[simn] (sstf)  at (14.8,-4.4) {\code{sim\_car.launch.py}};
   \node[simn] (sjoy) at (14.8,-5.5) {\code{joy\_udp}, from\\\code{make joy} on the host};
-  \node[simn] (stel)  at (14.8,-6.6) {\code{joy\_teleop};\\\code{teleop\_bridge}: \code{\_key}};
+  \node[simn] (stel)  at (14.8,-6.6) {\code{teleop\_bridge}};
   \node[simn] (sack)  at (14.8,-7.7) {\code{actuation\_model}};
 
   \foreach \n/\s in {scan/built, odom/built, cam/plan, imu/defer, stf/plan, joy/built, tel/built} {
@@ -172,7 +172,7 @@ Truth: \code{/ego\_racecar/odom}, TF \code{sim\_world}\arrowto\\\code{ego\_racec
   \node[data] (odom) at (10.4,1.6) {\code{/odom}, TF, 50\,Hz};
   \node[svc, text width=2.4cm] (mux) at (10.4,0) {\code{ackermann\_mux}\\(the stack's)};
   \node[svc, text width=1.9cm] (tel) at (11.4,-1.6) {\code{teleop\_bridge}};
-  \node[svc, text width=2.2cm] (joy) at (7.6,-1.6) {\code{joy\_udp}\\\code{joy\_teleop}};
+  \node[svc, text width=2.2cm] (joy) at (7.6,-1.95) {\code{joy\_udp}\\\code{joy\_shaper}\\\code{joy\_teleop}};
   \draw[http] (gym.east |- cam) -- node[lbl, above] {truth pose} (cam.west);
   \draw[http] (gym.east |- lid) -- node[lbl, above] {truth pose} (lid.west);
   \draw[http] (gym.east |- odo) -- node[lbl, above] {truth pose} (odo.west);
@@ -183,14 +183,14 @@ Truth: \code{/ego\_racecar/odom}, TF \code{sim\_world}\arrowto\\\code{ego\_racec
   \draw[http] (mux.west) -- node[lbl, above] {\code{/ackermann}} node[lbl, below] {\code{\_cmd}} (act.east);
   \draw[http] (tel.north) -- node[lbl, right] {\code{/teleop\_key} (90)} (tel.north |- mux.south);
   \draw[http] (joy.east) -| node[lbl, left, pos=0.75] {\code{/teleop} (100)} ([xshift=-0.7cm]mux.south);
-  \node[lbl, anchor=east] (udp) at (6.0,-1.6) {UDP, \code{make joy}};
+  \node[lbl, anchor=east] (udp) at (6.0,-1.95) {UDP, \code{make joy}};
   \draw[http] (udp.east) -- (joy.west);
   \node[lbl, anchor=west] (drv) at (12.6,0.75) {\code{/drive} (10)};
   \draw[http] (drv.south west) |- (mux.east);
   \node[lbl, anchor=west] (cv) at (13.3,-1.6) {\code{/cmd\_vel}};
   \draw[http] (cv.west) -- (tel.east);
 \end{tikzpicture}
-\caption{The simulator graph today, without the room world's nodes (\cref{tab:components}). The gym computes where the car really is; four model nodes turn that into what the car's sensors would report and what its actuators would do. The mux is not the simulator's: it is the stack's common layer (\code{polimi\_bringup}, DEC-09), drawn because \code{simcar} starts it next to the simulator, as are \code{joy\_udp} and \code{joy\_teleop} (\code{polimi\_bringup}'s \code{sim.launch.py}): a gamepad on the host drives above the keyboard.}\label{fig:graph}
+\caption{The simulator graph today, without the room world's nodes (\cref{tab:components}). The gym computes where the car really is; four model nodes turn that into what the car's sensors would report and what its actuators would do. The mux is not the simulator's: it is the stack's common layer (\code{polimi\_bringup}, DEC-09), drawn because \code{simcar} starts it next to the simulator, as are \code{joy\_udp} (\code{sim.launch.py}) and the common layer's \code{joy\_shaper} and \code{joy\_teleop}: a gamepad on the host drives above the keyboard.}\label{fig:graph}
 \end{docfigure}
 
 Read bottom-up: the stack publishes \code{/drive}, the mux lets teleop override it, \code{actuation\_model} delays and limits the command as the VESC and servo would, and the gym moves the car. From the new true pose, \code{lidar\_model} produces \code{/scan}, \code{odom\_model} produces \code{/odom} and, on a room world, \code{camera\_model} draws the image. Static TFs \code{base\_link}\arrowto\code{laser} and \code{base\_link}\arrowto\code{camera\_link}\arrowto\code{camera\_color\_optical\_frame} come from \code{config/car/laser\_mount.yaml}, \code{config/car/camera\_mount.yaml} and the camera file. The truth, \code{sim\_world}\arrowto\code{ego\_racecar/base\_link} and \code{/ego\_racecar/odom} (DEC-10), is for evaluation only.
@@ -208,7 +208,8 @@ f1tenth\_gym & Physics: single-track model, collisions, ray caster & Python API 
 \code{actuation\_model} & The VESC and servo: delays, rates, limits, timeout & \code{/ackermann\_cmd} \arrowto\ \code{/sim/drive}, \code{/sim/steering\_command} \\
 \code{teleop\_bridge} & Keyboard and Foxglove teleop & \code{/cmd\_vel} \arrowto\ \code{teleop\_topic}: \code{/teleop\_key} into the stack's mux under \code{simcar}, \code{/ackermann\_cmd} alone \\
 \code{ackermann\_mux} & Not the simulator's: \code{polimi\_bringup}'s common layer starts it with \code{hw:=sim} (DEC-09) & \code{/teleop}, \code{/teleop\_key}, \code{/drive} \arrowto\ \code{/ackermann\_cmd} \\
-\code{joy\_udp}, \code{joy\_teleop} & Not the simulator's: \code{polimi\_bringup}'s \code{sim.launch.py}. A gamepad on the host (\code{make joy}) over UDP, then the car's \code{joy\_teleop} (S-01) & UDP \arrowto\ \code{/joy} \arrowto\ \code{/teleop} \\
+\code{joy\_udp} & Not the simulator's: \code{polimi\_bringup}'s \code{sim.launch.py}, \code{joy\_node}'s stand-in: a gamepad on the host (\code{make joy}) over UDP (S-01) & UDP \arrowto\ \code{/joy} \\
+\code{joy\_shaper}, \code{joy\_teleop} & Not the simulator's: the stack's common layer, the same on the car (\code{TDD\_F1tenth} DEC-14). Speed limit on the D-pad, steering deadzone and expo, then the car's \code{joy\_teleop} & \code{/joy} \arrowto\ \code{/joy\_shaped} \arrowto\ \code{/teleop} \\
 \code{make\_world} & World source file \arrowto\ every generated file (\cref{sec:world}) & CLI; run by the launch at every start \\
 \code{world\_publisher} & The tape as markers, for Foxglove & \code{/sim/truth/tape} \\
 \code{track\_monitor} & On-track status, laps, lateral offset, simulator health (\cref{sec:eval}) & truth pose \arrowto\ \code{/sim/eval/*}, \code{/sim/health/*}, lap CSV \\
@@ -435,7 +436,7 @@ Command path & \code{/drive} straight into physics, held forever & \code{/drive}
 Actuation & ideal & command delay, VESC timeout, servo delay and rate, accel and brake limits & VESC, servo \\
 Odometry & truth in \code{map} & speed scale error and noise, yaw rate from the commanded steering; drifts & \code{vesc\_to\_odom} \\
 Frames & \code{map}\arrowto\allowbreak\code{ego\_racecar/base\_link}\arrowto\allowbreak\code{ego\_racecar/laser} & \code{odom}\arrowto\allowbreak\code{base\_link}\arrowto\allowbreak\code{laser}, truth tree apart, under \code{sim\_world} & \code{odom}\arrowto\allowbreak\code{base\_link}\arrowto\allowbreak\code{laser} \\
-Teleop & \code{/cmd\_vel} into physics & gamepad on the host \arrowto\ \code{/joy} \arrowto\ \code{joy\_teleop} \arrowto\ \code{/teleop} \arrowto\ mux; \code{/cmd\_vel} \arrowto\ \code{teleop\_bridge} \arrowto\ \code{/teleop\_key} \arrowto\ mux, below the gamepad & joystick \arrowto\ \code{/teleop} \arrowto\ mux \\
+Teleop & \code{/cmd\_vel} into physics & gamepad on the host \arrowto\ \code{/joy} \arrowto\ \code{joy\_shaper} \arrowto\ \code{joy\_teleop} \arrowto\ \code{/teleop} \arrowto\ mux; \code{/cmd\_vel} \arrowto\ \code{teleop\_bridge} \arrowto\ \code{/teleop\_key} \arrowto\ mux, below the gamepad & joystick \arrowto\ \code{/joy} \arrowto\ \code{joy\_shaper} \arrowto\ \code{joy\_teleop} \arrowto\ \code{/teleop} \arrowto\ mux \\
 Leaving the track & a wall collision & nothing physical in a room; scored by \code{track\_monitor} & nothing physical; judged by people \\
 \bottomrule
 \end{tabularx}
@@ -453,7 +454,7 @@ The stack may use \code{/scan}, \code{/odom}, the camera and IMU topics, TF \cod
 \code{/camera/color/image\_raw}, \code{camera\_info} & \code{Image} \code{rgb8}, \code{CameraInfo}; 30\,Hz & out, \code{camera\_model} (or the bag, \planned) \\
 \code{/camera/color/}\allowbreak\code{image\_raw/compressed} & \code{CompressedImage}, preview & out, only while subscribed \\
 \code{/drive} & \code{AckermannDriveStamped} & in, autonomy, mux priority 10 \\
-\code{/teleop} & \code{AckermannDriveStamped} & in, mux priority 100, from \code{joy\_teleop} \\
+\code{/teleop} & \code{AckermannDriveStamped} & in, mux priority 100, from the stack's \code{joy\_teleop} (common layer, on \code{/joy}) \\
 \code{/teleop\_key} & \code{AckermannDriveStamped} & in, mux priority 90, from \code{teleop\_bridge} \\
 \code{/joy} & \code{Joy} & in, from \code{joy\_udp} (a gamepad on the host, UDP port 8770) \\
 \code{/cmd\_vel} & \code{Twist} & in, teleop \\
@@ -534,7 +535,7 @@ By design, also after the planned work:
 \hd{ID} & \hd{Topic} & \hd{Notes} \\
 \midrule
 \endhead
-S-01 & Deadman and e-stop stand-in & No USB or Bluetooth passthrough on Docker Desktop for macOS, so no joystick in the container. Built (18 Dec 2026): a gamepad on the host sends \code{/joy} through \code{joy\_udp}, and the car's \code{joy\_teleop} runs on it; the button numbers still have to be matched to the Jetson's (\code{TDD\_F1tenth} T-01). \\
+S-01 & Deadman and e-stop stand-in & No USB or Bluetooth passthrough on Docker Desktop for macOS, so no joystick in the container. Built (18 Dec 2026): a gamepad on the host sends \code{/joy} through \code{joy\_udp}, and the stack's \code{joy\_shaper} and the car's \code{joy\_teleop} run on it; the button numbers still have to be matched to the Jetson's (\code{TDD\_F1tenth} T-01). \\
 S-02 & Measured values [MEASURE] & Laser and camera mounts, actuation parameters, wheelbase, steering limits, track width, tyre patch, roof height, from the car once built. \\
 S-03 & Driver behaviour [VERIFY] & SL450: \code{stamp\_at}, \code{publish\_delay}, \code{no\_return\_value}; the VESC timeout; Gemini 335L: distortion model in \code{camera\_info}, image stamp point, IMU orientation field. \\
 S-04 & Real room and track [DECIDE] & Layout, tape, floor and room; \code{demo\_room} stands in until surveyed. \\

@@ -21,5 +21,6 @@ setup(
     description='The car interface and how the stack starts.',
     license='MIT',
     tests_require=['pytest'],
-    entry_points={'console_scripts': ['joy_udp = polimi_bringup.joy_udp:main']},
+    entry_points={'console_scripts': ['joy_udp = polimi_bringup.joy_udp:main',
+                                      'joy_shaper = polimi_bringup.joy_shaper:main']},
 )

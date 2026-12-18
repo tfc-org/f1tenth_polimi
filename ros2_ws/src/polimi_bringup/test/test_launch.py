@@ -19,8 +19,8 @@ def test_common_is_one_mux_named_as_its_config() -> None:
 
 def test_the_mux_is_not_remapped() -> None:
     source = (LAUNCH_DIR / 'common.launch.py').read_text()
-    assert 'Node(**MUX' in source
-    assert 'remappings' not in source
+    mux_line = next(line for line in source.splitlines() if 'Node(**MUX' in line)
+    assert 'remappings' not in mux_line
 
 
 def test_sim_selects_sim_launch(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -97,11 +97,32 @@ def test_sim_runs_the_cars_joy_teleop_under_the_name_its_file_uses() -> None:
     assert car[JOY_TELEOP['name']]['ros__parameters']['human_control']['topic_name'] == 'teleop'
 
 
-def test_joy_nodes_start_only_in_the_sim() -> None:
+def test_only_joy_udp_is_sim_only_the_joystick_chain_is_common() -> None:
     sim = (LAUNCH_DIR / 'sim.launch.py').read_text()
-    assert 'Node(**JOY_UDP' in sim
-    assert 'Node(**JOY_TELEOP' in sim
-    assert 'JOY' not in (LAUNCH_DIR / 'common.launch.py').read_text()
+    common = (LAUNCH_DIR / 'common.launch.py').read_text()
+    assert 'Node(**JOY_UDP' in sim and 'JOY_UDP' not in common
+    for node in ('Node(**JOY_SHAPER', 'Node(**JOY_TELEOP'):
+        assert node in common and node not in sim
+
+
+def test_joy_teleop_reads_the_shaped_joy() -> None:
+    from polimi_bringup.selection import JOY_TELEOP_REMAPS
+
+    assert JOY_TELEOP_REMAPS == [('joy', 'joy_shaped')]
+    assert 'remappings=JOY_TELEOP_REMAPS' in (LAUNCH_DIR / 'common.launch.py').read_text()
+
+
+def test_shaper_axes_and_scale_match_the_cars_joy_teleop() -> None:
+    import yaml
+
+    if not CAR_JOY_TELEOP.exists():
+        pytest.skip('f1tenth_system submodule not checked out')
+    shaper = yaml.safe_load((LAUNCH_DIR.parent / 'config' / 'joy_shaper.yaml').read_text())['joy_shaper']['ros__parameters']
+    teleop = yaml.safe_load(CAR_JOY_TELEOP.read_text())['joy_teleop']['ros__parameters']['human_control']['axis_mappings']
+    assert shaper['speed_axis'] == teleop['drive-speed']['axis']
+    assert shaper['speed_scale'] == teleop['drive-speed']['scale']
+    assert shaper['steer_axis'] == teleop['drive-steering_angle']['axis']
+    assert shaper['speed_step'] <= shaper['max_speed'] <= shaper['speed_scale']
 
 
 def _fake_ament_index(monkeypatch: pytest.MonkeyPatch, resolve: Callable[[str], str]) -> None:

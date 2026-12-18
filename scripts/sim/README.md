@@ -7,7 +7,7 @@ Shortcuts to run the simulator from the host, without typing the `docker compose
 | `start.real.sh [map] [launch args]` | The simulator as the car, with all its imperfections. |
 | `start.ideal.sh [map] [launch args]` | Same, without sensor and actuator imperfections, to compare (`ideal:=true`, `debug_map_to_odom:=truth`). |
 | `start.teleop.sh` | Keyboard control. Run it in a second terminal. |
-| `joy_bridge.py` | Gamepad control: reads a gamepad on the host and sends it to the simulator's `/joy`, with a speed limit on the D-pad (starts at 2.5 m/s). Runs on the host with `uv`: `make joy`. See [Drive (gamepad)](../../docs/software/simulator.md#drive-gamepad). |
+| `joy_bridge.py` | Gamepad control: reads a gamepad on the host and sends it to the simulator's `/joy`. Runs on the host with `uv`: `make joy`. See [Drive (gamepad)](../../docs/software/simulator.md#drive-gamepad). |
 | `reset.sh [map \| x y yaw]` | Puts the car back at the start pose of the running map, of another map, or at a pose, and zeroes `/odom`. |
 | `stop.sh [--volumes]` | Stops the simulator and the container. |
 
@@ -32,7 +32,7 @@ The root `Makefile` runs the same scripts: `make` lists the commands and the var
 | `FOXGLOVE_PORT` | `sim` | The Foxglove port, the same on the host and in the container. | `8765` |
 | `FOXGLOVE` | `sim` | `1` opens Foxglove in the browser at start, `0` does not. | `1` |
 | `JOY_PORT` | `sim`, `joy` | The gamepad's UDP port, the same on the host and in the container. | `8770` |
-| `JOY_ARGS` | `joy` | `--show` prints the pad's axes and buttons; `--axes` / `--buttons` put them in the car's order; `--max-speed` sets the speed at full stick at start (D-pad up / down changes it while driving, sim only). | none (max speed 2.5 m/s) |
+| `JOY_ARGS` | `joy` | `--show` prints the pad's axes and buttons; `--axes` / `--buttons` put them in the car's order. The speed limit and steering feel are not here: `joy_shaper`, the same on the car. | none |
 
 `make` prints the same list with the values in use.
 

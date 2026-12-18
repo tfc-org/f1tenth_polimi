@@ -43,7 +43,7 @@ help: ## Show this help
 		FOXGLOVE_PORT "$(FOXGLOVE_PORT)" "sim: Foxglove port, the same on the host and in the container" \
 		FOXGLOVE "$(FOXGLOVE)" "sim: 1 = open Foxglove in the browser at start, 0 = don't" \
 		JOY_PORT "$(JOY_PORT)" "sim, joy: UDP port for the gamepad, the same on the host and in the container" \
-		JOY_ARGS "$(JOY_ARGS)" "joy: e.g. '--show' to see the pad's numbers, '--axes 0,1,3,2 --buttons ...' to match the car, '--max-speed 3.5' (m/s at full stick at start, default 2.5; D-pad +/-0.5)"
+		JOY_ARGS "$(JOY_ARGS)" "joy: e.g. '--show' to see the pad's numbers, '--axes 0,1,3,2 --buttons ...' to match the car"
 	@printf "\nDefaults for this checkout: local.mk (see local.mk.example). Details: \033[4mscripts/sim/README.md\033[0m, docs/software/simulator.md\n\n"
 
 env:

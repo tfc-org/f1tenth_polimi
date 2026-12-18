@@ -12,7 +12,7 @@ ros2 launch polimi_bringup stack.launch.py hw:=sim [map:=demo_room] [any sim_car
 
 | `hw` | Starts |
 |---|---|
-| `sim` | `common.launch.py` and `sim.launch.py`: `joy_udp` and the car's `joy_teleop` (below), and `polimi_sim`'s `sim_car.launch.py` with `teleop_topic:=teleop_key` and `config_dir` defaulting to `~/ws/config` (the car's measured files). Every other argument (`map`, `ideal`, `camera`, `debug_map_to_odom`, ...) passes through; `--show-args` lists only `hw`, so see `ros2 launch polimi_sim sim_car.launch.py --show-args`. Only in the `arm` and `x86` images; elsewhere it stops with `hw:=sim needs polimi_sim` |
+| `sim` | `common.launch.py` and `sim.launch.py`: `joy_udp` (below), and `polimi_sim`'s `sim_car.launch.py` with `teleop_topic:=teleop_key` and `config_dir` defaulting to `~/ws/config` (the car's measured files). Every other argument (`map`, `ideal`, `camera`, `debug_map_to_odom`, ...) passes through; `--show-args` lists only `hw`, so see `ros2 launch polimi_sim sim_car.launch.py --show-args`. Only in the `arm` and `x86` images; elsewhere it stops with `hw:=sim needs polimi_sim` |
 | `car` | Not yet: stops with `car.launch.py comes with car bringup (TDD_F1tenth plan step 7)`. Until then the car starts with `f1tenth_stack`'s `no_lidar_bringup_launch.py` ([Docker](../../../docs/software/docker.md)) |
 
 `hw` has no default: the hardware is always said out loud. The logic (SLAM, localization, line detection, control) joins `stack.launch.py` as it is written.
@@ -24,7 +24,6 @@ Only `/ackermann_cmd` goes from the stack to the hardware; every other row comes
 | Topic / frame | Type | Car | Simulator |
 |---|---|---|---|
 | `/ackermann_cmd` | `AckermannDriveStamped` | `ackermann_to_vesc` | `actuation_model` |
-| `/teleop` | `AckermannDriveStamped` | `joy_teleop` | `joy_teleop`, the same node and file |
 | `/teleop_key` | `AckermannDriveStamped` | none by default (keyboard teleop over the laptop link) | `teleop_bridge` (keyboard, Foxglove) |
 | `/joy` | `Joy` | `joy_node` | `joy_udp`, from `make joy` on the host (T-01) |
 | `/scan`, frame `laser` | `LaserScan` | `orbbec_camera` LiDAR | `lidar_model` |
@@ -38,7 +37,18 @@ Only `/ackermann_cmd` goes from the stack to the hardware; every other row comes
 
 ## The common layer
 
-`common.launch.py` starts what runs unchanged on the car and in the simulator (DEC-03): today `ackermann_mux` with [`config/mux.yaml`](config/mux.yaml).
+`common.launch.py` starts what runs unchanged on the car and in the simulator (DEC-03): `ackermann_mux` with [`config/mux.yaml`](config/mux.yaml), and the joystick chain from `/joy`:
+
+```
+/joy ─> joy_shaper ─ /joy_shaped ─> joy_teleop ─ /teleop ─> ackermann_mux
+```
+
+| Node | Does | Config |
+|---|---|---|
+| `joy_shaper` | Speed limit: full stick = `max_speed` (2.5 m/s at start), **D-pad up / down** ±0.5 m/s per press, 0.5 to 5.0. Steering: deadzone 0.05, then expo 0.6 (gentle near the centre, full lock at full stick). Raw `/joy` stays as it is for anything else that reads it | [`config/joy_shaper.yaml`](config/joy_shaper.yaml); live: `ros2 param set /joy_shaper max_speed 3.0`, `steer_deadzone`, `steer_expo`; out-of-range values are refused |
+| `joy_teleop` | The car's: deadman, `/joy_shaped` to `/teleop` (axis 1 × 5.0 m/s, axis 2 × 0.34 rad) | `f1tenth_stack/config/joy_teleop.yaml`, unchanged; a test checks `joy_shaper`'s axes and scale against it |
+
+The shaping is input logic, not driving logic: it lives here so the car and the simulator drive the same. On the car it runs once the car starts through `stack.launch.py hw:=car` (car bringup, plan step 7); until then upstream's bringup starts its own `joy_teleop`, without shaping. `dpad_axis: 7` is where `joy_node` puts the D-pad after this pad's 6 axes: verify it on the Jetson.
 
 | Input | Topic | Priority | Timeout |
 |---|---|---|---|
@@ -50,7 +60,7 @@ The mux publishes `/ackermann_cmd`. Hold teleop to drive: it wins while it sends
 
 ## The gamepad in the simulator
 
-Docker Desktop on macOS cannot pass a gamepad into the container, so `sim.launch.py` replaces the car's `joy_node` with `joy_udp`: it publishes one `/joy` per UDP datagram from `scripts/sim/joy_bridge.py` on the host (`make joy`), on port `JOY_PORT` (default 8770). From `/joy` on it runs the car's `joy_teleop` with `f1tenth_stack/config/joy_teleop.yaml`, under the name `joy_teleop` that file is keyed by.
+Docker Desktop on macOS cannot pass a gamepad into the container, so `sim.launch.py` replaces the car's `joy_node` with `joy_udp`: it publishes one `/joy` per UDP datagram from `scripts/sim/joy_bridge.py` on the host (`make joy`), on port `JOY_PORT` (default 8770). From `/joy` on it is the common layer above, as on the car.
 
 - No datagram, no `/joy`: when the host stops sending, `joy_teleop` stops and the mux drops the gamepad after 0.2 s. `joy_udp` never repeats the last one.
 - A datagram that `polimi_bringup/joy_packet.py` rejects (not JSON, axes outside [-1, 1], buttons not 0 / 1, more than 64 entries) is dropped with a warning. Float rounding past full travel (within 1e-6) is clamped to ±1, not dropped: a value further out is a sender bug, and clamping it would turn the bug into full throttle.

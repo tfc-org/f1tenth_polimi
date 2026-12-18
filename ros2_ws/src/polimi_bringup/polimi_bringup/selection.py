@@ -5,10 +5,13 @@ MUX: dict[str, str] = {'package': 'ackermann_mux', 'executable': 'ackermann_mux'
 HARDWARE: dict[str, str] = {'sim': 'sim.launch.py'}
 # Keyboard and Foxglove teleop enter the mux below the gamepad, which owns /teleop as on the car.
 SIM_CAR_ARGUMENTS: dict[str, str] = {'teleop_topic': 'teleop_key'}
-# The car's joy_node is replaced by joy_udp (gamepad datagrams from the host); joy_teleop and its file are the car's.
+# Simulator only: joy_udp stands in for the car's joy_node (gamepad datagrams from the host).
 JOY_UDP: dict[str, str] = {'package': 'polimi_bringup', 'executable': 'joy_udp', 'name': 'joy_udp'}
 JOY_PORT = '8770'
+# Common layer: /joy -> joy_shaper -> /joy_shaped -> joy_teleop (the car's file) -> /teleop, on the car and in the simulator.
+JOY_SHAPER: dict[str, str] = {'package': 'polimi_bringup', 'executable': 'joy_shaper', 'name': 'joy_shaper'}
 JOY_TELEOP: dict[str, str] = {'package': 'joy_teleop', 'executable': 'joy_teleop', 'name': 'joy_teleop'}
+JOY_TELEOP_REMAPS = [('joy', 'joy_shaped')]
 JOY_TELEOP_CONFIG = ('f1tenth_stack', 'config/joy_teleop.yaml')
 
 
