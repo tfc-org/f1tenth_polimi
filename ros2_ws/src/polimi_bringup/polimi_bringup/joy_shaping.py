@@ -19,9 +19,13 @@ def steer(value: float, deadzone: float, expo: float) -> float:
 
 
 def shape(axes: list[float], max_speed: float, speed_scale: float, speed_axis: int,
-          steer_axis: int, deadzone: float, expo: float) -> list[float]:
-    """The speed axis scaled so full stick is max_speed m/s; the steering axis through steer(); the rest untouched."""
+          steer_axis: int, deadzone: float, expo: float, swap_sticks: bool) -> list[float]:
+    """Sticks swapped if asked, then the speed axis scaled so full stick is max_speed m/s and the steering axis through
+    steer(); the rest untouched."""
     shaped = list(axes)
+    if swap_sticks and len(shaped) >= 4:
+        # /joy puts the left stick on axes 0, 1 and the right one on 2, 3 (joy_teleop.yaml's layout).
+        shaped[0:4] = shaped[2:4] + shaped[0:2]
     if speed_axis < len(shaped):
         shaped[speed_axis] *= max_speed / speed_scale
     if steer_axis < len(shaped):

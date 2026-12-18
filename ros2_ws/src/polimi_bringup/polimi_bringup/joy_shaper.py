@@ -17,7 +17,8 @@ class JoyShaper(Node):
     def __init__(self) -> None:
         super().__init__('joy_shaper')
         for name, default in (('speed_axis', 1), ('steer_axis', 2), ('dpad_axis', 7), ('speed_scale', 5.0),
-                              ('max_speed', 2.5), ('speed_step', 0.5), ('steer_deadzone', 0.05), ('steer_expo', 0.6)):
+                              ('max_speed', 2.5), ('speed_step', 0.5), ('steer_deadzone', 0.05), ('steer_expo', 0.6),
+                              ('swap_sticks', False)):
             self.declare_parameter(name, default)
         self.add_on_set_parameters_callback(self._check)
         self._last_dpad = 0.0
@@ -54,7 +55,8 @@ class JoyShaper(Node):
             self.set_parameters([Parameter('max_speed', value=max_speed)])
             self.get_logger().info(f'max speed {max_speed:.1f} m/s')
         joy.axes = shape(axes, self._p('max_speed'), self._p('speed_scale'), self._p('speed_axis'),
-                         self._p('steer_axis'), self._p('steer_deadzone'), self._p('steer_expo'))
+                         self._p('steer_axis'), self._p('steer_deadzone'), self._p('steer_expo'),
+                         self._p('swap_sticks'))
         self._pub.publish(joy)
 
 

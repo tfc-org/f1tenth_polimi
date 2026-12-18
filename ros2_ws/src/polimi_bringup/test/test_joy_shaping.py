@@ -34,7 +34,7 @@ def test_steer_is_gentler_than_linear_near_the_centre_and_continuous_at_the_dead
 
 def test_shape_scales_speed_shapes_steering_and_leaves_the_rest() -> None:
     axes = [0.3, 1.0, 1.0, 0.7, 1.0, 1.0, 0.0, 1.0]
-    shaped = shape(axes, max_speed=2.5, speed_scale=5.0, speed_axis=1, steer_axis=2, deadzone=0.05, expo=0.6)
+    shaped = shape(axes, max_speed=2.5, speed_scale=5.0, speed_axis=1, steer_axis=2, deadzone=0.05, expo=0.6, swap_sticks=False)
     assert shaped[1] == 0.5
     assert shaped[2] == pytest.approx(1.0)
     assert [shaped[i] for i in (0, 3, 4, 5, 6, 7)] == [0.3, 0.7, 1.0, 1.0, 0.0, 1.0]
@@ -42,4 +42,12 @@ def test_shape_scales_speed_shapes_steering_and_leaves_the_rest() -> None:
 
 
 def test_shape_with_fewer_axes_than_configured_passes_them_through() -> None:
-    assert shape([0.4], 2.5, 5.0, 1, 2, 0.05, 0.6) == [0.4]
+    assert shape([0.4], 2.5, 5.0, 1, 2, 0.05, 0.6, True) == [0.4]
+
+
+def test_swap_puts_speed_on_the_right_stick_and_steering_on_the_left() -> None:
+    left_x, left_y, right_x, right_y = 0.0, 0.2, 0.0, 1.0   # right stick full forward
+    shaped = shape([left_x, left_y, right_x, right_y, 1.0, 1.0, 0.0, 0.0], 2.5, 5.0, 1, 2, 0.05, 0.6, swap_sticks=True)
+    assert shaped[1] == 0.5    # speed axis: the right stick's 1.0, limited to 2.5 of 5.0 m/s
+    assert shaped[3] == 0.2    # the left stick's y, unused by joy_teleop
+    assert shape([1.0, 0.0, 0.0, 0.0], 2.5, 5.0, 1, 2, 0.05, 0.6, swap_sticks=True)[2] == 1.0   # left x steers
