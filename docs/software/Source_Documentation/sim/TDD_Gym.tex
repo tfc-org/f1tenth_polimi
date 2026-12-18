@@ -211,15 +211,15 @@ f1tenth\_gym & Physics: single-track model, collisions, ray caster & Python API 
 \code{render\_frame} & One frame without ROS, and the mount's footprint (\cref{sec:camera}) & CLI \\
 \code{sim\_reset} & One way to put the car somewhere & \code{/sim/reset}, \code{/sim/reset\_pose} \arrowto\ \code{/sim/initialpose}, \code{/odom\_model/reset} \\
 truth-jump detector & Tells resets (teleports) from wall contacts, so no model interpolates across them; a teleport is a move faster than \code{v\_max} over at most 0.05\,s, so a reset less than about 1\,m from a parked car is not seen; a contact starts on a rising edge of the collision flag and ends after it stays false for 0.3\,s: along a wall the flag drops for up to 0.19\,s between hits (gate G-A, S-11) & truth pose, \code{/ego\_racecar/collision} \\
-\code{sim\_car.launch.py} & Regenerates a room world, merges the configs, starts all of the above (the world's nodes only on a map with a \code{world:} block); \code{ideal:=true}, \code{camera:=}; \code{camera\_source:=} \planned & launch arguments \\
+\code{sim\_car.launch.py} & Regenerates a room world, merges the configs, starts all of the above (the world's nodes only on a map with a \code{world:} block); \code{map:=}, \code{lidar:=}, \code{config\_dir:=}, \code{maps\_dir:=}, \code{ideal:=true}, \code{debug\_map\_to\_odom:=}, \code{camera:=}, \code{camera\_profile:=}, \code{teleop\_topic:=}, \code{foxglove\_port:=}, the model files (\code{*\_params:=}); \code{camera\_source:=} \planned & launch arguments \\
 \bottomrule
 \end{tabularx}
 \captionof{table}{Components.}\label{tab:components}
 
 \subsection{Deployment View}
-The simulator runs in the \code{arm} (Apple Silicon) and \code{x86} images only, never on the car (\code{jet}). The JAX gym is pip-installed in the image at a fixed commit and runs on the CPU (\code{JAX\_PLATFORMS=cpu}). The fork \code{f1tenth\_gym\_polimi} (branch \code{dev-jazzy-polimi}) is the submodule \code{ros2\_ws/src/f1tenth\_gym\_ros}, bind-mounted and built with \code{colcon} in the workspace like the rest; \code{polimi\_sim} is a second package inside it, so the build and rosdep name its path explicitly. The \code{jet} image builds neither. The fork needs \code{f1tenth\_system} next to it for \code{ackermann\_mux} until DEC-09.
+The simulator runs in the \code{arm} (Apple Silicon) and \code{x86} images only, never on the car (\code{jet}). The JAX gym is pip-installed in the image at a fixed commit and runs on the CPU (\code{JAX\_PLATFORMS=cpu}). The fork \code{f1tenth\_gym\_polimi} (branch \code{dev-jazzy-polimi}) is the submodule \code{ros2\_ws/src/f1tenth\_gym\_ros}, bind-mounted and built with \code{colcon} in the workspace like the rest; \code{polimi\_sim} is a second package inside it, so the build and rosdep name its path explicitly. The \code{jet} image builds neither. The fork needs nothing else from our repo: since DEC-09 the mux is \code{polimi\_bringup}'s, so a bare clone runs.
 
-Foxglove connects on \code{ws://localhost:8765}, with our layout \code{polimi\_sim/config/foxglove/polimi\_sim.json} (fixed frame \code{sim\_world}, \code{/sim/map}, the pose tool on \code{/sim/initialpose}); RViz through the optional noVNC container. Give the container at least 6 CPUs in Docker Desktop: with 10, the raw \code{720p30} stream (83\,MB/s) held 30\,Hz and the physics 100\,Hz, with and without Foxglove on the preview (gate G-B1, 26 Nov 2026). Never open the raw image topic in Foxglove; use the preview.
+Foxglove connects on \code{ws://localhost:8765} (the launch argument \code{foxglove\_port}; the host scripts pass \code{FOXGLOVE\_PORT}, the same port inside and out), with our layout \code{polimi\_sim/config/foxglove/polimi\_sim.json} (fixed frame \code{sim\_world}, \code{/sim/map}, the pose tool on \code{/sim/initialpose}); RViz through the optional noVNC container. Give the container at least 6 CPUs in Docker Desktop: with 10, the raw \code{720p30} stream (83\,MB/s) held 30\,Hz and the physics 100\,Hz, with and without Foxglove on the preview (gate G-B1, 26 Nov 2026). Never open the raw image topic in Foxglove; use the preview.
 
 \subsection{Design Decisions}
 IDs here are local to this document; \code{TDD\_F1tenth}'s are written with its name.
@@ -252,7 +252,7 @@ DEC-16 & The simulator's design lives in this document \dec & One source of trut
 \section{Data}
 % ============================================================================
 \subsection{Configuration files}
-Each file comes from \code{config\_dir} (\code{simcar} passes \code{ros2\_ws/config/}, bind-mounted: no rebuild) if it is there, otherwise from \code{polimi\_sim}'s labelled defaults in the fork (\code{config/defaults/}, DEC-15); the launch logs where each came from. Our repo holds only the measured car's files (\code{car/laser\_mount.yaml}, \code{lidar/sl450.yaml}). At launch the map, laser, mount and gym files are merged into the config the gym gets, written to \code{/tmp/polimi\_sim/gym\_<map>\_<lidar>.yaml}.
+Each file comes from \code{config\_dir} (\code{simcar} passes \code{ros2\_ws/config/}, bind-mounted: no rebuild) if it is there, otherwise from \code{polimi\_sim}'s labelled defaults in the fork (\code{config/defaults/}, DEC-15); the launch logs where each came from. Our repo holds the car's own files: \code{car/laser\_mount.yaml}, \code{car/body.yaml}, \code{car/camera\_mount.yaml}, \code{lidar/sl450.yaml}, \code{camera/gemini\_335l.yaml}, and the generated \code{maps/demo\_room.yaml}. At launch the map, laser, mount and gym files are merged into the config the gym gets, written to \code{/tmp/polimi\_sim/gym\_<map>\_<lidar>.yaml}.
 
 \begin{tabularx}{\textwidth}{@{}L{4.4cm} Y L{3.0cm}@{}}
 \toprule
@@ -261,9 +261,9 @@ Each file comes from \code{config\_dir} (\code{simcar} passes \code{ros2\_ws/con
 \endhead
 \code{maps/<map>.yaml} & \code{map\_path}, start pose \code{sx}, \code{sy}, \code{stheta}; any other \code{gym\_bridge} parameter overrides \code{sim/gym.yaml}. For a generated world also a \code{world:} block (paths of the generated files) and the source hash \planned & \code{simcar <map>} \\
 \code{lidar/<lidar>.yaml} & The laser: rate, FOV, resolution, ranges, effects & \code{lidar:=<lidar>} (default \code{sl450}) \\
-\code{car/laser\_mount.yaml} & \code{base\_link}\arrowto\code{laser}: x 0.27, y 0, z 0.11\,m, yaw 0, roll 0 [MEASURE]; read by the car's bringup too, once built (\code{TDD\_F1tenth} DEC-09) & -- \\
+\code{car/laser\_mount.yaml} & \code{base\_link}\arrowto\code{laser}: x 0.27, y 0, z 0.11\,m, yaw 0, roll 0 [MEASURE]; the launch refuses a roll above 0.1\,rad, since \code{lidar\_model} casts upright; read by the car's bringup too, once built (\code{TDD\_F1tenth} DEC-09) & -- \\
 \code{car/body.yaml} & What the gym's vehicle parameters lack: steering limits left 0.3135 and right 0.2634\,rad, track width 0.281\,m [MEASURE] & -- \\
-\code{car/camera\_mount.yaml} & \code{base\_link}\arrowto\code{camera\_link} (x, y, z, roll, pitch, yaw); read by the car too; a placeholder until S-07 & \code{camera\_mount:=} \\
+\code{car/camera\_mount.yaml} & \code{base\_link}\arrowto\code{camera\_link} (x, y, z, roll, pitch, yaw); read by the car too; a placeholder until S-07 & -- \\
 \code{camera/gemini\_335l.yaml} & Profile \code{720p30} (\code{720p60} after S-06), intrinsics and \code{plumb\_bob} distortion [VERIFY] & \code{camera\_profile:=} \\
 \code{sim/gym.yaml} & Everything else: topics, vehicle preset, opponents; \code{truth\_frame: sim\_world} & -- \\
 \bottomrule
@@ -299,7 +299,7 @@ The generator (\code{ros2 run polimi\_sim make\_world <source>}) writes, into \c
 \bottomrule
 \end{tabularx}
 
-It also writes the small, tracked \code{config/maps/<world>.yaml}. Occupancy maps are rasterised conservatively, so an object thinner than a cell stays. Hard checks fail the run: the loop closes (else the gap is printed), and every corner is wider than the car's minimum turning radius on that side plus a margin (about 1.02\,m left and 1.22\,m right with today's steering limits, plus 0.2\,m). The launch runs the generator at every start, so a world is never stale.
+It also writes the small, tracked \code{config/maps/<world>.yaml}. Occupancy maps are rasterised conservatively, so an object thinner than a cell stays. Hard checks fail the run: the loop closes (else the gap is printed), and every corner is wider than the car's minimum turning radius on that side plus a margin (about 1.02\,m left and 1.22\,m right with today's steering limits, plus 0.2\,m). The launch runs the generator at every start when \code{config\_dir} is set and \code{<maps\_dir>/src/<map>.yaml} exists (\code{maps\_dir} defaults to \code{\textasciitilde/ws/maps}; \code{simcar} always sets \code{config\_dir}), so a world is never stale.
 
 \code{demo\_room} (\code{ros2\_ws/maps/src/demo\_room.yaml}) is a placeholder, not the real track: a 10\,m\x8\,m room, a 19.6\,m loop 1.0\,m wide with two straights, a wide corner, a chicane and a hairpin (every radius $\geq$ 1.5\,m), black tape on a light grey floor, four boxes and a corner shelf (one box 0.08\,m high, under the laser, so the LiDAR misses it but the car hits it).
 
@@ -356,7 +356,7 @@ Mirrors the car's \code{vesc\_to\_odom}: \code{/odom} (frame \code{odom}, child 
 \end{itemize}
 
 \subsubsection{\code{teleop\_bridge} (\code{teleop\_bridge.yaml})}\label{sec:teleop}
-Keyboard and Foxglove teleop speak \code{Twist}, the mux speaks Ackermann. \code{speed = linear.x}; the steering from \code{angular.z}, as \code{angular\_mode: steering\_angle} (rad, default) or \code{yaw\_rate} ($\arctan(L\omega/v)$, $|v|$ never below \code{min\_speed}); clamped to \code{max\_steer}.
+Keyboard and Foxglove teleop speak \code{Twist}, the mux speaks Ackermann. \code{speed = linear.x}; the steering from \code{angular.z}, as \code{angular\_mode: steering\_angle} (rad, default) or \code{yaw\_rate} ($\arctan(L\omega/v)$, $|v|$ never below \code{min\_speed}); clamped to \code{max\_steer}. A command that is not a finite number (NaN, infinity) stops the car: speed and steering 0. One message out per message in, never a republish, so the mux timeout (or, alone, the VESC timeout) stops the car when the keys stop.
 
 \subsubsection{\code{camera\_model}}\label{sec:camera}
 The Gemini 335L colour stream as \code{orbbec\_camera} publishes it, with its default camera name \code{camera}. The frames come from one of two sources, chosen with \code{camera\_source:=} once the bag replay is built (\planned; until then \code{render} only, and \code{camera:=none} switches the camera off); both publish the same topics, frames and mount TF, so line detection cannot tell them apart.
@@ -379,7 +379,7 @@ The Gemini 335L colour stream as \code{orbbec\_camera} publishes it, with its de
   \item \textbf{Output:} \code{/camera/color/image\_raw} (\code{rgb8}, raw, never compressed for perception) and \code{camera\_info} with the drawing's intrinsics; reliable QoS, keep last 10; stamps on an even grid of the profile's period, taken as the middle of exposure [VERIFY]; drawn at the truth pose interpolated at the stamp. No noise, blur, latency or dropped frames. Intrinsics of the 1280\x720 crop: $f_x = f_y = 640/\tan 47^\circ = 596.8$\,px from the sensor's 94\textdegree\ horizontal field [VERIFY], vertical field 62.2\textdegree; no distortion until the factory calibration [VERIFY].
   \item \textbf{Preview:} \code{/camera/color/image\_raw/compressed} (JPEG, 10\,Hz, half size), encoded only while someone subscribes, for every source. Never open the raw image in Foxglove: it pushes 83\,MB/s through \code{foxglove\_bridge}.
   \item \deferred\ (S-14): a class-label image for tuning line segmentation pixel by pixel, the \code{rational\_polynomial} model, the car's nose in the image, colour randomisation. Line detection itself is scored on its path by \code{track\_monitor} (\cref{sec:eval}).
-  \item \textbf{Budget:} at most 15\,ms per frame (draw and publish) at \code{720p30} on the M4 Pro; drawing and the truth subscription run in separate callback groups, OpenCV on 2 threads. \code{camera\_model} times every frame and writes mean, p99 and maximum to \code{\textasciitilde/ws/runs/benchmarks/} after its first 60\,s.
+  \item \textbf{Budget:} at most 15\,ms per frame (draw and publish) at \code{720p30} on the M4 Pro; drawing and the truth subscription run in separate callback groups, OpenCV on 2 threads. \code{camera\_model} times every frame and writes mean, p99 and maximum to \code{\textasciitilde/ws/runs/benchmarks/} after its first 60\,s, or to \code{/tmp} when that folder is not writable.
   \item \textbf{Tools:} \code{render\_frame} draws a frame without ROS for a given world and pose; \code{--footprint} reports the floor area seen and where both lines come into view, to choose the camera mount (S-07).
 \end{itemize}
 
@@ -531,7 +531,7 @@ S-01 & Deadman and e-stop stand-in & No USB passthrough on Docker Desktop for ma
 S-02 & Measured values [MEASURE] & Laser and camera mounts, actuation parameters, wheelbase, steering limits, track width, tyre patch, roof height, from the car once built. \\
 S-03 & Driver behaviour [VERIFY] & SL450: \code{stamp\_at}, \code{publish\_delay}, \code{no\_return\_value}; the VESC timeout; Gemini 335L: distortion model in \code{camera\_info}, image stamp point, IMU orientation field. \\
 S-04 & Real room and track [DECIDE] & Layout, tape, floor and room; \code{demo\_room} stands in until surveyed. \\
-S-05 & Migration & The Jazzy migration in \code{TDD\_F1tenth} is done (9 Nov 2026): the drawn camera, IMU and room worlds are built on the JAX gym in the fork, and the camera's \code{bag} source in the fork too. The order is the \code{TDD\_F1tenth} plan: the \code{/sim} names and \code{sim\_world} (DEC-10) first, within its step 2: done. The mux leaves with DEC-09. \\
+S-05 & Migration & The Jazzy migration in \code{TDD\_F1tenth} is done (9 Nov 2026): the drawn camera, IMU and room worlds are built on the JAX gym in the fork, and the camera's \code{bag} source in the fork too. The order is the \code{TDD\_F1tenth} plan: the \code{/sim} names and \code{sim\_world} (DEC-10) first, within its step 2: done. The mux left with DEC-09 (11 Dec 2026). \\
 S-06 & Camera profile [VERIFY] & Whether the 335L gives 1280\x720 at 60\,fps in YUYV; if not, \code{720p60} is removed and everything stays on \code{720p30}. \\
 S-07 & Camera mount [DECIDE] & Height, pitch and position, chosen with \code{render\_frame --footprint} before the bracket is designed, then measured. \\
 S-09 & Laps \dec & \code{track\_monitor}'s laps (ordered checkpoints, valid flag), not the bridge's \code{lap\_count} and \code{lap\_time}: those count from the centre line's first point, only when a reference line is next to the map, and can't be placed independently (11 Nov 2026). \\

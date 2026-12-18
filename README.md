@@ -7,7 +7,7 @@ Politecnico di Milano's [F1TENTH](https://f1tenth.org/) autonomous racing stack,
 F1TENTH is a 1/10-scale autonomous racing platform: a modified RC car with onboard compute and sensors that must map a track, localize itself, and race around it at high speed with no human input. This repository holds everything for our car:
 
 - **Hardware:** parts selection, bill of materials, datasheets, CAD and wiring.
-- **Software:** a ROS 2 workspace (`ros2_ws/`) with the perception, localization (SLAM), planning and control stack, and a simulator that behaves like the car so the stack can be written before the car exists.
+- **Software:** a ROS 2 workspace (`ros2_ws/`) for the perception, localization (SLAM), planning and control stack (not written yet), and a simulator that behaves like the car so the stack can be written before the car exists.
 - **Documentation:** requirements and design as LaTeX documents (RASD, TDD), runbooks in Markdown.
 
 Our course setup is not a standard F1TENTH track: the car races in a room on a track drawn with tape on the floor. See the [requirements (RASD)](docs/software/PDF_Documentation/car/.RASD_F1tenth.latest.pdf).
@@ -41,7 +41,7 @@ f1tenth_polimi/
 │   │   ├── f1tenth_system/   # Submodule: drivers (our fork)
 │   │   ├── f1tenth_gym_ros/  # Submodule: the simulator (our fork: bridge + polimi_sim)
 │   │   └── polimi_bringup/   # The car interface (README), stack.launch.py hw:=sim|car, our mux.yaml
-│   ├── config/               # our car's measured configs (laser mount, body, laser) and generated maps, no rebuild
+│   ├── config/               # our car's configs (laser and camera mounts, body, laser, camera) and generated maps, no rebuild
 │   ├── maps/src/             # room world sources (demo_room); make_world writes next to them (git-ignored)
 │   └── runs/                 # lap CSVs from the simulator (git-ignored)
 └── scripts/              # setup_git.sh, sim/ (start, teleop, reset, stop the simulator)
@@ -102,6 +102,7 @@ Runbooks:
 | [Docker](docs/software/docker.md) | Services, networking, day-to-day commands, rebuilds, car bringup, PyCharm interpreter, cleanup |
 | [Car interface](ros2_ws/src/polimi_bringup/README.md) | The topics and frames between the stack and the car or simulator, `stack.launch.py`, the mux |
 | [Simulator](docs/software/simulator.md) | `simcar`: run, map / laser configs, room worlds, camera, evaluation, live parameters, Foxglove, teleop, reset |
+| [Simulator scripts](scripts/sim/README.md) | The host shortcuts behind `make sim`, `make teleop`, `make reset`, `make stop`, and the gate checks |
 | [Contributing](CONTRIBUTING.md) | Fork and submodule workflow, teams, permissions, rulesets, who can review and merge |
 
 ## License

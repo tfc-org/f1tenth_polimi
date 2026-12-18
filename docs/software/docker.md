@@ -17,7 +17,7 @@ Pick the service for your machine. `arm` is used in the examples; replace it wit
 - The container user gets the host's UID and GID (`HOST_UID`, `HOST_GID`). The base image's own `ubuntu` user (UID 1000) is removed first, so a host UID of 1000 (usual on the Jetson and on Linux PCs) works too.
 - Bind mounts: `ros2_ws/src`, `ros2_ws/config`, `ros2_ws/maps`, `ros2_ws/runs` (the simulator's lap CSVs), `docker/ros/bashrc_polimi` (read-only, over the copy baked into the image), `docker/ros/zenoh_router.sh` (read-only: starts the Zenoh router), and `docker/ros/python3-ros` (read-only, see [PyCharm interpreter](#pycharm-interpreter)).
 - `build/`, `install/`, `log/` live in Docker volumes named after the distro (`build_jazzy_arm`, …), not in the repo: build output stays out of git and is kept between container restarts.
-- Ports bind to `127.0.0.1` only.
+- Ports bind to `127.0.0.1`. noVNC alone can bind elsewhere (`NOVNC_BIND`, below).
 - Each worktree is its own compose project (named after its folder), with its own containers and build volumes. To run a second simulator from another worktree, give it another Foxglove port: `FOXGLOVE_PORT=8766 make sim`. The port is the same inside the container: `foxglove_bridge` listens on it, so every log line names the port to connect to.
 
 ## Everyday commands
@@ -150,6 +150,8 @@ Foxglove covers day-to-day visualization. For RViz, this side container serves a
 docker compose --profile gui up -d novnc   # then http://localhost:8080
 docker compose rm -sf novnc                # stop and remove
 ```
+
+Set in `.env` (see `.env.example`): `NOVNC_PORT` (default `8080`), `NOVNC_RESOLUTION`, `NOVNC_BIND` (default `127.0.0.1`, this computer only) and `VNC_PASSWORD`. On the car, `NOVNC_BIND=0.0.0.0` reaches it over WiFi, and then a `VNC_PASSWORD` is required: without one noVNC refuses to start. VNC uses only the first 8 characters of the password.
 
 ## Cleanup
 
