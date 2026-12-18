@@ -107,34 +107,15 @@ There are two frame trees, and by default nothing connects them: `sim_world → 
 - `N Infinity invalid values detected`: harmless. Those are the beams with no return (`inf`, REP 117); Foxglove cannot colour them by distance. Set the scan's colour mode to flat to silence it.
 - `Missing transform from frame <laser> to frame <...>`: the display frame is in the truth tree and nothing links `map` to `odom`. Launch with `debug_map_to_odom:=truth`, or set the display frame to `base_link`.
 
-## Drive (teleop)
+## Drive
 
-Teleop goes through the stack's mux (`polimi_bringup`'s `mux.yaml`), the same mux as on the car. Three inputs, highest priority first:
-
-| Input | Topic | Priority | From |
-|---|---|---|---|
-| Gamepad | `/teleop` | 100 | `joy_shaper` then `joy_teleop` with the car's `joy_teleop.yaml` (common layer, as on the car), on `/joy` from `make joy` ([below](#drive-gamepad)) |
-| Keyboard, Foxglove | `/teleop_key` | 90 | `teleop_bridge`, from `/cmd_vel` |
-| Autonomy | `/drive` | 10 | the stack |
-
-Use the Foxglove **Teleop** panel on `/cmd_vel` (up / down as `linear-x`, left / right as `angular-z`, which is the steering angle in rad), or the keyboard in a second shell (`make teleop`, or):
-
-```bash
-docker compose exec arm bash \
-  -c "source /etc/bashrc_polimi && ros2 run teleop_twist_keyboard teleop_twist_keyboard"
-```
-
-- While teleop messages arrive, they beat autonomy. The gamepad beats the keyboard.
-- The mux input times out after 0.2 s: **hold** the key or the panel button. One key press does not keep driving until `k`, as it does with the gym alone.
-- Let go: autonomy takes over again. With no autonomy the car stops 0.5 s later (VESC timeout).
-- Keyboard: keys work only while that terminal has focus. No arrow keys (they send zeros).
-- `i` forward · `,` reverse · `k` stop · `u` / `o` forward-left / forward-right. `q` / `z`: speed ±10% (starts at 0.5 m/s).
-- Keyboard `angular.z` is 1.0, so `u` / `o` give full lock (clamped to 0.4189 rad).
-- A command that is not a finite number (NaN, infinity) stops the car.
+How to drive, the same on the car: [Driving](driving.md) (inputs and priorities, gamepad controls, keyboard keys). In the simulator the keyboard is `make teleop` or the Foxglove **Teleop** panel on `/cmd_vel`.
 
 ### Drive (gamepad)
 
 Docker Desktop on macOS cannot pass a gamepad into the container, so `make joy` reads it on the host and sends it over UDP (`127.0.0.1:8770`, `JOY_PORT`) to `joy_udp` in the simulator, which publishes `/joy`. From `/joy` on it is the car's own chain, in the common layer: `joy_shaper` (speed limit, steering feel), `joy_teleop` with `f1tenth_stack/config/joy_teleop.yaml`, then the mux. On the car `joy_node` reads the pad directly and the rest is the same.
+
+Controls, button numbers and the emergency stop: [Driving](driving.md#gamepad).
 
 ```bash
 make sim          # terminal 1
@@ -142,27 +123,6 @@ make joy          # terminal 2, on the host: pair the pad first (Bluetooth or it
 ```
 
 - `make joy` runs `scripts/sim/joy_bridge.py` with `uv` (it fetches `pygame-ce` the first time). It sends 20 times a second, like `joy_node`'s `autorepeat_rate`, in `joy_node`'s form: axes with the sign flipped (up and left positive), the 0.01 deadzone, each hat as two axes.
-
-**Controls**, game style like most driving games, the same on the car (`joy_shaper`, common layer, [`joy_shaper.yaml`](../../ros2_ws/src/polimi_bringup/config/joy_shaper.yaml)):
-
-| Control | Does |
-|---|---|
-| **RT** (analog) | Forward, up to the speed limit (2.5 m/s at start). Pressed = drive enabled |
-| **LT** (analog) | Brake, then reverse, up to 1.0 m/s backwards (`max_reverse`). Both triggers: they subtract |
-| **Left stick** left / right | Steering: 0.05 deadzone, expo 0.6 (about 0.12 of the lock at a third of the stick instead of 0.26), up to the steering limit |
-| Release both triggers | Speed 0: the drive enable is off and `joy_teleop` sends its `default` command |
-| **RB** | **Emergency stop**, latched: speed 0 and steering 0 at the gamepad's priority 100, whatever the triggers do. The sim log prints `EMERGENCY STOP` |
-| **Start** (menu) | Clears the emergency stop. Release the triggers before driving again: a trigger held through the reset does nothing |
-| **D-pad up / down** | Speed limit ±0.5 m/s per press, 0.5 to 5.0 m/s; the log prints `max speed 3.0 m/s` |
-| **D-pad right / left** | Steering limit ±10% of full lock (0.34 rad) per press, 10% to 100% (start 100%); the log prints `max steer 80% of full lock` |
-| Right stick, LB | Nothing |
-
-- Live: `ros2 param set /joy_shaper max_speed 3.0` (also `max_reverse`, `max_steer`, `steer_deadzone`, `steer_expo`; out-of-range values are refused). The car's ceiling is 5.0 m/s (`joy_teleop.yaml`; the VESC's `speed_max` allows about 5.04 m/s).
-- A trigger drives only after it has once been seen released: SDL can report a trigger at half travel before its first event.
-- **The emergency stop is the gamepad's, not the car's:** it holds speed 0 only while the pad keeps sending. Pad lost or `make joy` stopped: the mux drops the gamepad after 0.2 s, and autonomy (`/drive`) could drive again. The car's latched e-stop is the mux lock of the safety step (`TDD_F1tenth` OI-09, plan step 3).
-- While `make joy` runs and no trigger or button is pressed, the pad sends speed 0 at priority 100: the car stays still and neither the keyboard nor autonomy can drive. **Hold a face button (A, B, X, Y)** to let autonomy drive: the car's indirect gate, `TDD_F1tenth` OI-09. Stop `make joy` to drive with the keyboard.
-- Pad lost or `make joy` stopped: nothing is sent, `/joy` stops, the mux drops the input after 0.2 s and the car stops. Nothing repeats the last command.
-- **Button and axis numbers:** `joy_shaper.yaml` names the pad's numbers (RT axis 4, LT axis 5, left stick axis 0, RB button 7, Start button 11, D-pad axes 6 and 7), to verify. SDL on macOS numbers a pad differently from Linux, so a number on the Mac may not be the same on the Jetson. `make joy JOY_ARGS=--show` prints the axes moved and buttons pressed. Then put the pad's numbers in the order the yaml uses, e.g. `JOY_ARGS ?= --axes 0,1,3,2 --buttons 0,1,2,3,4,5,9,7,10` in `local.mk`: slot *i* takes the pad's axis or button at position *i*. The car's own numbers come from `ros2 topic echo /joy` on the Jetson with the same pad.
 - `make joy` keeps reading while Foxglove or another window has the focus (`SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS`).
 - On macOS `make joy` turns off SDL's Game Controller backend (`SDL_JOYSTICK_MFI=0`): it takes the pad but never reports it to a terminal program, so SDL saw no pad. SDL then reads it through IOKit: an 8BitDo Ultimate 2C over Bluetooth shows 6 axes, 16 buttons and 1 hat.
 - A datagram that is not what `joy_bridge.py` sends (not JSON, axes outside [-1, 1], buttons not 0 / 1, more than 64 entries) is dropped with a warning; nothing is published for it. Rounding just past ±1 (within 1e-6) is clamped, not dropped.

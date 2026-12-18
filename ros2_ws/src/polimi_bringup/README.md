@@ -64,7 +64,7 @@ Docker Desktop on macOS cannot pass a gamepad into the container, so `sim.launch
 
 - No datagram, no `/joy`: when the host stops sending, `joy_teleop` stops and the mux drops the gamepad after 0.2 s. `joy_udp` never repeats the last one.
 - A datagram that `polimi_bringup/joy_packet.py` rejects (not JSON, axes outside [-1, 1], buttons not 0 / 1, more than 64 entries) is dropped with a warning. Float rounding past full travel (within 1e-6) is clamped to ±1, not dropped: a value further out is a sender bug, and clamping it would turn the bug into full throttle.
-- The car's `joy_teleop.yaml` sends speed 0 on `/teleop` whenever no button is held: with the pad connected, autonomy drives only while a face button is held (any button but the enable 6, which `joy_shaper` drives from the triggers), and the keyboard not at all. How to drive and map the buttons: [Drive (gamepad)](../../../docs/software/simulator.md#drive-gamepad). The e-stop and deadman locks and the AEB input (OI-09) join `mux.yaml` and this layer with the safety step (`TDD_F1tenth` plan step 3).
+- The car's `joy_teleop.yaml` sends speed 0 on `/teleop` whenever no button is held: with the pad connected, autonomy drives only while a face button is held (any button but the enable 6, which `joy_shaper` drives from the triggers), and the keyboard not at all. How to drive and map the buttons: [Driving](../../../docs/software/driving.md). The e-stop and deadman locks and the AEB input (OI-09) join `mux.yaml` and this layer with the safety step (`TDD_F1tenth` plan step 3).
 
 ## Tests
 
