@@ -15,11 +15,6 @@ import time
 
 DEADZONE = 0.01  # the car's joy_teleop.yaml
 RATE_HZ = 20.0  # the car's autorepeat_rate: joy_teleop publishes once per /joy, so a held stick must keep sending
-# Speed limit, sim only: the car's joy_teleop.yaml maps axis 1 to speed at 5.0 m/s per unit; the D-pad scales that axis.
-SPEED_AXIS = 1
-SPEED_SCALE = 5.0
-SPEED_STEP = 0.5
-MAX_SPEED = 2.5
 
 
 def ros_axis(value: float, deadzone: float = DEADZONE) -> float:
@@ -57,22 +52,6 @@ def joy_state(pad) -> tuple[list[float], list[int]]:
     return axes, [int(pad.get_button(i)) for i in range(pad.get_numbuttons())]
 
 
-def step_max_speed(max_speed: float, hat_y: int, last_hat_y: int) -> float:
-    """One SPEED_STEP per D-pad press (up faster, down slower), within one step and the car's full scale."""
-    if hat_y == last_hat_y or hat_y == 0:
-        return max_speed
-    return min(SPEED_SCALE, max(SPEED_STEP, max_speed + hat_y * SPEED_STEP))
-
-
-def limit_speed(axes: list[float], max_speed: float) -> list[float]:
-    """The car's speed axis scaled so that full stick is max_speed m/s; the other axes untouched."""
-    if len(axes) <= SPEED_AXIS:
-        return axes
-    limited = list(axes)
-    limited[SPEED_AXIS] *= max_speed / SPEED_SCALE
-    return limited
-
-
 def show(axes: list[float], buttons: list[int]) -> None:
     moved = ' '.join(f'{i}:{a:+.2f}' for i, a in enumerate(axes) if a)
     pressed = ' '.join(str(i) for i, b in enumerate(buttons) if b)
@@ -94,15 +73,9 @@ def main() -> None:
                         help="this pad's axis for each of the car's, e.g. 0,1,3,2 (default: as they come)")
     parser.add_argument('--buttons', type=indices, default=[],
                         help="this pad's button for each of the car's (default: as they come)")
-    parser.add_argument('--max-speed', type=float, default=MAX_SPEED,
-                        help=f'speed at full stick at start, in m/s; the D-pad changes it by {SPEED_STEP} '
-                             f'(default: {MAX_SPEED}, at most {SPEED_SCALE})')
     parser.add_argument('--show', action='store_true',
                         help='print moved axes and pressed buttons, before --axes / --buttons, to find the mapping')
     args = parser.parse_args()
-    if not SPEED_STEP <= args.max_speed <= SPEED_SCALE:
-        parser.error(f'--max-speed must be between {SPEED_STEP} and {SPEED_SCALE} m/s')
-    max_speed, last_hat_y = args.max_speed, 0
 
     # Keep reading while Foxglove or the browser has the focus, not this terminal.
     os.environ['SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS'] = '1'
@@ -116,7 +89,6 @@ def main() -> None:
     target = ('127.0.0.1', args.port)
     pad = None
     print(f'Waiting for a gamepad; sending to joy_udp on udp://{target[0]}:{target[1]}. Ctrl-C quits.')
-    print(f'Max speed {max_speed:.1f} m/s at full stick; D-pad up / down: +/- {SPEED_STEP} m/s.')
     try:
         while True:
             for event in pygame.event.get():
@@ -131,16 +103,9 @@ def main() -> None:
                     print('\nGamepad lost: sending nothing, the car stops. Waiting for it to come back.')
             if pad is not None:
                 axes, buttons = joy_state(pad)
-                hat_y = pad.get_hat(0)[1] if pad.get_numhats() else 0
-                stepped = step_max_speed(max_speed, hat_y, last_hat_y)
-                if stepped != max_speed:
-                    max_speed = stepped
-                    print(f'\nMax speed {max_speed:.1f} m/s')
-                last_hat_y = hat_y
                 if args.show:
                     show(axes, buttons)
-                packet = {'axes': limit_speed(reorder(axes, args.axes, 'axes'), max_speed),
-                          'buttons': reorder(buttons, args.buttons, 'buttons')}
+                packet = {'axes': reorder(axes, args.axes, 'axes'), 'buttons': reorder(buttons, args.buttons, 'buttons')}
                 try:
                     sock.sendto(json.dumps(packet).encode(), target)
                 except OSError:

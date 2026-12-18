@@ -111,11 +111,13 @@ EKF (\code{robot\_localization}) & Fused \code{odom} \tbd[OI-08] & \code{/odom},
 \code{polimi\_control} & PID and Pure Pursuit, same interface (FR-PTH) & path, TF \arrowto\ \code{/drive}, tracking errors \\
 \multicolumn{3}{@{}l}{\textit{Common}} \\
 \code{ackermann\_mux} & Pick the highest-priority input still sending; locks (FR-SAF) & \code{/teleop}, \code{/teleop\_key}, \code{/drive}, \code{/joy} \arrowto\ \code{/ackermann\_cmd} \\
+\code{joy\_shaper} & Joystick input shaping (DEC-14): speed limit on the D-pad, steering deadzone and expo & \code{/joy} \arrowto\ \code{/joy\_shaped} \\
+\code{joy\_teleop} & Joystick (FR-DRV-002), the car's \code{joy\_teleop.yaml} & \code{/joy\_shaped} \arrowto\ \code{/teleop} \\
 \code{polimi\_safety} & AEB (FR-SAF-004) & \code{/scan}, \code{/odom} \arrowto\ mux input \\
 \code{polimi\_bringup} & The car interface (README), launches, our configs & \code{stack.launch.py hw:=car|sim} \\
 \multicolumn{3}{@{}l}{\textit{Hardware, car}} \\
 \code{vesc\_driver}, \code{vesc\_ackermann} & Motor, servo, odometry (FR-DRV-001) & \code{/ackermann\_cmd} \arrowto\ VESC; VESC \arrowto\ \code{/odom} \\
-\code{joy}, \code{joy\_teleop} & Joystick (FR-DRV-002) & \code{/joy}, \code{/teleop} \\
+\code{joy} (\code{joy\_node}) & Joystick (FR-DRV-002) & gamepad \arrowto\ \code{/joy} \\
 \code{orbbec\_camera} & SL450 LiDAR, Gemini 335L camera and IMU (FR-DRV-003) & \code{/scan}, image, info, IMU \\
 \multicolumn{3}{@{}l}{\textit{Hardware, simulator} (see \code{TDD\_Gym})} \\
 fork of \code{f1tenth\_gym\_ros} & Serves the same interface & as the car \\
@@ -129,7 +131,7 @@ Autonomy publishes \code{/drive}. A person drives through \code{/teleop}, from t
 
 \begin{docfigure}
 \begin{tikzpicture}
-  \node[ext] (joy) at (0,3) {\code{joy\_node}\\\code{joy\_teleop}};
+  \node[ext] (joy) at (0,3) {\code{joy\_node}\\\code{joy\_shaper}, \code{joy\_teleop}};
   \node[svc] (ctl) at (0,1.5) {controller};
   \node[svc] (aeb) at (0,0) {AEB};
   \node[svc, minimum height=3.8cm, text width=2.5cm] (mux) at (5.6,1.5) {\code{ackermann\_mux}\\[4pt]teleop 100\\keyboard 90\\drive 10\\locks\\\tbd[OI-09]};
@@ -143,7 +145,7 @@ Autonomy publishes \code{/drive}. A person drives through \code{/teleop}, from t
   \draw[http] (mux.east) -- node[lbl, above] {\code{/ackermann\_cmd}} (10.7,1.5) |- (vesc.west);
   \draw[http] (10.7,1.5) |- (act.west);
 \end{tikzpicture}
-\caption{Command path. Grey boxes are hardware-specific: in the simulator \code{joy\_udp}, fed by a gamepad on the host, takes the place of \code{joy\_node} in front of the same \code{joy\_teleop}; the keyboard input (\code{/teleop\_key}, 90) is not drawn; and the car's VESC is replaced by the actuation model. Everything else is identical on car and simulator, so takeover, deadman and AEB are tested in the simulator as they run on the car.}\label{fig:cmd}
+\caption{Command path. Grey boxes are hardware-specific: only \code{joy\_node} is: in the simulator \code{joy\_udp}, fed by a gamepad on the host, takes its place in front of the same \code{joy\_shaper} and \code{joy\_teleop} (common layer, DEC-14); the keyboard input (\code{/teleop\_key}, 90) is not drawn; and the car's VESC is replaced by the actuation model. Everything else is identical on car and simulator, so takeover, deadman and AEB are tested in the simulator as they run on the car.}\label{fig:cmd}
 \end{docfigure}
 
 \subsubsection{Sensor path}
@@ -217,9 +219,9 @@ One entry point, \code{stack.launch.py}, with \code{hw:=car} or \code{hw:=sim}. 
 \begin{itemize}
   \item \code{stack.launch.py hw:=car|sim}
   \begin{itemize}
-    \item \code{common.launch.py}: \code{ackermann\_mux} with our \code{mux.yaml}; safety joins it in step 3.
+    \item \code{common.launch.py}: \code{ackermann\_mux} with our \code{mux.yaml}, and the joystick chain \code{joy\_shaper} (our \code{joy\_shaper.yaml}) then the car's \code{joy\_teleop} on \code{/joy\_shaped} (DEC-14); safety joins it in step 3.
     \item \code{car.launch.py} (\code{hw:=car}) \planned: \code{f1tenth\_system}'s driver nodes one by one, \code{orbbec\_camera}, the mount TF from \code{config/car/}.
-    \item \code{sim.launch.py} (\code{hw:=sim}): starts \code{joy\_udp} and the car's \code{joy\_teleop} with \code{f1tenth\_stack}'s \code{joy\_teleop.yaml} (T-01), and includes the fork's \code{sim\_car.launch.py} with \code{teleop\_topic:=teleop\_key} (DEC-08) and \code{config\_dir} defaulting to \code{\textasciitilde/ws/config}, the car's measured files; every other argument passes through unchanged.
+    \item \code{sim.launch.py} (\code{hw:=sim}): starts \code{joy\_udp}, \code{joy\_node}'s stand-in (T-01), and includes the fork's \code{sim\_car.launch.py} with \code{teleop\_topic:=teleop\_key} (DEC-08) and \code{config\_dir} defaulting to \code{\textasciitilde/ws/config}, the car's measured files; every other argument passes through unchanged.
     \item bag replay (\code{hw:=sim camera\_source:=bag camera\_uri:=<bag>}, \code{TDD\_Gym}): every stack node gets \code{use\_sim\_time:=true}, so TF lookups run on the bag's clock, and only line detection runs.
     \item the logic: SLAM or localization, line detection, controller, as asked.
   \end{itemize}
@@ -245,6 +247,7 @@ DEC-10 & \code{odom}\arrowto\code{base\_link} has one owner at a time \dec & The
 DEC-11 & Everything runs in Docker, code bind-mounted \dec & Same images on Mac, PC and car; the host needs only Docker and git. \\
 DEC-12 & In a fork, upstream's files take only upstreamable fixes; our code lives in \code{polimi\_*} packages, in our repo or in a fork's own folder \dec & Upstream fixes can be pulled and offered back, one commit each; only fixes we cannot make from outside touch upstream's files. \code{polimi\_sim} lives in the simulator fork's \code{polimi\_sim/} folder, never mixed with upstream's files (RASD NFR-MNT-001). \\
 DEC-13 & JetPack 7.2.1 on the Orin Nano \dec & Jetson Linux 39.2.1, Ubuntu 24.04 like the \code{ros:jazzy} containers, CUDA 13: the GPU is usable from the container (RASD C-024), for example by a learned line detector (OI-06). JetPack 6 is Ubuntu 22.04, where a 24.04 container runs on the CPU only. (8 Nov 2026.) \\
+DEC-14 & Joystick input shaping in the common layer \dec & Speed limit (2.5\,m/s at start, D-pad $\pm$0.5) and steering feel (deadzone, expo) are input logic, not driving logic: \code{joy\_shaper} sits between \code{/joy} and the car's unchanged \code{joy\_teleop}, in \code{common.launch.py}, so the car and the simulator drive the same. Raw \code{/joy} stays for the safety code. Until car bringup (Plan, step 7) the car runs upstream's bringup, without shaping (18 Dec 2026). \\
 \bottomrule
 \end{tabularx}
 
@@ -263,6 +266,7 @@ The measured car lives in \code{ros2\_ws/config/}, written once and read by both
 \code{config/lidar/sl450.yaml} & simulator & SL450 model: 40\,Hz, 270\textdegree, 0.2\textdegree, ranges 0.05--25\,m, noise, dropout \\
 \code{config/maps/*.yaml} \tbd & simulator & our track maps; until then the fork's \code{polimi\_sim/config/defaults/maps/} (\code{spielberg}, \code{levine}) \\
 \code{maps/} & SLAM, AMCL & saved room maps \\
+\code{polimi\_bringup/config/joy\_shaper.yaml} & joystick shaping & speed limit, D-pad step and axis, steering deadzone and expo; axes and scale checked against \code{joy\_teleop.yaml} by a test \\
 \code{polimi\_bringup/config/mux.yaml} & mux & priorities (joystick 100, keyboard 90, autonomy 10), timeouts (0.2\,s); the locks with OI-09 \planned \\
 \code{polimi\_bringup/config/} slam, amcl, ekf \planned & logic & node parameters \\
 \code{vesc.yaml} (\code{f1tenth\_stack}) & VESC driver & gains, servo offset, wheelbase \\
@@ -297,7 +301,7 @@ Only \code{/ackermann\_cmd} goes from the stack to the hardware; every other row
 
   \node[font=\sffamily\scriptsize, align=center, text width=5.1cm] at (8.6,1.35) {%
     logic: SLAM / AMCL, line detection,\\PID / Pure Pursuit\\
-    common: AEB, locks, \code{ackermann\_mux}\\
+    common: AEB, locks, \code{ackermann\_mux},\\\code{joy\_shaper}, \code{joy\_teleop}\\
     owns \code{/map}, \code{/initialpose}, \code{/drive},\\TF \code{map}\arrowto\code{odom}};
 
   \foreach \y/\n/\t/\s in {
@@ -307,7 +311,7 @@ Only \code{/ackermann\_cmd} goes from the stack to the hardware; every other row
      -3.3/imu/{\code{/camera/gyro\_accel/sample}}/defer,
      -4.4/stf/{static TF \code{base\_link}\arrowto\\\code{laser}, \code{camera\_link}}/built,
      -5.5/joy/{\code{/joy} (deadman, e-stop)}/built,
-     -6.6/tel/{\code{/teleop} (100),\\\code{/teleop\_key} (90)}/built,
+     -6.6/tel/{\code{/teleop\_key} (keyboard, 90)}/built,
      -7.7/ack/{\code{/ackermann\_cmd}}/built} {
     \node[port, \s] (p\n) at (8.6,\y) {\t};
   }
@@ -318,7 +322,7 @@ Only \code{/ackermann\_cmd} goes from the stack to the hardware; every other row
   \node[carn, defer] (cimu) at (2.4,-3.3) {\code{orbbec\_camera}, IMU};
   \node[carn, plan] (cstf) at (2.4,-4.4) {\code{car.launch.py}};
   \node[carn] (cjoy)  at (2.4,-5.5) {\code{joy\_node}};
-  \node[carn] (ctel)  at (2.4,-6.6) {\code{joy\_teleop}};
+  \node[carn] (ctel)  at (2.4,-6.6) {none by default};
   \node[carn] (cack)  at (2.4,-7.7) {\code{ackermann\_to\_vesc}\\\arrowto\ VESC};
 
   \node[simn] (sscan) at (14.8,0.0)  {\code{lidar\_model}};
@@ -327,7 +331,7 @@ Only \code{/ackermann\_cmd} goes from the stack to the hardware; every other row
   \node[simn, defer] (simu) at (14.8,-3.3) {\code{imu\_model}};
   \node[simn] (sstf)  at (14.8,-4.4) {\code{sim\_car.launch.py}};
   \node[simn] (sjoy) at (14.8,-5.5) {\code{joy\_udp}, from\\\code{make joy} on the host};
-  \node[simn] (stel)  at (14.8,-6.6) {\code{joy\_teleop};\\\code{teleop\_bridge}: \code{\_key}};
+  \node[simn] (stel)  at (14.8,-6.6) {\code{teleop\_bridge}};
   \node[simn] (sack)  at (14.8,-7.7) {\code{actuation\_model}};
 
   \foreach \n/\s in {scan/built, odom/built, cam/plan, imu/defer, stf/plan, joy/built, tel/built} {
@@ -378,7 +382,6 @@ Truth: \code{/ego\_racecar/odom}, TF \code{sim\_world}\arrowto\\\code{ego\_racec
 \midrule
 \endhead
 \code{/ackermann\_cmd} & \code{AckermannDriveStamped} & \code{ackermann\_to\_vesc} & actuation model \\
-\code{/teleop} & \code{AckermannDriveStamped} & \code{joy\_teleop} & \code{joy\_teleop} \\
 \code{/teleop\_key} & \code{AckermannDriveStamped} & none by default & keyboard bridge \\
 \code{/joy} & \code{Joy} & \code{joy\_node} & \code{joy\_udp}, from a gamepad on the host (T-01) \\
 \code{/scan}, frame \code{laser} & \code{LaserScan} & \code{orbbec\_camera} LiDAR & LiDAR model \\
