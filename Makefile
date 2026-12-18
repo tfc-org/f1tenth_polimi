@@ -30,10 +30,17 @@ help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} \
 		/^##@/ {printf "\n\033[1m%s\033[0m\n", substr($$0, 5)} \
 		/^[a-z-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
-	@printf "\n\033[1mVariables\033[0m\n"
-	@printf "  \033[33m%-14s\033[0m %s\n" SERVICE "$(SERVICE)" MODE "$(MODE)" MAP "$(MAP)" ARGS "$(ARGS)" POSE "$(POSE)" \
-		WINDOW "$(WINDOW)" FOXGLOVE_PORT "$(FOXGLOVE_PORT)" FOXGLOVE "$(FOXGLOVE)"
-	@printf "\n"
+	@printf "\n\033[1mVariables\033[0m (value in use, then what it does)\n"
+	@printf "  \033[33m%-14s\033[0m %-10s %s\n" \
+		SERVICE "$(SERVICE)" "all: container to use, arm | x86 | jet; detected from the machine when unset" \
+		MODE "$(MODE)" "sim: standard = the car, all imperfections; truth = same, scan on the map; ideal = no imperfections" \
+		MAP "$(MAP)" "sim, reset: a map in maps/ (demo_room, levine); empty = spielberg for sim, the running map for reset" \
+		ARGS "$(ARGS)" "sim: more launch args, e.g. 'lidar:=sl450'; they go last, so they beat the mode's" \
+		POSE "$(POSE)" "reset: 'x y yaw' of the rear axle in sim_world, in m, m, rad; beats MAP" \
+		WINDOW "$(WINDOW)" "pose-rate: how long to measure, in s" \
+		FOXGLOVE_PORT "$(FOXGLOVE_PORT)" "sim: Foxglove port, the same on the host and in the container" \
+		FOXGLOVE "$(FOXGLOVE)" "sim: 1 = open Foxglove in the browser at start, 0 = don't"
+	@printf "\nDefaults for this checkout: local.mk (see local.mk.example). Details: \033[4mscripts/sim/README.md\033[0m, docs/software/simulator.md\n\n"
 
 env:
 	@test -f .env || { echo ".env missing: cp .env.example .env and set HOST_UID / HOST_GID (git-ignored, so each checkout or worktree needs its own)" >&2; exit 1; }

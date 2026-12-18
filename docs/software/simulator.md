@@ -32,14 +32,16 @@ docker compose exec arm bash -c "source /etc/bashrc_polimi && simcar levine idea
 
 ## Configs
 
-Each file comes from `ros2_ws/config/` (our car's measured files, bind-mounted: no rebuild) if it is there, otherwise from polimi_sim's labelled defaults in `ros2_ws/src/f1tenth_gym_ros/polimi_sim/config/defaults/` (stock f1tenth and datasheet values). The launch logs where each one came from, and warns for each file we don't have. Today `ros2_ws/config/` holds `car/laser_mount.yaml`, `car/body.yaml`, `lidar/sl450.yaml` and the generated `maps/demo_room.yaml`; everything else is a default. The files are chosen independently and merged at launch (see `TDD_Gym`).
+Each file comes from `ros2_ws/config/` (our car's measured files, bind-mounted: no rebuild) if it is there, otherwise from polimi_sim's labelled defaults in `ros2_ws/src/f1tenth_gym_ros/polimi_sim/config/defaults/` (stock f1tenth and datasheet values). The launch logs where each one came from, and warns for each file we don't have. Today `ros2_ws/config/` holds `car/laser_mount.yaml`, `car/body.yaml`, `car/camera_mount.yaml`, `lidar/sl450.yaml`, `camera/gemini_335l.yaml` and the generated `maps/demo_room.yaml`; everything else is a default. The files are chosen independently and merged at launch (see `TDD_Gym`).
 
 | File | Holds | Chosen with |
 |---|---|---|
 | `maps/<map>.yaml` | `map_path`, start pose `sx`, `sy`, `stheta` | `simcar <map>` |
 | `lidar/<lidar>.yaml` | The laser: rate, FOV, resolution, ranges, effects | `lidar:=<lidar>` (default `sl450`) |
-| `car/laser_mount.yaml` | `base_link → laser`: `x 0.27, y 0.0, z 0.11, yaw 0.0, roll 0.0` **[MEASURE]** | – |
+| `car/laser_mount.yaml` | `base_link → laser`: `x 0.27, y 0.0, z 0.11, yaw 0.0, roll 0.0` **[MEASURE]**; the launch refuses a roll above 0.1 rad | – |
 | `car/body.yaml` | Track width 0.281 m, servo clamp 0.3135 rad left and 0.2634 rad right **[MEASURE]** | – |
+| `camera/<camera>.yaml` | The camera: profile (`720p30`), intrinsics, distortion; drawn on room worlds only | `camera:=<camera>` (default `gemini_335l`, `none` = off), `camera_profile:=` |
+| `car/camera_mount.yaml` | `base_link → camera_link`: x, y, z, roll, pitch, yaw; a placeholder until the mount is chosen | – |
 | `sim/gym.yaml` | Everything else the gym needs: topics, vehicle preset, opponents | – |
 | `actuation_model.yaml`, `odom_model.yaml`, `teleop_bridge.yaml` | The other models | – |
 
@@ -59,7 +61,7 @@ docker compose exec arm bash -c "source /etc/bashrc_polimi && simcar levine odom
 
 ## Ideal mode
 
-`simcar <map> ideal:=true`: same nodes, topics and frames, imperfections off (overrides in `TDD_Gym`). Launch it and the normal run one after the other to see what each model changes.
+`simcar <map> ideal:=true` (from the host: `make sim MODE=ideal MAP=<map>`): same nodes, topics and frames, imperfections off (overrides in `TDD_Gym`). Launch it and the normal run one after the other to see what each model changes.
 
 ## Change parameters while running
 
@@ -86,19 +88,19 @@ docker compose exec arm bash -c "source /etc/bashrc_polimi && ros2 param set /li
 ### Connect
 
 - Browser: https://app.foxglove.dev (free account) or the desktop app.
-- **Open connection → Foxglove WebSocket →** `ws://localhost:8765`.
+- **Open connection → Foxglove WebSocket →** `ws://localhost:8765`. Another port: `FOXGLOVE_PORT=8766 make sim` (the same port inside the container; see [docker.md](docker.md)).
 - Ready-made layout: **Layouts → Import from file** → `ros2_ws/src/f1tenth_gym_ros/polimi_sim/config/foxglove/polimi_sim.json`: fixed frame `sim_world`, the gym's map on `/sim/map`, **Pose estimate** on `/sim/initialpose`. Upstream's `config/foxglove/gym_bridge_foxglove.json` still uses `map` and `/initialpose`, which the gym no longer listens to.
-  The layout predates `simcar`: its scan entry points at the gym's scan, so enable `/scan` by hand.
+  It shows `/scan`, which needs `map → odom` to sit on the map (see Truth and estimate).
 
 ### Truth and estimate
 
-There are two frame trees, and by default nothing connects them: `map → ego_racecar/base_link` (where the car really is) and `odom → base_link → laser` (where the car thinks it is). On the real car, SLAM or localization provides the missing `map → odom`. Until the stack has one, `debug_map_to_odom` fakes it.
+There are two frame trees, and by default nothing connects them: `sim_world → ego_racecar/base_link` (where the car really is, the simulator's own frame) and `odom → base_link → laser` (where the car thinks it is). `map` belongs to the stack, as on the car: SLAM or localization provides `map → odom`. Until the stack has one, `debug_map_to_odom` fakes it, and also publishes `sim_world → map` as the identity so both trees show together.
 
-- Display frame `map`: `ego_racecar/base_link` is the truth.
+- Display frame `sim_world` (our layout's): `ego_racecar/base_link` is the truth.
 - `/scan` is in frame `laser`: it shows only when `laser` connects to the display frame. Display frame `odom` or `base_link`, or a `debug_map_to_odom` mode.
-- `debug_map_to_odom:=truth`: scan on the map. Use it to look at the scan.
+- `debug_map_to_odom:=truth` (from the host: `make sim MODE=truth`): scan on the map. Use it to look at the scan.
 - `debug_map_to_odom:=static`: the scan and `base_link` rotate away from the map as the odometry drifts, about 8° per 90° corner. Use it to look at the drift.
-- A wall hit makes the truth jump: the gym zeroes the car's heading on collision. `/odom` does not follow.
+- A wall hit pushes the car out of the wall and slides it along: the pose stays continuous, the velocity jumps, and `/odom` does not follow.
 
 ### Messages you will see
 
@@ -120,6 +122,7 @@ docker compose exec arm bash \
 - Keyboard: keys work only while that terminal has focus. No arrow keys (they send zeros).
 - `i` forward · `,` reverse · `k` stop · `u` / `o` forward-left / forward-right. `q` / `z`: speed ±10% (starts at 0.5 m/s).
 - Keyboard `angular.z` is 1.0, so `u` / `o` give full lock (clamped to 0.4189 rad).
+- A command that is not a finite number (NaN, infinity) stops the car.
 
 ## Room worlds
 
@@ -130,7 +133,7 @@ A room with furniture and a taped loop on the floor, as the car will run (`TDD_G
 - The generated folder `ros2_ws/maps/<world>/` is git-ignored; `ros2_ws/config/maps/<world>.yaml` is tracked and comes out byte-identical, so `git status` stays clean.
 - The LiDAR sees the room at laser height: walls, the objects taller than 0.11 m, never the tape. The car collides with every object.
 - Evaluation, from the truth: `/sim/eval/on_track`, `lateral_offset`, `progress`, `lap`, `lap_time`, `collisions`, `/sim/health/physics_rate` (≈ 100) and `odom_rate` (≈ 250); `/sim/truth/tape` draws the tape in Foxglove. Off track means the car's centre is more than 0.69 m from the centre line: all four wheels past a tape.
-- One CSV line per lap (`lap,time_s,valid,max_offset_m,time_off_track_s`) in `ros2_ws/runs/` on the host. A lap with a contact or a reset is `valid: false`. After pulling this change, recreate the container once (`docker compose up -d arm`) so `ros2_ws/runs` is mounted; until then the CSVs go to `/tmp/polimi_sim/` in the container.
+- One CSV line per lap (`lap,time_s,valid,max_offset_m,time_off_track_s`) in `ros2_ws/runs/` on the host. A lap with a contact or a reset is `valid: false`.
 - `make scan-compare` is for walled maps: it refuses a room world, whose laser slice differs from the gym's collision map by design.
 
 ### Camera
@@ -141,7 +144,7 @@ On a room world the simulator draws the Gemini 335L colour stream from the world
 - In Foxglove use the preview `/camera/color/image_raw/compressed` (JPEG, 10 Hz, half size, only while something subscribes). **Never open the raw image topic in Foxglove**: it pushes 83 MB/s through `foxglove_bridge`, in the same container as the simulator.
 - Give Docker Desktop at least 6 CPUs (Settings → Resources); 10 carried the camera with the physics at 100 Hz.
 - One frame without the simulator: `ros2 run polimi_sim render_frame demo_room --pose 3.0 4.0 0.0 --out ~/ws/runs/frame.png`. `--footprint` prints the floor the camera sees and where the tape lines come into view, for choosing the mount.
-- After its first 60 s, `camera_model` writes how long each frame took (mean, p99, max) to `ros2_ws/runs/benchmarks/` on the host.
+- After its first 60 s, `camera_model` writes how long each frame took (mean, p99, max) to `ros2_ws/runs/benchmarks/` on the host, or to `/tmp` in the container when that folder is not writable.
 
 ## Reset position
 
@@ -150,7 +153,8 @@ Puts the car back on the track after a crash or to start again from a known plac
 Stop the car first: a reset keeps the last speed. Then, from the host:
 ```bash
 bash scripts/sim/reset.sh              # the start of the running map (or: make reset)
-bash scripts/sim/reset.sh 2.0 1.0 1.57 # rear axle at x, y [m], yaw [rad] in sim_world
+bash scripts/sim/reset.sh levine       # the start of another map (or: make reset MAP=levine)
+bash scripts/sim/reset.sh 2.0 1.0 1.57 # rear axle at x, y [m], yaw [rad] in sim_world (or: make reset POSE='2.0 1.0 1.57')
 ```
 Both go through `sim_reset` (`/sim/reset`, `/sim/reset_pose`), which also zeroes `/odom`, as after moving the car by hand. Inside the container: `ros2 service call /sim/reset std_srvs/srv/Empty`.
 
@@ -158,7 +162,7 @@ Foxglove's **Pose estimate** with our layout publishes on `/sim/initialpose`: it
 
 ## Topics
 
-The stack uses only `/scan`, `/odom`, TF `odom → base_link → laser`, and publishes `/drive`; never `ego_racecar/*`, which is the ground truth. The full list is in `TDD_Gym`.
+The stack uses only `/scan`, `/odom`, the camera topics, TF `odom → base_link → laser`, and publishes `/drive`; never `ego_racecar/*`, `/ego_racecar/odom`, `/sim/*` or the `sim_world` frame, which are the ground truth and the simulator's controls. The full list is in `TDD_Gym`.
 
 ## RViz (optional, via noVNC)
 
@@ -180,7 +184,7 @@ docker compose exec arm bash -c "source /etc/bashrc_polimi && cd ~/ws/src/f1tent
 
 ## The simulator alone
 
-No mux and no stack: `polimi_sim` with `teleop_bridge` publishing straight on `/ackermann_cmd` (its `teleop_topic`), so the keyboard drives with no 0.2 s timeout and nothing else can drive. A bare clone of the fork runs this way:
+No mux and no stack: `polimi_sim` with `teleop_bridge` publishing straight on `/ackermann_cmd` (its `teleop_topic`), so the keyboard drives with no mux and its 0.2 s timeout, and nothing else can drive. The VESC timeout still stops the car 0.5 s after the last command. A bare clone of the fork runs this way:
 
 ```bash
 docker compose exec arm bash \
@@ -200,6 +204,7 @@ docker compose exec arm bash \
 
 - `ros2 topic list` shows only `/rosout`, `/parameter_events`: zenoh router down. `docker compose restart arm`.
 - `/cmd_vel` all zeros: wrong window focused or arrow keys.
-- Foxglove can't connect: sim not running, or container started before this compose change (`docker compose up -d --force-recreate arm`).
+- Foxglove can't connect: sim not running, or another port (`FOXGLOVE_PORT`; the start line prints the one to use).
 - `simcar: command not found` or `/etc/bashrc_polimi: No such file or directory`: `docker compose restart arm` (see [docker.md](docker.md)).
 - `Package 'polimi_sim' not found`: build it, `cb`.
+- `hw:=sim needs polimi_sim: the simulator runs in the arm and x86 images`: started in the `jet` container (on the car), or `polimi_sim` not built; use `arm` / `x86`, then `cb`.
