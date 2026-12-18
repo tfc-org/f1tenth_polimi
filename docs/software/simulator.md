@@ -113,7 +113,7 @@ Teleop goes through the stack's mux (`polimi_bringup`'s `mux.yaml`), the same mu
 
 | Input | Topic | Priority | From |
 |---|---|---|---|
-| Gamepad | `/teleop` | 100 | `joy_teleop` with the car's `joy_teleop.yaml`, on `/joy` from `make joy` ([below](#drive-gamepad)) |
+| Gamepad | `/teleop` | 100 | `joy_shaper` then `joy_teleop` with the car's `joy_teleop.yaml` (common layer, as on the car), on `/joy` from `make joy` ([below](#drive-gamepad)) |
 | Keyboard, Foxglove | `/teleop_key` | 90 | `teleop_bridge`, from `/cmd_vel` |
 | Autonomy | `/drive` | 10 | the stack |
 
