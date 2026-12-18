@@ -20,6 +20,19 @@ The root `Makefile` runs the same scripts: `make` lists the commands and the var
 
 `ARGS` go after the mode's launch args, so they win: `make sim MODE=ideal ARGS='debug_map_to_odom:=static'`. An unknown `MODE` stops before anything starts.
 
+| Variable | Used by | What it does | Default |
+|---|---|---|---|
+| `SERVICE` | all | The container: `arm`, `x86` or `jet`. | detected (see Details) |
+| `MODE` | `sim` | `standard`, `truth` or `ideal`, the table above. | `standard` |
+| `MAP` | `sim`, `reset` | A map in `maps/`, e.g. `demo_room`, `levine`. | `spielberg` for `sim`; the running map for `reset` |
+| `ARGS` | `sim` | More launch args, e.g. `'lidar:=sl450'`. They go after the mode's, so they win. | none |
+| `POSE` | `reset` | `'x y yaw'` of the rear axle in `sim_world`, in m, m, rad. Beats `MAP`. | none |
+| `WINDOW` | `pose-rate` | How long to measure, in seconds. | `10` |
+| `FOXGLOVE_PORT` | `sim` | The Foxglove port, the same on the host and in the container. | `8765` |
+| `FOXGLOVE` | `sim` | `1` opens Foxglove in the browser at start, `0` does not. | `1` |
+
+`make` prints the same list with the values in use.
+
 Defaults for one checkout or worktree go in `local.mk` (git-ignored): `cp local.mk.example local.mk` and uncomment what you need, e.g. `MODE ?= truth` or another `FOXGLOVE_PORT`. The command line, then the environment, beat it.
 
 ## Typical session
