@@ -14,6 +14,10 @@ def test_decodes_axes_and_buttons() -> None:
     assert decode(_packet([0.0, -1, 0.5], [0, 1])) == ([0.0, -1.0, 0.5], [0, 1])
 
 
+def test_rounding_past_full_travel_is_clamped_not_dropped() -> None:
+    assert decode(_packet([1.0000000000000002, -1.0000000000000002], [])) == ([1.0, -1.0], [])
+
+
 @pytest.mark.parametrize('data, reason', [
     (b'\xff', 'not JSON'),
     (b'{"axes": [0.0]', 'not JSON'),
@@ -22,6 +26,8 @@ def test_decodes_axes_and_buttons() -> None:
     (_packet('0.0', []), 'must be lists'),
     (_packet([0.0] * (MAX_ENTRIES + 1), []), f'more than {MAX_ENTRIES}'),
     (_packet([1.5], []), r'axes must be numbers in \[-1, 1\]'),
+    (_packet([1.01], []), r'axes must be numbers in \[-1, 1\]'),   # a sender bug: clamping it would be full throttle
+    (_packet([-5.0], []), r'axes must be numbers in \[-1, 1\]'),
     (_packet([True], []), r'axes must be numbers in \[-1, 1\]'),
     (_packet(['0.1'], []), r'axes must be numbers in \[-1, 1\]'),
     (b'{"axes": [NaN], "buttons": []}', r'axes must be numbers in \[-1, 1\]'),

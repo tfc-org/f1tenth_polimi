@@ -5,6 +5,9 @@ import json
 import math
 
 MAX_ENTRIES = 64
+# Float rounding past full travel (1.0000000000000002) is clamped; anything further is a sender bug, and clamping it
+# would turn that bug into full throttle, so it is rejected.
+AXIS_TOLERANCE = 1e-6
 
 
 def decode(data: bytes) -> tuple[list[float], list[int]]:
@@ -20,8 +23,8 @@ def decode(data: bytes) -> tuple[list[float], list[int]]:
         raise ValueError('axes and buttons must be lists')
     if len(axes) > MAX_ENTRIES or len(buttons) > MAX_ENTRIES:
         raise ValueError(f'more than {MAX_ENTRIES} axes or buttons')
-    if not all(type(a) in (int, float) and math.isfinite(a) and -1.0 <= a <= 1.0 for a in axes):
+    if not all(type(a) in (int, float) and math.isfinite(a) and abs(a) <= 1.0 + AXIS_TOLERANCE for a in axes):
         raise ValueError('axes must be numbers in [-1, 1]')
     if not all(type(b) is int and b in (0, 1) for b in buttons):
         raise ValueError('buttons must be 0 or 1')
-    return [float(a) for a in axes], buttons
+    return [max(-1.0, min(1.0, float(a))) for a in axes], buttons
