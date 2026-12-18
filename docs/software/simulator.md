@@ -25,7 +25,7 @@ docker compose exec arm bash -c "source /etc/bashrc_polimi && simcar levine debu
 docker compose exec arm bash -c "source /etc/bashrc_polimi && simcar levine ideal:=true"                   # no imperfections, see Ideal mode
 ```
 
-- From the host, the same in one line each: `bash scripts/sim/start.real.sh`, `start.ideal.sh`, `start.teleop.sh`, `reset.sh`, `stop.sh` (see [scripts/sim](../../scripts/sim/README.md)), or `make sim`, `make sim-ideal`, `make teleop`, `make reset`, `make stop` from the root `Makefile`.
+- From the host, the same in one line each: `bash scripts/sim/start.real.sh`, `start.ideal.sh`, `start.teleop.sh`, `reset.sh`, `stop.sh` (see [scripts/sim](../../scripts/sim/README.md)), or `make sim`, `make sim MODE=truth` (scan on the map), `make sim MODE=ideal`, `make teleop`, `make reset`, `make stop`, `make shell` from the root `Makefile`. Per-checkout defaults go in `local.mk` (see `local.mk.example`).
 - `simcar [map] [launch args]` is a shell function from `docker/ros/bashrc_polimi`. `map` is a file name in `maps/` (ours or the defaults, below). It runs `ros2 launch polimi_bringup stack.launch.py hw:=sim` with `config_dir:=~/ws/config`; the rest passes through to `polimi_sim`'s `sim_car.launch.py`.
 - The car only moves when commanded (teleop or `/drive`).
 - Stop: `Ctrl-C`.
@@ -61,7 +61,7 @@ docker compose exec arm bash -c "source /etc/bashrc_polimi && simcar levine odom
 
 ## Ideal mode
 
-`simcar <map> ideal:=true`: same nodes, topics and frames, imperfections off (overrides in `TDD_Gym`). Launch it and the normal run one after the other to see what each model changes.
+`simcar <map> ideal:=true` (from the host: `make sim MODE=ideal MAP=<map>`): same nodes, topics and frames, imperfections off (overrides in `TDD_Gym`). Launch it and the normal run one after the other to see what each model changes.
 
 ## Change parameters while running
 
@@ -98,7 +98,7 @@ There are two frame trees, and by default nothing connects them: `sim_world → 
 
 - Display frame `sim_world` (our layout's): `ego_racecar/base_link` is the truth.
 - `/scan` is in frame `laser`: it shows only when `laser` connects to the display frame. Display frame `odom` or `base_link`, or a `debug_map_to_odom` mode.
-- `debug_map_to_odom:=truth`: scan on the map. Use it to look at the scan.
+- `debug_map_to_odom:=truth` (from the host: `make sim MODE=truth`): scan on the map. Use it to look at the scan.
 - `debug_map_to_odom:=static`: the scan and `base_link` rotate away from the map as the odometry drifts, about 8° per 90° corner. Use it to look at the drift.
 - A wall hit pushes the car out of the wall and slides it along: the pose stays continuous, the velocity jumps, and `/odom` does not follow.
 

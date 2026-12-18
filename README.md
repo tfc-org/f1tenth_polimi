@@ -36,6 +36,7 @@ f1tenth_polimi/
 │   └── novnc/            # Optional browser display for RViz
 ├── docker-compose.yaml   # Services: arm, x86, jet, novnc
 ├── Makefile              # make lists the commands that run scripts/
+├── local.mk.example      # Makefile defaults for one checkout: copy to local.mk (git-ignored)
 ├── ros2_ws/
 │   ├── src/
 │   │   ├── f1tenth_system/   # Submodule: drivers (our fork)
@@ -65,7 +66,7 @@ Everything runs in Docker; nothing is installed on the host besides Docker itsel
 
 ```bash
 git clone --recurse-submodules https://github.com/tfc-org/f1tenth_polimi.git
-cd f1tenth_polimi && bash scripts/setup_git.sh
+cd f1tenth_polimi && bash scripts/setup_git.sh   # or: make setup
 cp .env.example .env              # set HOST_UID / HOST_GID
 docker compose build arm          # x86 on a PC
 docker compose up -d arm
@@ -74,7 +75,7 @@ cb                                # build the workspace (first time)
 simcar                            # the stack on the simulator: map spielberg, laser sl450
 ```
 
-Once the image is built, `make sim` does the last four lines in one go. `make` lists every command.
+Once the image is built, `make sim` does the last four lines in one go (`MODE=truth` draws the scan on the map, `MODE=ideal` drops the imperfections; see [scripts/sim](scripts/sim/README.md)). `make` lists every command.
 
 - `setup_git.sh` fetches the submodules, except the private `Latex_Templates` (see [Contributing](CONTRIBUTING.md)), and sets `push.recurseSubmodules=check`, `submodule.recurse=true` and an `upstream` remote in the fork. Safe to re-run.
 - `HOST_UID` / `HOST_GID` (from `id -u`, `id -g`) make the container user match yours, so files created in the bind-mounted folders stay yours on the host.
