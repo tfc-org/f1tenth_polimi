@@ -12,7 +12,7 @@ ros2 launch polimi_bringup stack.launch.py hw:=sim [map:=demo_room] [any sim_car
 
 | `hw` | Starts |
 |---|---|
-| `sim` | `common.launch.py` and `sim.launch.py`: `polimi_sim`'s `sim_car.launch.py` with `teleop_topic:=teleop` and `config_dir` defaulting to `~/ws/config` (the car's measured files). Every other argument (`map`, `ideal`, `camera`, `debug_map_to_odom`, ...) passes through; `--show-args` lists only `hw`, so see `ros2 launch polimi_sim sim_car.launch.py --show-args`. Only in the `arm` and `x86` images; elsewhere it stops with `hw:=sim needs polimi_sim` |
+| `sim` | `common.launch.py` and `sim.launch.py`: `joy_udp` and the car's `joy_teleop` (below), and `polimi_sim`'s `sim_car.launch.py` with `teleop_topic:=teleop_key` and `config_dir` defaulting to `~/ws/config` (the car's measured files). Every other argument (`map`, `ideal`, `camera`, `debug_map_to_odom`, ...) passes through; `--show-args` lists only `hw`, so see `ros2 launch polimi_sim sim_car.launch.py --show-args`. Only in the `arm` and `x86` images; elsewhere it stops with `hw:=sim needs polimi_sim` |
 | `car` | Not yet: stops with `car.launch.py comes with car bringup (TDD_F1tenth plan step 7)`. Until then the car starts with `f1tenth_stack`'s `no_lidar_bringup_launch.py` ([Docker](../../../docs/software/docker.md)) |
 
 `hw` has no default: the hardware is always said out loud. The logic (SLAM, localization, line detection, control) joins `stack.launch.py` as it is written.
@@ -24,8 +24,9 @@ Only `/ackermann_cmd` goes from the stack to the hardware; every other row comes
 | Topic / frame | Type | Car | Simulator |
 |---|---|---|---|
 | `/ackermann_cmd` | `AckermannDriveStamped` | `ackermann_to_vesc` | `actuation_model` |
-| `/teleop` | `AckermannDriveStamped` | `joy_teleop` | `teleop_bridge` (keyboard, Foxglove) |
-| `/joy` | `Joy` | `joy_node` | stand-in, not yet (T-01) |
+| `/teleop` | `AckermannDriveStamped` | `joy_teleop` | `joy_teleop`, the same node and file |
+| `/teleop_key` | `AckermannDriveStamped` | none by default (keyboard teleop over the laptop link) | `teleop_bridge` (keyboard, Foxglove) |
+| `/joy` | `Joy` | `joy_node` | `joy_udp`, from `make joy` on the host (T-01) |
 | `/scan`, frame `laser` | `LaserScan` | `orbbec_camera` LiDAR | `lidar_model` |
 | `/odom` | `Odometry` | `vesc_to_odom` | `odom_model` |
 | TF `odom → base_link` | TF | `vesc_to_odom` | `odom_model` |
@@ -42,9 +43,18 @@ Only `/ackermann_cmd` goes from the stack to the hardware; every other row comes
 | Input | Topic | Priority | Timeout |
 |---|---|---|---|
 | `joystick` | `/teleop` | 100 | 0.2 s |
+| `keyboard` | `/teleop_key` | 90 | 0.2 s |
 | `navigation` | `/drive` | 10 | 0.2 s |
 
-The mux publishes `/ackermann_cmd`. Hold teleop to drive: it wins while it sends, and the input drops 0.2 s after the last message. The e-stop and deadman locks and the AEB input (OI-09) join `mux.yaml` and this layer with the safety step (`TDD_F1tenth` plan step 3).
+The mux publishes `/ackermann_cmd`. Hold teleop to drive: it wins while it sends, and the input drops 0.2 s after the last message. `joystick` and `navigation` keep `f1tenth_stack`'s values; `keyboard` is ours, below the gamepad so the gamepad always takes over.
+
+## The gamepad in the simulator
+
+Docker Desktop on macOS cannot pass a gamepad into the container, so `sim.launch.py` replaces the car's `joy_node` with `joy_udp`: it publishes one `/joy` per UDP datagram from `scripts/sim/joy_bridge.py` on the host (`make joy`), on port `JOY_PORT` (default 8770). From `/joy` on it runs the car's `joy_teleop` with `f1tenth_stack/config/joy_teleop.yaml`, under the name `joy_teleop` that file is keyed by.
+
+- No datagram, no `/joy`: when the host stops sending, `joy_teleop` stops and the mux drops the gamepad after 0.2 s. `joy_udp` never repeats the last one.
+- A datagram that `polimi_bringup/joy_packet.py` rejects (not JSON, axes outside [-1, 1], buttons not 0 / 1, more than 64 entries) is dropped with a warning.
+- The car's `joy_teleop.yaml` sends speed 0 on `/teleop` whenever no button is held: with the pad connected, autonomy drives only while a button other than the deadman is held (button 8 in the file's intent), and the keyboard not at all. How to drive and map the buttons: [Drive (gamepad)](../../../docs/software/simulator.md#drive-gamepad). The e-stop and deadman locks and the AEB input (OI-09) join `mux.yaml` and this layer with the safety step (`TDD_F1tenth` plan step 3).
 
 ## Tests
 

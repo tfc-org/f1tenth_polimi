@@ -1,5 +1,7 @@
 # The stack's command mux (common layer, TDD_F1tenth DEC-07): the same on the car and in the simulator.
-# Values from f1tenth_stack/config/mux.yaml. The e-stop and deadman locks and the AEB input (OI-09) come with safety.
+# navigation and joystick keep the values of f1tenth_stack/config/mux.yaml. keyboard is ours: keyboard and Foxglove
+# teleop (teleop_bridge in the simulator), below the gamepad so the gamepad always takes over.
+# The e-stop and deadman locks and the AEB input (OI-09) come with safety.
 # The top key is the node's name: common.launch.py starts it as ackermann_mux, or no parameter loads.
 ackermann_mux:
   ros__parameters:
@@ -8,6 +10,10 @@ ackermann_mux:
         topic   : drive
         timeout : 0.2
         priority: 10
+      keyboard:
+        topic   : teleop_key
+        timeout : 0.2
+        priority: 90
       joystick:
         topic   : teleop
         timeout : 0.2

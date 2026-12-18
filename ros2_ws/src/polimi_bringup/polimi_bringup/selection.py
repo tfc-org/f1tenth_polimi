@@ -3,7 +3,13 @@ from __future__ import annotations
 
 MUX: dict[str, str] = {'package': 'ackermann_mux', 'executable': 'ackermann_mux', 'name': 'ackermann_mux'}
 HARDWARE: dict[str, str] = {'sim': 'sim.launch.py'}
-SIM_CAR_ARGUMENTS: dict[str, str] = {'teleop_topic': 'teleop'}
+# Keyboard and Foxglove teleop enter the mux below the gamepad, which owns /teleop as on the car.
+SIM_CAR_ARGUMENTS: dict[str, str] = {'teleop_topic': 'teleop_key'}
+# The car's joy_node is replaced by joy_udp (gamepad datagrams from the host); joy_teleop and its file are the car's.
+JOY_UDP: dict[str, str] = {'package': 'polimi_bringup', 'executable': 'joy_udp', 'name': 'joy_udp'}
+JOY_PORT = '8770'
+JOY_TELEOP: dict[str, str] = {'package': 'joy_teleop', 'executable': 'joy_teleop', 'name': 'joy_teleop'}
+JOY_TELEOP_CONFIG = ('f1tenth_stack', 'config/joy_teleop.yaml')
 
 
 def hardware_launch(hw: str) -> str:

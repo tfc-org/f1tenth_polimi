@@ -12,7 +12,9 @@ POSE ?=
 WINDOW ?= 10
 FOXGLOVE_PORT ?= 8765
 FOXGLOVE ?= 1
-export SERVICE FOXGLOVE_PORT FOXGLOVE
+JOY_PORT ?= 8770
+JOY_ARGS ?=
+export SERVICE FOXGLOVE_PORT FOXGLOVE JOY_PORT
 
 SIM := scripts/sim
 PY_IN_CONTAINER = docker compose exec -T $(SERVICE) bash -c 'source /etc/bashrc_polimi && python3 - $(1)'
@@ -22,7 +24,7 @@ SIM_standard = start.real.sh $(MAP) $(ARGS)
 SIM_truth = start.real.sh $(MAP) debug_map_to_odom:=truth $(ARGS)
 SIM_ideal = start.ideal.sh $(MAP) $(ARGS)
 
-.PHONY: help env setup sim shell teleop reset stop stop-volumes pose-rate scan-compare
+.PHONY: help env setup sim shell teleop joy reset stop stop-volumes pose-rate scan-compare
 
 help: ## Show this help
 	@printf "\n\033[1mF1tenth PoliMI\033[0m\n\n"
@@ -39,7 +41,9 @@ help: ## Show this help
 		POSE "$(POSE)" "reset: 'x y yaw' of the rear axle in sim_world, in m, m, rad; beats MAP" \
 		WINDOW "$(WINDOW)" "pose-rate: how long to measure, in s" \
 		FOXGLOVE_PORT "$(FOXGLOVE_PORT)" "sim: Foxglove port, the same on the host and in the container" \
-		FOXGLOVE "$(FOXGLOVE)" "sim: 1 = open Foxglove in the browser at start, 0 = don't"
+		FOXGLOVE "$(FOXGLOVE)" "sim: 1 = open Foxglove in the browser at start, 0 = don't" \
+		JOY_PORT "$(JOY_PORT)" "sim, joy: UDP port for the gamepad, the same on the host and in the container" \
+		JOY_ARGS "$(JOY_ARGS)" "joy: e.g. '--show' to see the pad's numbers, '--axes 0,1,3,2 --buttons ...' to match the car"
 	@printf "\nDefaults for this checkout: local.mk (see local.mk.example). Details: \033[4mscripts/sim/README.md\033[0m, docs/software/simulator.md\n\n"
 
 env:
@@ -62,6 +66,9 @@ shell: env ## Bash in the container, with ROS, the workspace and simcar / cb loa
 
 teleop: env ## Keyboard control of the running simulator (second terminal)
 	bash $(SIM)/start.teleop.sh
+
+joy: ## Gamepad on this computer to /joy in the simulator, above the keyboard [JOY_ARGS]
+	uv run --no-project --script $(SIM)/joy_bridge.py --port $(JOY_PORT) $(JOY_ARGS)
 
 reset: env ## Put the car back at the start pose and zero /odom [MAP or POSE]
 	bash $(SIM)/reset.sh $(or $(POSE),$(MAP))

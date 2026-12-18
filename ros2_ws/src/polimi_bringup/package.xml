@@ -9,8 +9,12 @@
 
   <exec_depend>ackermann_mux</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>f1tenth_stack</exec_depend>
+  <exec_depend>joy_teleop</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
   <!-- hw:=sim also needs polimi_sim (the f1tenth_gym_ros submodule). Not listed: the jet image has no gym,
        and sim.launch.py looks it up only when hw:=sim runs. -->
 
