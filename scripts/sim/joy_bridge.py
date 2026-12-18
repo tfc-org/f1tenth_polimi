@@ -27,7 +27,8 @@ def ros_axis(value: float, deadzone: float = DEADZONE) -> float:
         raw += unscaled
     else:
         return 0.0
-    return raw * -1.0 / (1.0 - deadzone) / 32767.0
+    # Clamped: full travel computes to 1.0000000000000002 in doubles (joy_node's float32 rounds it), and joy_udp drops > 1.
+    return max(-1.0, min(1.0, raw * -1.0 / (1.0 - deadzone) / 32767.0))
 
 
 def hat_axes(x: int, y: int) -> list[float]:
@@ -78,6 +79,8 @@ def main() -> None:
 
     # Keep reading while Foxglove or the browser has the focus, not this terminal.
     os.environ['SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS'] = '1'
+    # macOS: SDL's Game Controller backend claims the pad but never reports it to a terminal program; IOKit does.
+    os.environ['SDL_JOYSTICK_MFI'] = '0'
     os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = '1'
     import pygame
 

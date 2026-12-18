@@ -20,6 +20,12 @@ def test_axis_as_joy_node(sdl: float, ros: float) -> None:
     assert ros_axis(sdl) == pytest.approx(ros, abs=1e-4)
 
 
+def test_full_travel_is_exactly_one_so_joy_udp_accepts_it() -> None:
+    assert ros_axis(-1.0) == 1.0
+    assert ros_axis(1.0) == -1.0
+    assert all(-1.0 <= ros_axis(v / 1000) <= 1.0 for v in range(-1000, 1001))
+
+
 def test_axis_outside_the_deadzone_starts_from_zero() -> None:
     assert ros_axis(-0.02) == pytest.approx(0.01 / 0.99, abs=1e-4)
 
