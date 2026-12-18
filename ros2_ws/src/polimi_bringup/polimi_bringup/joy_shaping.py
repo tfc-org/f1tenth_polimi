@@ -1,6 +1,9 @@
 """How joy_shaper turns /joy into /joy_shaped: plain functions, tested on the host, where ROS is not installed."""
 from __future__ import annotations
 
+# A trigger counts as released below this much travel: arming, and the enable threshold's floor.
+RELEASED = 0.05
+
 
 def step_limit(limit: float, dpad: float, last_dpad: float, step: float, top: float) -> float:
     """One step per D-pad press (positive raises, negative lowers), within one step and top."""
@@ -19,16 +22,43 @@ def steer(value: float, deadzone: float, expo: float) -> float:
     return x if value > 0 else -x
 
 
-def shape(axes: list[float], max_speed: float, speed_scale: float, speed_axis: int,
-          steer_axis: int, deadzone: float, expo: float, swap_sticks: bool, max_steer: float) -> list[float]:
-    """Sticks swapped if asked, then the speed axis scaled so full stick is max_speed m/s and the steering axis through
-    steer() and scaled so full stick is max_steer of full lock; the rest untouched."""
-    shaped = list(axes)
-    if swap_sticks and len(shaped) >= 4:
-        # /joy puts the left stick on axes 0, 1 and the right one on 2, 3 (joy_teleop.yaml's layout).
-        shaped[0:4] = shaped[2:4] + shaped[0:2]
-    if speed_axis < len(shaped):
-        shaped[speed_axis] *= max_speed / speed_scale
-    if steer_axis < len(shaped):
-        shaped[steer_axis] = steer(shaped[steer_axis], deadzone, expo) * max_steer
-    return shaped
+def pressed(trigger: float) -> float:
+    """joy_node's trigger axis (+1 released, -1 fully pressed) as travel from 0 to 1."""
+    return min(1.0, max(0.0, (1.0 - trigger) / 2.0))
+
+
+def arm(armed: bool, trigger: float) -> bool:
+    """A trigger drives only once it has been seen released: SDL can report 0 (half travel) before the first event."""
+    return armed or pressed(trigger) < RELEASED
+
+
+def next_estop(latched: bool, estop: bool, reset: bool) -> bool:
+    """The emergency stop latches on its button and clears only on the reset button; both held: it stays latched."""
+    if estop:
+        return True
+    return latched and not reset
+
+
+def drive(axes: list[float], buttons: list[int], p: dict, max_speed: float, max_steer: float,
+          estop: bool, armed: tuple[bool, bool]) -> tuple[list[float], list[int]]:
+    """/joy in game layout to /joy_shaped in joy_teleop's layout.
+
+    RT is forward up to max_speed, LT brakes and reverses up to max_reverse, the left stick steers up to max_steer of
+    full lock. joy_teleop's enable button is set while a trigger is pressed; the latched emergency stop clears every
+    button and axis that drives, so joy_teleop sends speed 0 (its default command)."""
+    def axis(index: int, rest: float) -> float:
+        return axes[index] if 0 <= index < len(axes) else rest
+
+    throttle = pressed(axis(p['throttle_axis'], 1.0)) if armed[0] else 0.0
+    brake = pressed(axis(p['brake_axis'], 1.0)) if armed[1] else 0.0
+    out_axes = list(axes) + [0.0] * max(0, max(p['speed_axis'], p['steer_axis']) + 1 - len(axes))
+    out_buttons = list(buttons) + [0] * max(0, p['enable_button'] + 1 - len(buttons))
+    if estop:
+        out_axes[p['speed_axis']] = out_axes[p['steer_axis']] = 0.0
+        return out_axes, [0] * len(out_buttons)
+    speed = max_speed * throttle - p['max_reverse'] * brake
+    out_axes[p['speed_axis']] = speed / p['speed_scale']
+    out_axes[p['steer_axis']] = steer(axis(p['steer_source_axis'], 0.0), p['steer_deadzone'], p['steer_expo']) * max_steer
+    threshold = max(RELEASED, p['enable_threshold'])
+    out_buttons[p['enable_button']] = int(throttle > threshold or brake > threshold)
+    return out_axes, out_buttons
