@@ -103,7 +103,7 @@ The Yahboom kit supply is said to be 19 V / 2.37 A with a 5.5×2.5 plug (**to ve
 
 **In general, car only.** The linked product never matches the BOM row's name. It is still a useful cable for J7 → Jetson. The bench does not need it.
 
-**Difference from RoboRacer.** The guide uses a "barrel jack to pig tail": a plug on one side and bare wires on the other, screwed into the 12 V terminal. The BOM has a row with that name (qty 1, 18.99 €, note "You will only need one"), but the linked product is a **DC 5525 male-to-male cable** (**verified**, [Amazon listing](https://www.amazon.it/dp/B0DGXPXQJM)): right-angle plugs, coiled, 2 pieces, "maximum length about 0.8m", "Widely used in 0-12V equipment", "The maximum charging current does not exceed 2A".
+**Difference from RoboRacer.** The guide uses a "barrel jack to pig tail": a plug on one side and bare wires on the other, screwed into the 12 V terminal. The BOM row had that name (qty 1, 18.99 €, note "You will only need one"; renamed and marked red on 21 Dec), but the linked product is a **DC 5525 male-to-male cable** (**verified**, [Amazon listing](https://www.amazon.it/dp/B0DGXPXQJM)): right-angle plugs, coiled, 2 pieces, "maximum length about 0.8m", "Widely used in 0-12V equipment", "The maximum charging current does not exceed 2A".
 
 **Why it is a problem.**
 - It has no bare wires: it is not a pigtail.
@@ -198,7 +198,7 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 
 **Only in one case.** It exists only if the charger box in the lab has no EC5 lead. If it has one, it is not a problem.
 
-**Difference from RoboRacer.** The guide uses a "charge adapter" from the battery. The BOM row is called "LiPo Battery Charger (with EC5 Cable)". The product is an **HTRC C150** (AC/DC, 150 W, 10 A, 100–240 V AC or 11–18 V DC in). Its listing says: "The package includes: battery charger, AC cable, DC cable, balance extension cable, fireproof bag (LiPo Safe Bag) and a multi-connector adapter (Deans / XT60 / EC3 / Tamiya / Tamiya Mini / JST / FUTABA / TRX)" (**verified**, [Amazon listing](https://www.amazon.it/dp/B07RGHCHQF)). EC5 is not listed.
+**Difference from RoboRacer.** The guide uses a "charge adapter" from the battery. The BOM row was called "LiPo Battery Charger (with EC5 Cable)" (renamed and marked red on 21 Dec). The product is an **HTRC C150** (AC/DC, 150 W, 10 A, 100–240 V AC or 11–18 V DC in). Its listing says: "The package includes: battery charger, AC cable, DC cable, balance extension cable, fireproof bag (LiPo Safe Bag) and a multi-connector adapter (Deans / XT60 / EC3 / Tamiya / Tamiya Mini / JST / FUTABA / TRX)" (**verified**, [Amazon listing](https://www.amazon.it/dp/B07RGHCHQF)). EC5 is not listed.
 
 **Why it is a problem.** The Zeee batteries have EC5. Without the right lead they cannot be charged, or someone improvises a connection. The listing is a description, not the box's content (**to verify in the lab**).
 
@@ -305,7 +305,7 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 **Why it is a problem.**
 - **Gemini 335L**: it connects over a USB 3.0 Type-C port for data and power, and Orbbec's quickstart says "Use the USB-C to USB-A cable to connect the camera's Type-C port" (**verified**, [Orbbec](https://www.orbbec.com/products/stereo-vision-camera/gemini-335l/)). That the cable is in the box and that longer cables (up to 3 m) must be USB-IF certified is **to verify**. It goes on a USB 3 port.
 - **8BitDo Ultimate 2C gamepad**: the 2.4G adapter and the USB cable are in the box; compatibility is "Windows 10 and above, Android 9.0 and above" (**verified**, [8BitDo](https://www.8bitdo.com/ultimate-2c-wireless-controller/)). **Linux is not declared.** Its axis and button numbers on Linux may differ from the Mac's, where `joy_shaper.yaml` was set: the yaml marks them `[VERIFY]` and [Driving](../../docs/software/driving.md#button-and-axis-numbers) says to check them on the Jetson.
-- **VESC → Jetson**: the BOM row "short (~1 ft) A USB-to-Micro USB cable" links an ANDTOBO 3-pack of nylon micro-USB cables whose listing contradicts itself (title "1M", contents "3 * 2 Meter") (**verified**, Amazon listing). They carry data (480 Mbps). Any of them works; the length is to check on the cables.
+- **VESC → Jetson**: the BOM row "short (~1 ft) A USB-to-Micro USB cable" (renamed and marked red on 21 Dec) links an ANDTOBO 3-pack of nylon micro-USB cables whose listing contradicts itself (title "1M", contents "3 * 2 Meter") (**verified**, Amazon listing). They carry data (480 Mbps). Any of them works; the length is to check on the cables.
 
 **Scope.** [TEST] (camera and pad), [CAR] (VESC).
 
@@ -321,7 +321,7 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 
 **In general, car only.** Without the platform deck and brackets the car cannot be assembled, ever. Nothing to do with the test at home.
 
-**Difference from RoboRacer.** The guide mounts the VESC, the Jetson, the powerboard and the LiDAR on a laser-cut **Platform Deck** ("The Platform Deck is the laser cut piece"), with 25 mm standoffs and M3/M5 screws; the files are in a [Google Drive folder](https://drive.google.com/drive/u/1/folders/1o3jRww0UwfmjTBDACD8qu7SDabRzpr5g) (**verified**, chassis page). The deck stands on 45 mm M3 standoffs screwed into the chassis (TDD, chassis study; the BOM has 10, 6 needed). In the repo `hardware/cad/` is empty and the BOM has neither the platform deck nor the LiDAR and camera brackets. The BOM row "6mm hex 25mm M3 standoffs" is **empty** (no quantity, price or link). The BOM's "6mm hex 14mm M3 standoffs" row links a YIXISI 140-piece M3 brass assortment with 5, 10, 15 and 20 mm spacers (+ 3 mm thread): **no 25 mm and no 14 mm** (**verified**, [Amazon listing](https://www.amazon.it/dp/B0942SBCCY)).
+**Difference from RoboRacer.** The guide mounts the VESC, the Jetson, the powerboard and the LiDAR on a laser-cut **Platform Deck** ("The Platform Deck is the laser cut piece"), with 25 mm standoffs and M3/M5 screws; the files are in a [Google Drive folder](https://drive.google.com/drive/u/1/folders/1o3jRww0UwfmjTBDACD8qu7SDabRzpr5g) (**verified**, chassis page). The deck stands on 45 mm M3 standoffs screwed into the chassis (TDD, chassis study; the BOM has 10, 6 needed). In the repo `hardware/cad/` is empty and the BOM has neither the platform deck nor the LiDAR and camera brackets. The BOM rows "6mm hex 14mm M3 standoffs" and "6mm hex 25mm M3 standoffs" shared one merged quantity, price and link: a YIXISI 140-piece M3 brass assortment with 5, 10, 15 and 20 mm spacers (+ 3 mm thread): **no 25 mm and no 14 mm** (**verified**, [Amazon listing](https://www.amazon.it/dp/B0942SBCCY)). Both rows are now split, renamed and marked red: the 25 mm row says not bought.
 
 **Why it is a problem.** Without the deck, no part has a place on the car. The Rally VXL is not the Slash: the chassis 7422's hole pattern is to check on the real part (TDD). Brackets for the SL450 and the Gemini are not planned. The SL450 has two M3 holes with 7 mm of thread and two 6 mm locating holes on its bottom, two more M3 holes on its side, and comes with "a matching shock-absorbing base" (**verified**, datasheet sections 3.1 and 3.3).
 
@@ -345,8 +345,9 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 - The README called the Jetson "NVIDIA Jetson Orin Nano Developer Kit" (the TDD says "Jetson Orin Nano Super", without the carrier).
 - TDD T-11 asked for a TRX to XT90 adapter: the Zeee packs have EC5.
 - No document linked a wiring page.
+- Five rows of `master_bom.xlsx` did not match their links: "Barrel Jack to Pigtail", "6mm hex 14mm M3 standoffs", "6mm hex 25mm M3 standoffs", "short (~1 ft) A USB-to-Micro USB cable", "LiPo Battery Charger (with EC5 Cable)".
 
-**Fixed with this document.** README (Hardware: Yahboom SUB kit; this document in the runbooks table), TDD (compute row, chassis table row and T-11: EC5, powerboard feed), and [Docker](../../docs/software/docker.md#car-bringup-jet), "Car bringup", links here.
+**Fixed with this document.** `master_bom.xlsx` (those five rows renamed after what their links sell, a note pointing here, the whole row filled red (#FF5C5C); `master_bom.pdf` is not regenerated and still shows the old rows), README (Hardware: Yahboom SUB kit; this document in the runbooks table), TDD (compute row, chassis table row and T-11: EC5, powerboard feed), and [Docker](../../docs/software/docker.md#car-bringup-jet), "Car bringup", links here.
 
 **Still open.** TDD T-07 (the VESC's udev rule), and a wiring runbook once the car is wired.
 
