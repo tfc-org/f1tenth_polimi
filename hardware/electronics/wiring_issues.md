@@ -26,7 +26,7 @@ Status: 21 December 2026. Written before the first test at home, then checked cl
 | P08 | Video output: DisplayPort only; the dummy plug is not enough | TEST (and CAR debugging) | High |
 | P09 | Wi-Fi and antennas: the Superbat antennas do not fit | BOTH | Medium |
 | P10 | Flashing JetPack 7.2.1 on the Yahboom kit | BOTH | High |
-| P11 | The Jetson is a Yahboom kit, not NVIDIA's; PoE output on the LiDAR port | BOTH | High |
+| P11 | The Jetson is a Yahboom kit, not NVIDIA's; PoE on the LiDAR port | BOTH | High |
 | P12 | USB cables, camera and gamepad | TEST | Low |
 | P13 | Platform deck and mounts are not in the BOM | CAR | High |
 | P14 | Repo documentation to fix | BOTH | Low (fixed with this document) |
@@ -216,10 +216,10 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 
 **In general, for the first install.** Installing JetPack always needs a real DisplayPort screen and a keyboard. After the install the problem goes away: the dummy plug is useful and the work goes over SSH. The DP→HDMI adapter is bought only if the lab has no DP monitor.
 
-**Difference from RoboRacer.** The guide does not mention a monitor. The BOM has an "HDMI-to-HDMI cable (car to display)" (a KabelDirekt 2 m HDMI 2.1 cable) and a "DP emulator" (a 2-pack of UGREEN DisplayPort dummy plugs) (**verified**, Amazon listings). The Jetson Orin Nano devkit's DisplayPort "is the only display output"; HDMI is not supported directly (**verified**, [NVIDIA hardware layout](https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html)). The Yahboom carrier states the same layout as NVIDIA's (**to verify** on the board).
+**Difference from RoboRacer.** The guide does not mention a monitor. The BOM has an "HDMI-to-HDMI cable (car to display)" (a KabelDirekt 2 m HDMI 2.1 cable) and a "DP emulator" (a 2-pack of UGREEN DisplayPort dummy plugs) (**verified**, Amazon listings). The Jetson Orin Nano devkit's DisplayPort "is the only display output"; HDMI is not supported directly (**verified**, [NVIDIA hardware layout](https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html)). The Yahboom carrier has a "DisplayPort interface" and no HDMI socket in its board introduction (**verified**, P11).
 
 **Why it is a problem.**
-- The HDMI-HDMI cable plugs into nothing, unless the Yahboom board has an HDMI socket.
+- The HDMI-HDMI cable plugs into nothing: the Yahboom board has no HDMI socket.
 - The UGREEN dummy plug is a fake monitor (EDID emulator): it keeps the GPU's display active when the system is already installed and runs headless. **It shows nothing and takes no input.**
 - The JetPack 7.2.1 installer is interactive ([NVIDIA quick start](https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html), **verified**): Esc repeatedly after the NVIDIA splash for the UEFI menu, a firmware update prompt that "only waits 30 seconds" for Y, the target disk chosen after the GRUB install option, then the first-boot setup. Without screen and keyboard it is done blind, at the risk of wiping the wrong disk.
 
@@ -276,23 +276,38 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 
 ---
 
-## P11. The Jetson is a Yahboom kit, not NVIDIA's; PoE output on the LiDAR port
+## P11. The Jetson is a Yahboom kit, not NVIDIA's; PoE on the LiDAR port
 
-**Partly general, partly one case.** Repo docs that do not say Yahboom are wrong in general (fixed with this document, P14). PoE output is a risk only if the carrier puts power on the port that goes to the LiDAR, **to verify**.
+**Partly general, partly one case.** Repo docs that do not say Yahboom are wrong in general (fixed with this document, P14). PoE is a risk only if the carrier puts power on the port that goes to the LiDAR: Yahboom's documentation shows no such output (see below), so the risk is low; a multimeter check on the board confirms it.
 
 **Difference from RoboRacer.** The guide uses a Jetson NX, and the repo's README spoke of an "NVIDIA Jetson Orin Nano Developer Kit". We have the **Yahboom "SUB" kit** with its own carrier: "adopts a new official carrier board design, uses more voltage-resistant components, and a more stable high-current power supply solution supports 25W power mode, supports POE power supply and POE power supply output, and supports one-button power on and off" (**verified**, Amazon listing).
 
+Yahboom's [Jetson board introduction](https://github.com/YahboomTechnology/Jetson-ORIN-NANO-SUPER/blob/main/02.Jetson%20basic%20course/01.Jetson%20board%20introduction/Jetson%20board%20introduction.pdf) labels the carrier's parts (**verified**, read 21 Dec 2026). The PoE parts are two headers, apart from the RJ45 jack:
+
+| # | Yahboom's label | Where |
+|---|---|---|
+| 13 | "PoE interface" | small header just left of the RJ45 jack |
+| 5 | "PoE reverse power supply interface (1x2pin)" | 2-pin header near the left USB ports |
+| 14 | "Ethernet interface" | the RJ45 jack |
+
+Reading of the labels (**inferred**, not stated by Yahboom): header 13 takes the PoE power that arrives on the Ethernet cable out to an external PoE module; the module returns DC through header 5 into the board. The carrier is a PoE *receiver*, only with that add-on module; the listing's "POE power supply output" is most likely header 5. The document has no PoE switch, setting or on/off instruction, and nothing that puts power onto the RJ45. With no module on headers 13 and 5 the PoE path is open.
+
+The same page lists "USB 3.0*4", "DisplayPort interface", "Power interface" (the DC jack), "USB Type C" and the "Power switch button (SUB)", the only difference from NVIDIA's devkit it names (**verified**). It gives no DC input range, no voltages and no recovery pins.
+
 **Why it is a problem.**
-- PoE output on the Ethernet port can damage the LiDAR. The SL450 is not a PoE device. Standard PoE (802.3af/at) detects the device first and gives a non-PoE device no power; passive PoE puts power on the line regardless and could damage it. Which one Yahboom uses, and whether the output is on by default, is **to verify**.
-- DC input range, jack, recovery pins, number of USB ports: **not stated** in the sources read. The Yahboom store answers 429 to automated reads and the GitHub page lists no specifications.
+- PoE on the Ethernet port could damage the LiDAR, which is not a PoE device. Standard PoE (802.3af/at) detects the device first and gives a non-PoE device no power; passive PoE puts power on the line regardless. Per the board introduction above, the SUB carrier does neither on its own: **to confirm** on the board.
+- DC input range and recovery pins: **not stated** in Yahboom's documentation (board introduction, "Get started quickly", "Network configuration"). The Yahboom store answers 429 to automated reads.
 
 **Scope.** [BOTH].
 
-**How to fix it.** Before the test, read Yahboom's documentation (the "01.Get started" folder of their [GitHub](https://github.com/YahboomTechnology/Jetson-ORIN-NANO-SUPER) or the product page), above all the PoE part: standard or passive, on by default or not, and how to turn it off. Read the markings on the carrier in person. Until then, do not connect the SL450 to the Jetson's port while PoE output may be on.
+**How to fix it.**
+1. Keep headers 13 and 5 empty: no PoE module.
+2. Before the first connection, measure the Jetson's RJ45 with the Jetson on: a spare cable plugged in, nothing at the other end, DC across pairs 1-2 against 3-6 and 4-5 against 7-8. About 0 V (or short pulses under 10 V): safe, plug the SL450 in. A steady 12, 24 or 48 V: passive PoE, do not connect; use a USB-to-Ethernet adapter for the SL450 instead (it takes one USB-A port, leaving exactly the 3 for VESC, Gemini and dongle).
+3. Read the markings next to the DC jack for its input range.
 
 **To buy.** Nothing.
 
-**To fetch from the lab.** The Yahboom kit box with all accessories and the manual.
+**To fetch from the lab.** The Yahboom kit box with all accessories and the manual; a multimeter and a spare Ethernet cable.
 
 ---
 
@@ -300,7 +315,7 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 
 **Only in specific cases, low severity.** The Gemini cable is missing only if it is not in the box and none is at home. The gamepad is a problem only if its numbers on Linux do not match `joy_shaper.yaml`.
 
-**Difference from RoboRacer.** The guide uses a USB hub for the VESC and the LiDAR (a USB Hokuyo). We have no hub: the Jetson has 4 USB-A ports (VESC, Gemini, dongle: enough). On NVIDIA's devkit they are "USB 3.2 Type-A (x4)", plus a USB-C port for data only (**verified**, NVIDIA hardware layout); on the Yahboom carrier **to verify**.
+**Difference from RoboRacer.** The guide uses a USB hub for the VESC and the LiDAR (a USB Hokuyo). We have no hub: the Jetson has 4 USB-A ports (VESC, Gemini, dongle: enough). On NVIDIA's devkit they are "USB 3.2 Type-A (x4)", plus a USB-C port for data only (**verified**, NVIDIA hardware layout); the Yahboom carrier has the same "USB 3.0*4" and a "USB Type C" (**verified**, Yahboom board introduction, P11).
 
 **Why it is a problem.**
 - **Gemini 335L**: it connects over a USB 3.0 Type-C port for data and power, and Orbbec's quickstart says "Use the USB-C to USB-A cable to connect the camera's Type-C port" (**verified**, [Orbbec](https://www.orbbec.com/products/stereo-vision-camera/gemini-335l/)). That the cable is in the box and that longer cables (up to 3 m) must be USB-IF certified is **to verify**. It goes on a USB 3 port.
@@ -393,7 +408,7 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 
 ## Information still missing (answer or paste)
 
-1. Yahboom "SUB" documentation: DC input range, PoE output (standard or passive, on by default), ports, recovery pins, box contents (antennas). The Yahboom store answers 429 to automated reads.
+1. Yahboom "SUB" documentation: DC input range, recovery pins, box contents (antennas); PoE and ports are answered by the board introduction (P11). The Yahboom store answers 429 to automated reads.
 2. Which connector the VESC has on the battery side (XT90 male or female), and the gender of the phase bullets.
 3. The battery's EC5 gender.
 4. Revision printed on the powerboard PCB, and the jack size of J7 and J10 (5.5 or 5.0 mm outer diameter).
