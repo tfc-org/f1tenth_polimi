@@ -1,6 +1,6 @@
 # Wiring and power: open problems, differences from RoboRacer, what to buy
 
-Status: 21 December 2026. Written before the first test at home, then checked claim by claim against the sources on the same day. The BOM checked is `hardware/bom/master_bom.xlsx` (the sheet says "Updated: 2026-10-7"); the team's copy `BOM Rally Orin Nano 12-11-2026[34].xlsx` (18 Dec) has the same rows and links.
+Status: 21 December 2026. Written before the first test at home, then checked claim by claim against the sources on the same day, and again on 22 December 2026 against NVIDIA's carrier specification, the powerboard schematic and the VESC firmware. The BOM checked is `hardware/bom/master_bom.xlsx` as of 21 December; the team's copy `BOM Rally Orin Nano 12-11-2026[34].xlsx` (18 Dec) has the same rows and links.
 
 ## How to read this document
 
@@ -17,19 +17,20 @@ Status: 21 December 2026. Written before the first test at home, then checked cl
 | # | Problem | Scope | Severity |
 |---|---|---|---|
 | P01 | SL450 power supply | BOTH | High: the test does not start without it |
-| P02 | Jetson power: 19 V, not 12 V | BOTH | High |
-| P03 | The "Barrel Jack to Pigtail" cable is a 2 A male-to-male cable | CAR | Medium |
+| P02 | Jetson power: 19 V, not 12 V | BOTH | Settled (22 Dec) |
+| P03 | The "Barrel Jack to Pigtail" cable is a 2 A male-to-male cable | CAR | Settled (22 Dec) |
 | P04 | Battery → powerboard and battery → VESC: no lead in the BOM | CAR | High |
 | P05 | No fuse on the battery or on the powerboard | CAR | High (safety) |
-| P06 | LiPo voltage alarm and VESC cut-off | CAR | Medium |
+| P06 | LiPo voltage alarm and VESC cut-off | CAR | Medium: the alarm is required |
 | P07 | The charger has no EC5 lead | CAR | Medium |
-| P08 | Video output: DisplayPort only; the dummy plug is not enough | TEST (and CAR debugging) | High |
+| P08 | Video output: DisplayPort only; the dummy plug is not enough | TEST (and CAR debugging) | High: blocks the install |
 | P09 | Wi-Fi and antennas: the Superbat antennas do not fit | BOTH | Medium |
 | P10 | Flashing JetPack 7.2.1 on the Yahboom kit | BOTH | High |
-| P11 | The Jetson is a Yahboom kit, not NVIDIA's; PoE on the LiDAR port | BOTH | High |
-| P12 | USB cables, camera and gamepad | TEST | Low |
+| P11 | The Jetson is a Yahboom kit, not NVIDIA's; PoE on the LiDAR port | BOTH | Settled (22 Dec) |
+| P12 | USB cables, camera and gamepad | TEST | Closed by the team (21 Dec) |
 | P13 | Platform deck and mounts are not in the BOM | CAR | High |
 | P14 | Repo documentation to fix | BOTH | Low (fixed with this document) |
+| P15 | Battery fit and retention | CAR | Medium |
 
 ---
 
@@ -66,7 +67,7 @@ Status: 21 December 2026. Written before the first test at home, then checked cl
 
 ## P02. Jetson power: 19 V, not 12 V
 
-**Only in one case.** It happens only if the guide is followed to the letter, with the Jetson on 12 V. With the Yahboom 19 V supply on the bench, or J7 at 19 V on the car, the problem does not arise. What stays open is the Yahboom carrier's DC input range, **to verify**.
+**Settled.** The Jetson runs on 19 V: the kit's own supply on the bench, the powerboard's J7 on the car.
 
 **Difference from RoboRacer.** The guide powers the Jetson NX with the "barrel jack to pig tail connector": "Connect one of the ends of the cable with GND on the powerboard, the other one with the 12V connector"; "the center pin is POWER" (**verified**, build page). Powerboard V02.04 has a **19 V DC output (J7)** for the Jetson Orin Nano (**verified**: manual; the schematic labels it "Jetson Orin Nano Devkit"). The manual gives the limits as totals across all outputs of a rail, not per output (**verified**):
 
@@ -76,22 +77,18 @@ Status: 21 December 2026. Written before the first test at home, then checked cl
 | 12 V | J5, J6 (3.5 mm screw terminals); J1, J2 (Hokuyo JST headers) | 2 A |
 | 5 V | J3, J4 (3.5 mm screw terminals) | 1 A |
 
-The jack size is inconsistent in Ambimat's own files: the PCB BOM says 2.5×5.5 mm, the schematic labels J7 and J10 "2.5mm ID x 5.0mm OD" (**to verify** with a 5.5×2.5 plug on the real board).
+**What the sources say.**
+- NVIDIA's board takes **9–20 V** on a 5.5×2.5 mm jack, centre positive, 3.5 A max (**verified**, [carrier board specification](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf) (SP-11324-001 v1.3, section 3.8). Yahboom publishes no range for its own carrier, but says that it differs from NVIDIA's mainly by the power button (P11). Check the marking next to the jack.
+- 12 V is therefore inside the range, but the powerboard's 12 V rail gives only 2 A and also feeds the LiDAR. J7 is the right output.
+- J7 and J10 take a **5.5×2.5 mm** plug: the PCB BOM's part is a CUI PJ-050BH, 2.5 mm pin, 6.3 mm bore, rated 5 A (**verified**, [datasheet](https://www.cuidevices.com/product/resource/pj-050bh.pdf)). The schematic's "2.5mm ID x 5.0mm OD" is a label error.
+- The Yahboom supply is said to be 19 V / 2.37 A (**to verify**: read its label).
 
-The Yahboom kit supply is said to be 19 V / 2.37 A with a 5.5×2.5 plug (**to verify**: the [Yahboom store](https://www.yahboom.store/products/jetson-power-supply) answers 429 to automated reads; read the label on the supply).
-
-**Why it is a problem.**
-- Following the guide to the letter puts the Jetson on 12 V: the Orin Nano Super in 25 W mode is meant for 19 V, and the Yahboom carrier's input range is **not documented** (**to verify**).
-- J7 is a female jack. Reaching the Jetson needs a **male-to-male** 5.5×2.5 cable, not a pigtail (see P03).
-- The Yahboom kit's "interface layout" is "consistent with the official NVIDIA carrier board" ([Yahboom GitHub](https://github.com/YahboomTechnology/Jetson-ORIN-NANO-SUPER)), but no voltage range is written there.
-
-**Scope.** [BOTH]. On the bench the Jetson runs on its 19 V supply. On the car it runs from J7.
+**Scope.** [BOTH].
 
 **How to fix it.**
 1. Bench: the Yahboom kit's 19 V supply straight into the Jetson.
-2. Car: J7 → 5.5×2.5 male-to-male DC cable → Jetson.
+2. Car: J7 → 5.5×2.5 male-to-male DC cable (P03) → Jetson.
 3. Before connecting the Jetson, with the powerboard on, **measure J7 with the multimeter: it must read 19 V.**
-4. Read the marking next to the jack on the Yahboom carrier for its input range.
 
 **To buy.** Nothing.
 
@@ -101,14 +98,14 @@ The Yahboom kit supply is said to be 19 V / 2.37 A with a 5.5×2.5 plug (**to ve
 
 ## P03. The "Barrel Jack to Pigtail" cable is a 2 A male-to-male cable
 
-**In general, car only.** The linked product never matches the BOM row's name. It is still a useful cable for J7 → Jetson. The bench does not need it.
+**Settled, car only.** The BOM row now says what the link sells. The cable is good for J7 → Jetson and for nothing else. The bench does not need it.
 
 **Difference from RoboRacer.** The guide uses a "barrel jack to pig tail": a plug on one side and bare wires on the other, screwed into the 12 V terminal. The BOM row had that name (qty 1, 18.99 €, note "You will only need one"; renamed and marked red on 21 Dec), but the linked product is a **DC 5525 male-to-male cable** (**verified**, [Amazon listing](https://www.amazon.it/dp/B0DGXPXQJM)): right-angle plugs, coiled, 2 pieces, "maximum length about 0.8m", "Widely used in 0-12V equipment", "The maximum charging current does not exceed 2A".
 
 **Why it is a problem.**
 - It has no bare wires: it is not a pigtail.
 - It can be used (and is useful) for J7 → Jetson: 25 W at 19 V is about 1.3 A, below 2 A, with peaks closer to the limit. The wire gauge is not stated (**to verify**).
-- It is not fit to carry the battery to the powerboard: that is about 3–4 A at 11 V.
+- It is not fit to carry the battery to the powerboard: that is an estimated 2.6–4.6 A (P04).
 - Cut to make a pigtail, its thin wire would heat up.
 
 **Scope.** [CAR]. The bench does not need it (unless the powerboard is tried at home too, P02).
@@ -123,33 +120,35 @@ The Yahboom kit supply is said to be 19 V / 2.37 A with a 5.5×2.5 plug (**to ve
 
 ## P04. Battery → powerboard and battery → VESC: no lead in the BOM
 
-**In general, car only.** The BOM always lacks a battery → VESC lead and a battery → powerboard lead. What depends on the case is the choice between routes A and B and the connector genders, to check on the parts.
+**In general, car only.** The BOM had no battery → VESC lead and no battery → powerboard lead. One Y cable does both. Its parts are in the BOM since 22 December, under "To buy".
 
 **Difference from RoboRacer.**
 - The guide: a "charge adapter" then a "TRX to XT90 adapter" from the Traxxas battery to the VESC. **It does not say how the powerboard gets battery power** and does not mention the balance plug (**verified**: absent from the build page).
-- The [Ambimat wiring guide](https://roboracer.ambimat.com/files/roboracer-pdu-wiring-connection-guide.pdf): a homemade **Y cable** with three ends: a right-angle 5.5×2.5 DC plug to the powerboard input on its left side (J10 in the schematic), an "XT90 female connector (to connect to the VESC)", and the connector opposite to the battery's ("XT60 (male) connector (to connect to the battery)" in the example) (**verified**).
-- The powerboard also takes the battery on **J9**, a **4-position JST-XH** header (B4B-XH-A in the PCB BOM): the size of a 3S balance plug. The manual lists "J9: Battery Connector/Socket" on the input side, and in the schematic J9 feeds VBATT through diode D1 to SW1 (**verified**). Its current rating is not stated (**to verify**). The 9-pin header J8 is labelled "Balancing Leads" in the schematic.
+- The [Ambimat wiring guide](https://roboracer.ambimat.com/files/roboracer-pdu-wiring-connection-guide.pdf): a homemade **Y cable** with three ends: a right-angle 5.5×2.5 DC plug to the powerboard input on its left side (J10 in the schematic), an "XT90 female connector (to connect to the VESC)", and the connector opposite to the battery's (**verified**).
 - Our Zeee batteries have an **EC5** connector: "Zeee 3S LiPo 11.1V 80C 6000mAh RC Battery with EC5 Connector (2 Pieces)" (**verified**, [Amazon listing](https://www.amazon.it/dp/B089YNHVN3)). The Traxxas Rally has the TRX connector, but we do not use its original battery.
+- The VESC's parts list has one "XT90H-M connector - Male" and three "4mm FEMALE BULLET" connectors (**verified**, Trampa listing). That matches Ambimat's XT90 female and the BOM's 4 mm male to 3.5 mm female bullet adapters. Check both on the part.
 
 **Why it is a problem.**
-- The BOM has no cable joining EC5 → XT90 (VESC) or EC5 → powerboard. The TDD tracks it as open item T-11.
 - The VESC takes the battery directly, **not from the powerboard** (**verified**, Ambimat wiring guide): a branch is needed.
-- The VESC box holds a loose "XT90H-M connector - Male" (**verified**, Trampa listing). Ambimat's "XT90 female … to the VESC" implies the VESC's lead is male, but check the part (**to verify**).
-- J9 through a balance plug carries the whole electronics load through 22 AWG wire and XH contacts (about 3 A, **to verify** with Ambimat): at about 3–4 A (Jetson 25 W + LiDAR 5 W + camera, at 11 V) it is at or over the limit.
+- **J9 cannot carry the load.** The powerboard also accepts the battery on J9, a JST-XH header the size of a 3S balance plug. JST rates XH contacts at **3 A with 22 AWG wire** (**verified**, [JST XH datasheet](https://www.jst-mfg.com/product/pdf/eng/eXH.pdf)). The board draws an estimated 2.6–4.6 A (30–40 W of load, 90 % efficiency, 12.6 V down to 9.6 V).
+- **The VESC leg needs thick wire.** An earlier version of this document asked for 14–16 AWG on the whole cable: too thin. The VESC is rated 80 A continuous, its firmware allows 99 A from the battery by default, and Trampa lists 4 mm² wire (about 12 AWG) for it (**verified**, Trampa listing and [VESC firmware](https://github.com/vedderb/bldc/blob/master/motor/mcconf_default.h)).
 - Reversed polarity: the guide warns "Fire will happen if this is plugged backwards" (red to red, black to black).
 
 **Scope.** [CAR]. The test at home uses no battery.
 
-**How to fix it.** Two routes, pick one:
-- **A (simplest, only if Ambimat confirms J9's current rating):** an EC5 → XT90 adapter for the VESC; a JST-XH balance lead (the BOM's 3S extension) from the battery to J9. No soldering. On the numbers above it is at or over the XH limit.
-- **B (Ambimat's documented route):** a Y cable with a 5.5×2.5 plug (J10), an XT90 female to the VESC and an EC5 mate to the battery, with at least 14–16 AWG wire, soldered and heat-shrunk. The coiled cable of P03 is **not** fit here.
+**How to fix it.** Build Ambimat's Y cable, soldered and heat-shrunk, with the two fuses of P05:
 
-In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter) and VBAT (Battery Powered)" (**verified**, manual); SW2 is power on/off. The battery on J9 needs VBAT, the barrel jack J10 needs VJACK (**to verify** on the board: the manual's photos do not settle it). Check with the multimeter on J7 (19 V) before connecting the Jetson.
+| Leg | Wire | Ends in | Fuse |
+|---|---|---|---|
+| Battery → junction | 12 AWG or thicker | EC5, mate of the battery's plug | 60 A, right after the EC5 |
+| Junction → VESC | 12 AWG or thicker | XT90 female | the 60 A one |
+| Junction → powerboard | 18 AWG | right-angle 5.5×2.5 plug into J10, centre positive | 5 A, at the junction |
 
-**To buy.**
-- An **EC5 → XT90** adapter (check the connector genders on the battery and the VESC first), or the parts of the Y cable (EC5, XT90, 14–16 AWG wire, heat-shrink).
+Then set SW1 to **VJACK**: SW1 connects either J9 or J10 to the board, SW2 is power on/off (**verified**, schematic sheet 2 and manual). Check the polarity of every end with the multimeter before connecting, then J7 (19 V) before the Jetson.
 
-**To fetch from the lab.** The 3S JST-XH lead (BOM), soldering iron and heat-shrink for route B.
+**To buy.** EC5 and XT90 connectors, the 5.5×2.5 plug with leads, 12 AWG and 18 AWG silicone wire, heat-shrink.
+
+**To fetch from the lab.** Soldering iron, multimeter.
 
 ---
 
@@ -157,18 +156,22 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 
 **In general, car only.** Without a fuse the risk is there whenever the battery is connected. The bench has no battery, so it does not apply there.
 
-**Difference from RoboRacer.** The guide does not mention fuses. The powerboard's PCB BOM (V02.04) has none: only TVS diodes (D2, D4, SMAJ20CA) and Schottky diodes (D1, D3, B550C-13-F; D6, D7, D9, D10, SS26FL) (**verified**). The manual only gives the rail limits: 19 V 4 A, 12 V 2 A, 5 V 1 A, "across all output connectors put together".
+**Difference from RoboRacer.** The guide does not mention fuses. The powerboard's PCB BOM (V02.04) has none: only TVS diodes (D2, D4, SMAJ20CA) and Schottky diodes (D1, D3, D5, D8, B550C-13-F; D6, D7, D9, D10, SS26FL) (**verified**).
 
 **Why it is a problem.** A 3S 6000 mAh 80C LiPo can deliver hundreds of amperes into a short. The battery line has no protection. A short in a lead or a terminal can set the battery or the wires on fire. The guide already warns of fire from reversed polarity.
 
 **Scope.** [CAR].
 
-**How to fix it.**
-- An in-line fuse on the battery positive, right after the connector, sized by the team for the VESC (continuous 80 A, peak 120 A, **verified**, Trampa) and the motor.
-- That fuse protects the powerboard branch only against a hard short. An overload or a high-resistance fault in that branch (tens of amperes, below the main fuse's rating) can overheat the 14–16 AWG leg of the Y cable (route B) or the 22 AWG balance lead (route A) without blowing it. The rule is to fuse each branch for its thinnest wire: the powerboard branch needs its own small fuse, sized for that wire and the board's load.
-- Always test with the battery in the fireproof bag.
+**How to fix it.** Fuse each branch for its thinnest wire or connector (values set on 22 December):
 
-**To buy.** An in-line holder and fuse for the main line, and a second small holder and fuse for the powerboard branch (type and ratings for the team to decide).
+| Fuse | Rating | Where | Why |
+|---|---|---|---|
+| Main | 60 A | battery positive, right after the EC5 | protects the 12 AWG leg against a short |
+| Powerboard leg | 5 A | where the 18 AWG leg leaves the main line | J10 is rated 5 A; the load is an estimated 2.6–4.6 A. The main fuse would not blow on an overload here |
+
+Set the VESC's **battery current limit to 40 A** in VESC Tool, so that normal driving stays below the main fuse. Always test with the battery in the fireproof bag.
+
+**To buy.** Two in-line holders, a 60 A and a 5 A fuse.
 
 **To fetch from the lab.** Nothing.
 
@@ -176,19 +179,25 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 
 ## P06. LiPo voltage alarm and VESC cut-off
 
-**In general, car only.** Every use on a LiPo risks deep discharge. It does not block the first test: it is a recommended protection.
+**In general, car only.** The alarm is **required**, not optional: nothing else on the car stops the electronics from emptying the battery.
 
-**Difference from RoboRacer.** The guide does not mention it. The powerboard has a **9-pin header J8**; the schematic labels it "Balancing Leads". Whether it is meant for a LiPo voltage checker with a display is **to verify** in the manual. Nothing for it is in the BOM. The VESC 6 MkVI states "Voltage: 11.1V – 60V (Safe for 3S to 12S LiPo)" (**verified**, [Trampa](https://trampaboards.com/vesc-6-mkv-in-cnc-t6-silicone-sealed-aluminium-box-with-genuine-xt90-connectors--vedder-electronic-speed-controller-trampa-special-p-27536.html)).
+**Difference from RoboRacer.** The guide does not mention it.
 
 **Why it is a problem.**
-- A full 3S is 12.6 V, nominal 11.1 V, empty below 9.6 V. Below 11.1 V the VESC is outside its stated range. Whether it keeps running there is **to verify**; its battery cut-off has to be set either way.
-- Discharging a LiPo below about 3 V per cell damages it for good. Without an alarm, nobody notices.
+- A full 3S is 12.6 V, nominal 11.1 V. Below about 3 V per cell (9 V) a LiPo is damaged for good.
+- **The VESC's default cut-off is too low.** Its firmware accepts 6–57 V and starts limiting at 10 V, down to zero at 8 V (**verified**, `hw_60_core.h` and `mcconf_default.h` in the [VESC firmware](https://github.com/vedderb/bldc)). So it does run below the 11.1 V of Trampa's listing, and by default discharges the pack too far.
+- **The VESC's cut-off does not stop the powerboard.** The board keeps feeding the Jetson and the LiDAR down to about 7.6 V at the battery, 2.5 V per cell (**calculated** from R2, R3 and D3 in the schematic and the LM5176's enable threshold; not measured).
 
 **Scope.** [CAR].
 
-**How to fix it.** Set the battery voltage cut-off in VESC Tool. Buy a 3S LiPo voltage alarm (buzzer).
+**How to fix it.**
+1. VESC Tool: battery cut-off start **10.2 V**, end **9.6 V**.
+2. A 3S buzzer on the battery's balance plug, set to **3.5 V per cell**. When it sounds, stop and unplug the battery.
+3. Unplug the battery after every use.
 
-**To buy.** A 3S LiPo voltage alarm (recommended).
+The powerboard's J8 ("Balancing Leads") only repeats the four pins of J9 (**verified**, schematic sheet 2). With the battery on J10 it carries nothing, so the buzzer goes on the balance plug itself.
+
+**To buy.** A 3S LiPo voltage alarm.
 
 **To fetch from the lab.** Nothing.
 
@@ -214,22 +223,23 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 
 ## P08. Video output: DisplayPort only; the dummy plug is not enough
 
-**In general, for the first install.** Installing JetPack always needs a real DisplayPort screen and a keyboard. After the install the problem goes away: the dummy plug is useful and the work goes over SSH. The DP→HDMI adapter is bought only if the lab has no DP monitor.
+**In general, for the first install.** The install needs either a real screen with a keyboard, or a serial adapter. After the install the problem goes away: the dummy plug is useful and the work goes over SSH. The DP→HDMI adapter is bought only if there is no DP monitor.
 
 **Difference from RoboRacer.** The guide does not mention a monitor. The BOM has an "HDMI-to-HDMI cable (car to display)" (a KabelDirekt 2 m HDMI 2.1 cable) and a "DP emulator" (a 2-pack of UGREEN DisplayPort dummy plugs) (**verified**, Amazon listings). The Jetson Orin Nano devkit's DisplayPort "is the only display output"; HDMI is not supported directly (**verified**, [NVIDIA hardware layout](https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html)). The Yahboom carrier has a "DisplayPort interface" and no HDMI socket in its board introduction (**verified**, P11).
 
 **Why it is a problem.**
-- The HDMI-HDMI cable plugs into nothing: the Yahboom board has no HDMI socket.
+- The HDMI-HDMI cable needs a DP→HDMI adapter: the Yahboom board has no HDMI socket.
 - The UGREEN dummy plug is a fake monitor (EDID emulator): it keeps the GPU's display active when the system is already installed and runs headless. **It shows nothing and takes no input.**
 - The JetPack 7.2.1 installer is interactive ([NVIDIA quick start](https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/quick_start.html), **verified**): Esc repeatedly after the NVIDIA splash for the UEFI menu, a firmware update prompt that "only waits 30 seconds" for Y, the target disk chosen after the GRUB install option, then the first-boot setup. Without screen and keyboard it is done blind, at the risk of wiping the wrong disk.
 
 **Scope.** [TEST] for the first setup. [CAR] for debugging, and the dummy plug when the Jetson runs without a monitor.
 
 **How to fix it.**
-- For the install: a DisplayPort monitor and DP cable, **or** an HDMI monitor with a DP→HDMI adapter or cable, plus a USB keyboard. If a passive adapter shows no picture, try an active one.
+- For the install, with a screen: a DisplayPort monitor and DP cable, **or** an HDMI monitor with an active DP→HDMI adapter and the BOM's HDMI cable, plus a USB keyboard.
+- For the install, without a screen: a **3.3 V** USB-to-TTL serial adapter on the button header, pins 3 (RXD), 4 (TXD) and 7 (GND) on NVIDIA's board (**verified**, NVIDIA quick start and carrier specification; on the Yahboom carrier **to verify**).
 - After the install: SSH, and the dummy plug in the DP port only when a graphical session is needed (VNC, RViz).
 
-**To buy.** A DP→HDMI adapter, only if the lab has no monitor with DP.
+**To buy.** An active DP→HDMI adapter, only if no monitor with DP is available.
 
 **To fetch from the lab.** Monitor, USB keyboard and mouse.
 
@@ -237,12 +247,12 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 
 ## P09. Wi-Fi and antennas: the Superbat antennas do not fit
 
-**Only in one case.** The Superbat antennas do not fit in general (likely), but the practical problem exists only if the Yahboom kit has no antennas of its own.
+**Only in one case.** The Superbat antennas do not fit in general (likely), but the practical problem exists only if the Yahboom box has no antennas of its own, and it should have them.
 
-**Difference from RoboRacer.** The guide screws two antennas onto the Jetson. The BOM has a 2-pack of **Superbat RP-SMA 8 dBi antennas with RG178 pigtails**, whose listing says: "this Pigtail cable is only suitable for Mini PCI-E network cards, not for M.2 NGFF network cards" (**verified**, Amazon listing). The Jetson's Wi-Fi is on **M.2 Key E** (devkit: "M.2 Key-E, Type 2230", populated with the included wireless module; Yahboom listing: "Built-in M.2 Key E wireless network module") (**verified**). Yahboom's GitHub says the kit includes "a 256GB M.2 SSD solid-state drive, a WiFi network card, two antennas, and a power adapter": that is the SSD kit; whether our "Without SSD" kit has the antennas is **to verify**.
+**Difference from RoboRacer.** The guide screws two antennas onto the Jetson. The BOM has a 2-pack of **Superbat RP-SMA 8 dBi antennas with RG178 pigtails**, whose listing says: "this Pigtail cable is only suitable for Mini PCI-E network cards, not for M.2 NGFF network cards" (**verified**, Amazon listing). The Jetson's Wi-Fi is on **M.2 Key E** (devkit: "M.2 Key-E, Type 2230", populated with the included wireless module; Yahboom listing: "Built-in M.2 Key E wireless network module") (**verified**). Yahboom's development kit includes a power supply, two antennas, the Wi-Fi card (installed) and an SSD; the "Without SSD" kit leaves out the SSD and the preinstalled system (**verified**, Amazon listing). So ours should have the antennas: look in the box.
 
 **Why it is a problem.**
-- The Superbat pigtails may not mate with the card's antenna connector: it depends on whether the card uses U.FL/IPEX1 or MHF4 (**to verify** on the card).
+- The Superbat pigtails end in U.FL (IPEX1) and may not mate with the card, if it uses MHF4 (**to verify** on the card).
 - The Jetson's only Ethernet port goes to the LiDAR (P01): without antennas there is no network for SSH, Foxglove or the internet.
 
 **Scope.** [BOTH].
@@ -257,63 +267,61 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 
 ## P10. Flashing JetPack 7.2.1 on the Yahboom kit
 
-**Only in one case.** Flashing an empty NVMe from scratch is a step that is always done, not a problem. It becomes one only if the Jetson's firmware is old (UEFI/QSPI from before JetPack 6.x): then the JetPack 6.x path comes first, and the carrier has no microSD slot. The "Without SSD" kit is not a defect in itself. The firmware version shows in the UEFI menu (Esc at boot).
+**One open risk.** JetPack 7.2.1 is not proven on Yahboom's carrier: Yahboom documents only JetPack 6.2 on it. The old-firmware risk is small.
 
-**Difference from RoboRacer.** The guide is for the Jetson NX and treats software only after the hardware. We chose JetPack 7.2.1 (TDD DEC-13), "the latest JetPack release for the developer kit" (Jetson Linux r39.2.1, **verified**, NVIDIA quick start). Yahboom's listing says it provides "Ubuntu 24.04 system"; our variant is "Without SSD" and the listing says "SUB motherboard does not have an SD card slot" (**verified**, [Amazon listing](https://www.amazon.it/dp/B0GDY8NGRL)).
+**Difference from RoboRacer.** The guide is for the Jetson NX and treats software only after the hardware. We chose JetPack 7.2.1 (TDD DEC-13), "the latest JetPack release for the developer kit" (Jetson Linux r39.2.1, **verified**, NVIDIA quick start). Our variant is "Without SSD": the 500 GB NVMe of the BOM is installed from scratch, and the listing says "SUB motherboard does not have an SD card slot" (**verified**, [Amazon listing](https://www.amazon.it/dp/B0GDY8NGRL)).
 
-**Why it is a problem.**
-- NVIDIA's JetPack 7.2 install uses an **ISO on a USB flash drive** ("A USB flash drive, 16GB or larger", written with Balena Etcher from Windows, Mac or Linux). microSD images are no longer supported by JetPack 7.2 (**verified**, NVIDIA quick start).
-- There is a firmware check: "JetPack 7.2 and later installations require JetPack 6.x-generation Jetson UEFI/QSPI firmware" (version above 36.0). Older firmware needs the JetPack 6.x update path first (**verified**). That path uses a microSD, which this kit does not have, or SDK Manager on an **Ubuntu x86 PC** (**to verify**; and for the Yahboom carrier the whole path is **to verify**).
-- The 500 GB NVMe SSD is empty and is installed from scratch: an extra step, not a defect. The "Without SSD" variant is fine since the NVMe is in the BOM.
+**What the sources say.**
+- JetPack 7.2 installs from an **ISO on a USB flash drive** of 16 GB or more. It needs firmware 36.x or newer; microSD images are no longer supported (**verified**, NVIDIA quick start).
+- Yahboom: "If you purchased the SUB version package, the Super boot is already flashed at the factory" (**verified**, [tutorial 10](https://github.com/YahboomTechnology/Jetson-ORIN-NANO-SUPER/tree/main/02.Jetson%20basic%20course)). That boot is JetPack 6.2, Jetson Linux 36.4.3: it passes the check.
+- Yahboom flashes the SUB kit with NVIDIA's own configuration, `jetson-orin-nano-devkit-super` (**verified**, tutorial 06). That is a good sign for JetPack 7.2.1, not a proof.
 
 **Scope.** [BOTH] (done once, but before anything else).
 
-**How to fix it.** Flash **before the holidays**, with monitor and keyboard (P08). Steps: ISO on the USB drive, NVMe in the Key-M slot, boot from the drive (Esc), confirm the firmware, install to the NVMe. Then the `jet` Docker image (`docker compose build jet`), with internet.
+**How to fix it.** Flash **before the holidays**, with the screen or the serial adapter of P08:
+1. NVMe in the M.2 Key-M 2280 slot, ISO on the USB drive.
+2. At boot press Esc and read the firmware version: it must be 36.x or newer.
+3. Boot from the USB drive and install to the NVMe.
+4. Then the `jet` Docker image (`docker compose build jet`), with internet.
+
+If the installer does not run, or the firmware is older: bridge FC REC and GND with a jumper (under the module, **verified**, Yahboom tutorial 07), connect the USB-C port to an Ubuntu x86 PC and flash from there with SDK Manager or NVIDIA's scripts.
 
 **To buy.** Nothing (a USB drive is probably at hand).
 
-**To fetch from the lab.** A USB drive of 16 GB or more; with old firmware, an Ubuntu x86 PC with SDK Manager and a USB-C data cable, and a jumper for recovery mode (pins 9 and 10 of the button header on NVIDIA's devkit, J14: GND and FC_REC; on the Yahboom carrier **to verify**).
+**To fetch from the lab.** A USB drive of 16 GB or more. For the fallback: an Ubuntu x86 PC, a USB-C data cable and a jumper.
 
 ---
 
 ## P11. The Jetson is a Yahboom kit, not NVIDIA's; PoE on the LiDAR port
 
-**Partly general, partly one case.** Repo docs that do not say Yahboom are wrong in general (fixed with this document, P14). PoE is a risk only if the carrier puts power on the port that goes to the LiDAR: Yahboom's documentation shows no such output (see below), so the risk is low; a multimeter check on the board confirms it.
+**Settled.** Repo docs that did not say Yahboom are fixed (P14). The PoE parts of the board only *receive* power: they put none on the LiDAR's port.
 
-**Difference from RoboRacer.** The guide uses a Jetson NX, and the repo's README spoke of an "NVIDIA Jetson Orin Nano Developer Kit". We have the **Yahboom "SUB" kit** with its own carrier: "adopts a new official carrier board design, uses more voltage-resistant components, and a more stable high-current power supply solution supports 25W power mode, supports POE power supply and POE power supply output, and supports one-button power on and off" (**verified**, Amazon listing).
+**Difference from RoboRacer.** The guide uses a Jetson NX, and the repo's README spoke of an "NVIDIA Jetson Orin Nano Developer Kit". We have the **Yahboom "SUB" kit** with its own carrier, whose listing says "supports POE power supply and POE power supply output" (**verified**, Amazon listing). A port that put out passive PoE could damage the SL450, which is not a PoE device: hence the check.
 
-Yahboom's [Jetson board introduction](https://github.com/YahboomTechnology/Jetson-ORIN-NANO-SUPER/blob/main/02.Jetson%20basic%20course/01.Jetson%20board%20introduction/Jetson%20board%20introduction.pdf) labels the carrier's parts (**verified**, read 21 Dec 2026). The PoE parts are two headers, apart from the RJ45 jack:
+**What the sources say.** The PoE parts are two headers, the same on both boards:
 
-| # | Yahboom's label | Where |
+| Yahboom ([board introduction](https://github.com/YahboomTechnology/Jetson-ORIN-NANO-SUPER/blob/main/02.Jetson%20basic%20course/01.Jetson%20board%20introduction/Jetson%20board%20introduction.pdf)) | NVIDIA ([carrier board specification](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf) (SP-11324-001 v1.3, section 3.9) | Where, in Yahboom's photo |
 |---|---|---|
-| 13 | "PoE interface" | small header just left of the RJ45 jack |
-| 5 | "PoE reverse power supply interface (1x2pin)" | 2-pin header near the left USB ports |
-| 14 | "Ethernet interface" | the RJ45 jack |
+| 13 "PoE interface" | J19, 4 pins: "brings out the VC power pins of the Ethernet connector" | behind the RJ45 jack |
+| 5 "PoE reverse power supply interface (1x2pin)" | J18, 2 pins: an "alternate path for the input voltage (3 A max)" | behind the DC and DisplayPort jacks |
 
-Reading of the labels (**inferred**, not stated by Yahboom): header 13 takes the PoE power that arrives on the Ethernet cable out to an external PoE module; the module returns DC through header 5 into the board. The carrier is a PoE *receiver*, only with that add-on module; the listing's "POE power supply output" is most likely header 5. The document has no PoE switch, setting or on/off instruction, and nothing that puts power onto the RJ45. With no module on headers 13 and 5 the PoE path is open.
-
-The same page lists "USB 3.0*4", "DisplayPort interface", "Power interface" (the DC jack), "USB Type C" and the "Power switch button (SUB)", the only difference from NVIDIA's devkit it names (**verified**). It gives no DC input range, no voltages and no recovery pins.
-
-**Why it is a problem.**
-- PoE on the Ethernet port could damage the LiDAR, which is not a PoE device. Standard PoE (802.3af/at) detects the device first and gives a non-PoE device no power; passive PoE puts power on the line regardless. Per the board introduction above, the SUB carrier does neither on its own: **to confirm** on the board.
-- DC input range and recovery pins: **not stated** in Yahboom's documentation (board introduction, "Get started quickly", "Network configuration"). The Yahboom store answers 429 to automated reads.
+- PoE needs an external converter between the two headers, from 38–60 V down to the board's input (**verified**, NVIDIA). Without it the PoE path is open.
+- Yahboom names the power button as the main difference between its SUB board and NVIDIA's (**verified**, board introduction). That the PoE circuit is the same follows from this and from the matching headers (**inferred**).
+- The same page lists "USB 3.0*4", "DisplayPort interface" and "USB Type C" (**verified**).
 
 **Scope.** [BOTH].
 
-**How to fix it.**
-1. Keep headers 13 and 5 empty: no PoE module.
-2. Before the first connection, measure the Jetson's RJ45 with the Jetson on: a spare cable plugged in, nothing at the other end, DC across pairs 1-2 against 3-6 and 4-5 against 7-8. About 0 V (or short pulses under 10 V): safe, plug the SL450 in. A steady 12, 24 or 48 V: passive PoE, do not connect; use a USB-to-Ethernet adapter for the SL450 instead (it takes one USB-A port, leaving exactly the 3 for VESC, Gemini and dongle).
-3. Read the markings next to the DC jack for its input range.
+**How to fix it.** Keep both headers empty and connect the SL450 to the RJ45. Optional check before the first connection, with a spare cable in the Jetson's port and nothing at the other end: DC between pairs 1-2 and 3-6, and between 4-5 and 7-8, must be about 0 V.
 
 **To buy.** Nothing.
 
-**To fetch from the lab.** The Yahboom kit box with all accessories and the manual; a multimeter and a spare Ethernet cable.
+**To fetch from the lab.** The Yahboom kit box with all accessories and the manual.
 
 ---
 
 ## P12. USB cables, camera and gamepad
 
-**Only in specific cases, low severity.** The Gemini cable is missing only if it is not in the box and none is at home. The gamepad is a problem only if its numbers on Linux do not match `joy_shaper.yaml`.
+**Closed by the team (21 Dec).** The Gemini cable is missing only if it is not in the box and none is at home. The gamepad is a problem only if its numbers on Linux do not match `joy_shaper.yaml`.
 
 **Difference from RoboRacer.** The guide uses a USB hub for the VESC and the LiDAR (a USB Hokuyo). We have no hub: the Jetson has 4 USB-A ports (VESC, Gemini, dongle: enough). On NVIDIA's devkit they are "USB 3.2 Type-A (x4)", plus a USB-C port for data only (**verified**, NVIDIA hardware layout); the Yahboom carrier has the same "USB 3.0*4" and a "USB Type C" (**verified**, Yahboom board introduction, P11).
 
@@ -326,7 +334,7 @@ The same page lists "USB 3.0*4", "DisplayPort interface", "Power interface" (the
 
 **How to fix it.** On the Jetson: `ros2 topic echo /joy` with the pad, and compare with the numbers in `joy_shaper.yaml` (`make joy JOY_ARGS=--show` shows the numbers SDL sees on the host, which may differ from Linux). Use the Gemini's own cable. As a fallback there are USB-A → C cables and adapters at home (data and power, USB 3).
 
-**To buy.** Nothing.
+**To buy.** For the car, a USB-A to micro-USB cable of about 0.3 m (VESC) and a slim 0.25 m Ethernet cable (LiDAR): the BOM's 1–2 m and 3 m ones suit the bench.
 
 **To fetch from the lab.** The Gemini's USB-C cable, if it stayed in the box there.
 
@@ -342,7 +350,7 @@ The same page lists "USB 3.0*4", "DisplayPort interface", "Power interface" (the
 
 **Scope.** [CAR].
 
-**How to fix it.** Decide whether to laser-cut or 3D-print the platform deck (the guide links the files). Standoffs come from the kit: 15 mm for the 14 mm ones, 20 + 5 mm male-female stacked for the 25 mm ones. Design the SL450 bracket around its shock-absorbing base and the two bottom M3 holes.
+**How to fix it.** Test-fit the battery first (P15): it sets the deck's height. Then decide whether to laser-cut or 3D-print the platform deck (the guide links the files). Standoffs come from the kit: 15 mm for the 14 mm ones, 20 + 5 mm male-female stacked for the 25 mm ones. Design the SL450 bracket around its shock-absorbing base and the two bottom M3 holes.
 
 **To buy.** Material for the platform deck.
 
@@ -362,7 +370,7 @@ The same page lists "USB 3.0*4", "DisplayPort interface", "Power interface" (the
 - No document linked a wiring page.
 - Three rows of `master_bom.xlsx` did not match their links: "Barrel Jack to Pigtail", "short (~1 ft) A USB-to-Micro USB cable", "LiPo Battery Charger (with EC5 Cable)". The 14 mm and 25 mm standoff rows link a 5–20 mm kit, which the team uses as 15 mm and 20 + 5 mm.
 
-**Fixed with this document.** `master_bom.xlsx` (those three rows renamed after what their links sell, a note pointing here, the whole row filled red (#FF5C5C); the standoff rows keep their names, with a note on the kit lengths; `master_bom.pdf` is not regenerated and still shows the old rows), README (Hardware: Yahboom SUB kit; this document in the runbooks table), TDD (compute row, chassis table row and T-11: EC5, powerboard feed), and [Docker](../../docs/software/docker.md#car-bringup-jet), "Car bringup", links here.
+**Fixed with this document.** `master_bom.xlsx` (those three rows renamed after what their links sell, a note pointing here, the whole row filled red (#FF5C5C); the standoff rows keep their names, with a note on the kit lengths; on 22 December: the ex-VAT total divides by 1.22 instead of taking 22 % off, and the parts still to buy have one unfilled row each under "To buy (not ordered yet)", without price or link and outside the total; `master_bom.pdf` is not regenerated and still shows the BOM of 7 October), README (Hardware: Yahboom SUB kit; this document in the runbooks table), TDD (compute row, chassis table row and T-11: EC5, powerboard feed), and [Docker](../../docs/software/docker.md#car-bringup-jet), "Car bringup", links here.
 
 **Still open.** TDD T-07 (the VESC's udev rule), and a wiring runbook once the car is wired.
 
@@ -370,24 +378,49 @@ The same page lists "USB 3.0*4", "DisplayPort interface", "Power interface" (the
 
 ---
 
+## P15. Battery fit and retention
+
+**In general, car only.** The Zeee pack is taller than the Rally's stock tray, and nothing holds it once the stock hold-down is removed.
+
+**Difference from RoboRacer.** The guide puts the battery in "the compartment opposite of the motor", under the platform deck, and removes the hold-down (**verified**, lower chassis page). It gives no size.
+
+**Why it is a problem.**
+- The pack is **138×47×37 mm**, ±2 mm (**verified**, [Amazon listing](https://www.amazon.it/dp/B089YNHVN3)). Resellers give the tray as about 165×50×23–26 mm (**to verify**: not Traxxas data). Length and width fit, height does not.
+- Without the hold-down the limit is the platform deck, on 45 mm standoffs: about 6–8 mm left above the pack, less the screw heads and whatever sits under the deck (**to verify** on the car).
+- The BOM had nothing to hold the pack. A loose pack can pull on its leads.
+
+**Scope.** [CAR].
+
+**How to fix it.** Put the pack in the chassis with the 45 mm standoffs on, and measure the space left, **before cutting the deck** (P13). Hold it with a strap. If it does not fit: taller standoffs, or a pack about 25 mm tall.
+
+**To buy.** A battery strap.
+
+**To fetch from the lab.** The chassis, a battery, the 45 mm standoffs.
+
+---
+
 # Final lists
 
 ## Must buy
 
-- **EC5 → XT90 adapter** (battery → VESC) **or** the parts of the Y cable (EC5, XT90, 14–16 AWG wire, heat-shrink). [CAR, P04] Check the connector genders on the battery and the VESC first. Route B (Y cable) unless Ambimat confirms J9's current rating.
-- **In-line fuse + holder** on the battery line, **and a second small fuse + holder** on the powerboard branch. [CAR, P05] Ratings for the team to decide.
-- **EC5 charge lead** for the C150 charger, **only if the lab box has none.** [CAR, P07]
+Each item has its own row in `master_bom.xlsx`, under "To buy (not ordered yet)". [CAR]
+
+- **Y cable:** EC5 connector, XT90 female, right-angle 5.5×2.5 plug with leads, 12 AWG and 18 AWG silicone wire, heat-shrink. [P04] Check the connector genders on the battery and the VESC first.
+- **Two in-line fuse holders**, with a 60 A and a 5 A fuse. [P05]
+- **3S LiPo voltage alarm.** [P06]
+- **Battery strap.** [P15]
+- **Material for the platform deck**, after the test-fit. [P13, P15]
+- **Short cables for the car:** 0.25 m Ethernet, 0.3 m micro-USB. [P12]
 
 ## Already ordered
 
 - **Header pins:** ordered, not arrived yet. [CAR, BOM]
 
-## Buy only if the lab does not have it
+## Buy only if missing
 
-- DP→HDMI adapter. [TEST, P08]
-- 3S LiPo voltage alarm. [CAR, P06] Recommended, not blocking.
-- Antennas with the Wi-Fi card's connector, or a USB Wi-Fi dongle, only if the Yahboom antennas are missing. [P09]
-- Material for the platform deck (laser or 3D print). [CAR, P13]
+- Active DP→HDMI adapter, if no DisplayPort monitor is available. [TEST, P08]
+- EC5 charge lead for the C150 charger, if its box has none. [CAR, P07]
+- Antennas with the Wi-Fi card's connector, or a USB Wi-Fi dongle, if the Yahboom antennas are missing. [P09]
 
 ## Fetch from the lab, for the test at home
 
@@ -408,11 +441,10 @@ The same page lists "USB 3.0*4", "DisplayPort interface", "Power interface" (the
 
 ## Information still missing (answer or paste)
 
-1. Yahboom "SUB" documentation: DC input range, recovery pins, box contents (antennas); PoE and ports are answered by the board introduction (P11). The Yahboom store answers 429 to automated reads.
-2. Which connector the VESC has on the battery side (XT90 male or female), and the gender of the phase bullets.
+1. The Yahboom box: are the two antennas in it? What is marked next to the DC jack, and on the 19 V supply?
+2. On the VESC: is the battery lead an XT90 male, are the phase bullets 4 mm female?
 3. The battery's EC5 gender.
-4. Revision printed on the powerboard PCB, and the jack size of J7 and J10 (5.5 or 5.0 mm outer diameter).
+4. The revision printed on the powerboard PCB.
 5. The charger box's content (is there an EC5 lead?).
 6. What the lab has: DP monitor, bench supplies, Linux x86 PC.
-7. Whether Ambimat confirms J9's maximum current, and what J8 is for.
-8. The Yahboom 19 V supply's label (voltage, current, plug).
+7. The space between the battery and the platform deck (P15).
