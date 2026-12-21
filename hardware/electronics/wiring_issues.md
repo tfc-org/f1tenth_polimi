@@ -321,15 +321,15 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 
 **In general, car only.** Without the platform deck and brackets the car cannot be assembled, ever. Nothing to do with the test at home.
 
-**Difference from RoboRacer.** The guide mounts the VESC, the Jetson, the powerboard and the LiDAR on a laser-cut **Platform Deck** ("The Platform Deck is the laser cut piece"), with 25 mm standoffs and M3/M5 screws; the files are in a [Google Drive folder](https://drive.google.com/drive/u/1/folders/1o3jRww0UwfmjTBDACD8qu7SDabRzpr5g) (**verified**, chassis page). The deck stands on 45 mm M3 standoffs screwed into the chassis (TDD, chassis study; the BOM has 10, 6 needed). In the repo `hardware/cad/` is empty and the BOM has neither the platform deck nor the LiDAR and camera brackets. The BOM rows "6mm hex 14mm M3 standoffs" and "6mm hex 25mm M3 standoffs" shared one merged quantity, price and link: a YIXISI 140-piece M3 brass assortment with 5, 10, 15 and 20 mm spacers (+ 3 mm thread): **no 25 mm and no 14 mm** (**verified**, [Amazon listing](https://www.amazon.it/dp/B0942SBCCY)). Both rows are now split, renamed and marked red: the 25 mm row says not bought.
+**Difference from RoboRacer.** The guide mounts the VESC, the Jetson, the powerboard and the LiDAR on a laser-cut **Platform Deck** ("The Platform Deck is the laser cut piece"), with 25 mm standoffs and M3/M5 screws; the files are in a [Google Drive folder](https://drive.google.com/drive/u/1/folders/1o3jRww0UwfmjTBDACD8qu7SDabRzpr5g) (**verified**, chassis page). The deck stands on 45 mm M3 standoffs screwed into the chassis (TDD, chassis study; the BOM has 10, 6 needed). In the repo `hardware/cad/` is empty and the BOM has neither the platform deck nor the LiDAR and camera brackets. The BOM rows "6mm hex 14mm M3 standoffs" and "6mm hex 25mm M3 standoffs" shared one merged quantity, price and link: a YIXISI 140-piece M3 brass assortment with 5, 10, 15 and 20 mm spacers (+ 3 mm thread): **no 25 mm and no 14 mm** (**verified**, [Amazon listing](https://www.amazon.it/dp/B0942SBCCY)). Team decision (21 Dec): the kit covers both, with 15 mm spacers in place of 14 mm and a 20 mm + 5 mm stack for each 25 mm; the BOM note says so.
 
 **Why it is a problem.** Without the deck, no part has a place on the car. The Rally VXL is not the Slash: the chassis 7422's hole pattern is to check on the real part (TDD). Brackets for the SL450 and the Gemini are not planned. The SL450 has two M3 holes with 7 mm of thread and two 6 mm locating holes on its bottom, two more M3 holes on its side, and comes with "a matching shock-absorbing base" (**verified**, datasheet sections 3.1 and 3.3).
 
 **Scope.** [CAR].
 
-**How to fix it.** Decide whether to laser-cut or 3D-print the platform deck (the guide links the files). For the 25 mm standoffs: buy them, or stack a 20 mm and a 5 mm male-female spacer from the kit (the team's call). Design the SL450 bracket around its shock-absorbing base and the two bottom M3 holes.
+**How to fix it.** Decide whether to laser-cut or 3D-print the platform deck (the guide links the files). Standoffs come from the kit: 15 mm for the 14 mm ones, 20 + 5 mm male-female stacked for the 25 mm ones. Design the SL450 bracket around its shock-absorbing base and the two bottom M3 holes.
 
-**To buy.** 25 mm M3 standoffs (unless stacking); material for the platform deck.
+**To buy.** Material for the platform deck.
 
 **To fetch from the lab.** M3/M5 screw kits, standoffs, the chassis and the Traxxas.
 
@@ -345,9 +345,9 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 - The README called the Jetson "NVIDIA Jetson Orin Nano Developer Kit" (the TDD says "Jetson Orin Nano Super", without the carrier).
 - TDD T-11 asked for a TRX to XT90 adapter: the Zeee packs have EC5.
 - No document linked a wiring page.
-- Five rows of `master_bom.xlsx` did not match their links: "Barrel Jack to Pigtail", "6mm hex 14mm M3 standoffs", "6mm hex 25mm M3 standoffs", "short (~1 ft) A USB-to-Micro USB cable", "LiPo Battery Charger (with EC5 Cable)".
+- Three rows of `master_bom.xlsx` did not match their links: "Barrel Jack to Pigtail", "short (~1 ft) A USB-to-Micro USB cable", "LiPo Battery Charger (with EC5 Cable)". The 14 mm and 25 mm standoff rows link a 5–20 mm kit, which the team uses as 15 mm and 20 + 5 mm.
 
-**Fixed with this document.** `master_bom.xlsx` (those five rows renamed after what their links sell, a note pointing here, the whole row filled red (#FF5C5C); `master_bom.pdf` is not regenerated and still shows the old rows), README (Hardware: Yahboom SUB kit; this document in the runbooks table), TDD (compute row, chassis table row and T-11: EC5, powerboard feed), and [Docker](../../docs/software/docker.md#car-bringup-jet), "Car bringup", links here.
+**Fixed with this document.** `master_bom.xlsx` (those three rows renamed after what their links sell, a note pointing here, the whole row filled red (#FF5C5C); the standoff rows keep their names, with a note on the kit lengths; `master_bom.pdf` is not regenerated and still shows the old rows), README (Hardware: Yahboom SUB kit; this document in the runbooks table), TDD (compute row, chassis table row and T-11: EC5, powerboard feed), and [Docker](../../docs/software/docker.md#car-bringup-jet), "Car bringup", links here.
 
 **Still open.** TDD T-07 (the VESC's udev rule), and a wiring runbook once the car is wired.
 
@@ -361,7 +361,6 @@ In both cases SW1 selects the source: "SW1 – Selection for VJACK (Wall Adapter
 
 - **EC5 → XT90 adapter** (battery → VESC) **or** the parts of the Y cable (EC5, XT90, 14–16 AWG wire, heat-shrink). [CAR, P04] Check the connector genders on the battery and the VESC first. Route B (Y cable) unless Ambimat confirms J9's current rating.
 - **In-line fuse + holder** on the battery line, **and a second small fuse + holder** on the powerboard branch. [CAR, P05] Ratings for the team to decide.
-- **25 mm M3 standoffs**, unless the team stacks 20 + 5 mm spacers from the kit. [CAR, P13]
 - **EC5 charge lead** for the C150 charger, **only if the lab box has none.** [CAR, P07]
 
 ## Already ordered
