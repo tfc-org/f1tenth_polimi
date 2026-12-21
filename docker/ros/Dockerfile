@@ -37,6 +37,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         ros-${ROS_DISTRO}-nav2-map-server \
         ros-${ROS_DISTRO}-nav2-lifecycle-manager \
         ros-${ROS_DISTRO}-foxglove-bridge \
+        ros-${ROS_DISTRO}-orbbec-camera \
         ros-${ROS_DISTRO}-rviz2
 
 # Simulator: f1tenth_gym (Python, JAX on the CPU). The bridge (f1tenth_gym_ros, our

@@ -120,6 +120,28 @@ ros2 launch f1tenth_stack no_lidar_bringup_launch.py
 - A wrong `ZENOH_LAPTOP_LINK` (not an IPv4 address, or not one of the car's) stops the router: no node finds another. `docker compose exec jet cat /tmp/zenohd.log` says why.
 - Check on the car: `ss -ltn | grep 7447` lists `127.0.0.1:7447`, plus the link address when it is on.
 
+### Orbbec LiDAR and camera
+
+Every image has `orbbec_camera` from the Jazzy apt repo; it drives the SL450 (Ethernet) and the Gemini 335L (USB 3). Not run on the hardware yet.
+
+The camera needs Orbbec's udev rule on the Jetson itself, not in the container. Once, on the Jetson:
+
+```bash
+docker compose cp jet:/opt/ros/jazzy/share/orbbec_camera/udev/99-obsensor-libusb.rules /tmp/
+sudo cp /tmp/99-obsensor-libusb.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules && sudo udevadm trigger
+```
+
+In the container:
+
+```bash
+ros2 run orbbec_camera list_devices_node                                           # what the driver finds, with IP addresses
+ros2 launch orbbec_camera lidar.launch.py lidar_format:=LIDAR_SCAN lidar_rate:=40  # LaserScan on /lidar/scan/points
+ros2 launch orbbec_camera gemini_330_series.launch.py                              # colour image under /camera/color
+```
+
+The stack expects `/scan` in frame `laser`; `car.launch.py` will set both (`TDD_F1tenth` T-03).
+
 This is upstream's bringup, a stopgap. Our own `car.launch.py` comes with car bringup (`TDD_F1tenth` plan step 7, DEC-06); until then `ros2 launch polimi_bringup stack.launch.py hw:=car` stops with that message.
 
 The VESC packages build with the rest of the workspace: `cb`. What is still missing before the first run is in the TDD's open items (`docs/software/PDF_Documentation/car/`). Power and wiring (SL450 supply, Jetson on the powerboard's 19 V, battery leads, fuses) are in [Wiring and power](../../hardware/electronics/wiring_issues.md).
