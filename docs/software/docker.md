@@ -122,7 +122,7 @@ ros2 launch f1tenth_stack no_lidar_bringup_launch.py
 
 This is upstream's bringup, a stopgap. Our own `car.launch.py` comes with car bringup (`TDD_F1tenth` plan step 7, DEC-06); until then `ros2 launch polimi_bringup stack.launch.py hw:=car` stops with that message.
 
-The VESC packages build with the rest of the workspace: `cb`. What is still missing before the first run is in the TDD's open items (`docs/software/PDF_Documentation/car/`).
+The VESC packages build with the rest of the workspace: `cb`. What is still missing before the first run is in the TDD's open items (`docs/software/PDF_Documentation/car/`). Power and wiring (SL450 supply, Jetson on the powerboard's 19 V, battery leads, fuses) are in [Wiring and power](../../hardware/electronics/wiring_issues.md).
 
 ## PyCharm interpreter
 

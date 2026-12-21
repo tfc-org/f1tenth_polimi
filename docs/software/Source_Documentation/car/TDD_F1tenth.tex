@@ -462,7 +462,7 @@ TF \code{base\_link}\arrowto\code{laser}, \code{camera\_link} & static TF & \cod
 \hd{Layer} & \hd{Choice} & \hd{Why} \\
 \midrule
 \endhead
-Compute & Jetson Orin Nano Super, 500\,GB NVMe & BOM; fits the F1TENTH deck \\
+Compute & Jetson Orin Nano Super (Yahboom ``SUB'' kit, own carrier), 500\,GB NVMe & BOM; fits the F1TENTH deck \\
 OS, container & Ubuntu 24.04 images, Docker; JetPack 7.2.1 on the car, GPU through the NVIDIA Container Toolkit \tbd[T-10] & DEC-01, DEC-11, DEC-13 \\
 Middleware & ROS~2 Jazzy, \code{rmw\_zenoh\_cpp} & DEC-01 \\
 Drivers & \code{f1tenth\_system} (\code{vesc}, \code{ackermann\_mux}, \code{teleop\_tools}), \code{orbbec\_camera} & C-022 \\
@@ -542,7 +542,7 @@ T-07 & VESC device & udev rule on the Jetson for \code{/dev/sensors/vesc}, expec
 T-08 & \code{orbbec\_camera} version & 2.9.3 is in the Jazzy apt repo; check it with the SL450's firmware at car bringup. \\
 T-09 & Unmatched remap & Today's bringup remaps \code{ackermann\_cmd\_out}\arrowto\code{ackermann\_drive}, which matches nothing: the mux publishes \code{ackermann\_cmd}. Gone with DEC-06. \\
 T-10 & CUDA in the container [VERIFY] & With JetPack 7.2.1 (DEC-13), check at bringup how CUDA reaches the \code{ros:jazzy} container through the NVIDIA Container Toolkit: mounted from the host, or installed in the \code{jet} image. \\
-T-11 & Battery connector [BOM GAP] & The VESC has XT90; the BOM has no TRX (Traxxas High-Current) to XT90 adapter. Check the Zeee 3S packs' connector (\cref{sec:chassis}). \\
+T-11 & Battery connector [BOM GAP] & The VESC has XT90 and the Zeee 3S packs have EC5. The BOM has no EC5 to XT90 lead and no battery feed for the powerboard (Ambimat's Y cable to its barrel jack, or its J9 header), and no fuse. See \code{hardware/electronics/wiring\_issues.md}, P04 and P05 (\cref{sec:chassis}). \\
 T-12 & Steering limits [MEASURE] & \code{vesc.yaml}'s servo clamp gives +0.31\,rad left and $-$0.26\,rad right (minimum turning radius about 1.0 / 1.2\,m); the simulator clamps each side from \code{config/car/body.yaml}, with these values (\code{TDD\_Gym}). Measure on the car and update that file. \\
 \bottomrule
 \end{tabularx}
@@ -658,7 +658,7 @@ Keep the servo & The 2075 servo is kept; the VESC drives it through the PPM cabl
 Remove the battery hold-down & 7426 discarded; the battery sits under the platform deck. \\
 Remove the nerf bars, reuse their M3 screws & No nerf bars on the Rally [VERIFY]; take M3 screws from the BOM's kit. \\
 Three 45\,mm M3 standoffs into the chassis & Chassis 7422 (``Slash LCG and Rally''): check the hole pattern on the real part [VERIFY]. \\
-Battery to VESC through TRX to XT90 & Not in the BOM \tbd[T-11]. \\
+Battery to VESC through TRX to XT90 & The Zeee packs have EC5: an EC5 to XT90 lead, plus the powerboard's feed; not in the BOM \tbd[T-11]. \\
 \bottomrule
 \end{tabularx}
 

@@ -16,11 +16,12 @@ Our course setup is not a standard F1TENTH track: the car races in a room on a t
 
 ## Hardware
 
-- **Compute:** NVIDIA Jetson Orin Nano Developer Kit
+- **Compute:** Jetson Orin Nano Super, Yahboom "SUB" kit (its own carrier board, not NVIDIA's Developer Kit), 500 GB NVMe
 - **LiDAR:** Orbbec Pulsar SL450 (see the [TDD](docs/software/PDF_Documentation/car/.TDD_F1tenth.latest.pdf), Hardware Selection)
 - **Camera:** Orbbec Gemini 335L (see the [TDD](docs/software/PDF_Documentation/car/.TDD_F1tenth.latest.pdf), Hardware Selection)
 - **Chassis:** Traxxas Ford Fiesta ST Rally VXL (74276-4); see the [TDD](docs/software/PDF_Documentation/car/.TDD_F1tenth.latest.pdf), Hardware Selection
 - **Full parts list:** [Master BOM](hardware/bom/master_bom.xlsx)
+- **Wiring and power:** [open problems and what to buy](hardware/electronics/wiring_issues.md)
 
 ## Repository structure
 
@@ -105,6 +106,7 @@ Runbooks:
 | [Driving](docs/software/driving.md) | Driving by hand, the same on the car and in the simulator: inputs and mux priorities, gamepad controls (RT / LT / left stick, RB stop, D-pad limits), keyboard keys |
 | [Simulator](docs/software/simulator.md) | `simcar`: run, map / laser configs, room worlds, camera, evaluation, live parameters, Foxglove, `make joy`, reset |
 | [Simulator scripts](scripts/sim/README.md) | The host shortcuts behind `make sim`, `make teleop`, `make joy`, `make reset`, `make stop`, and the gate checks |
+| [Wiring and power](hardware/electronics/wiring_issues.md) | Open wiring and power problems before the car is built: SL450 and Jetson supplies, battery leads, fuses, display, JetPack flash, what to buy and fetch from the lab |
 | [Contributing](CONTRIBUTING.md) | Fork and submodule workflow, teams, permissions, rulesets, who can review and merge |
 
 ## License
