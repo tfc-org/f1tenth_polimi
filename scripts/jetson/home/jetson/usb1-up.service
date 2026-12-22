@@ -1,0 +1,15 @@
+[Unit]
+Description=Bring up usb1 on the USB bridge (NVIDIA's script leaves it down)
+After=nv-l4t-usb-device-mode.service
+PartOf=nv-l4t-usb-device-mode.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'ip link set usb1 master l4tbr0 && ip link set usb1 up'
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=nv-l4t-usb-device-mode.service

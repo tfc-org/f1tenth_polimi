@@ -1,6 +1,6 @@
 # Wiring and power: open problems, differences from RoboRacer, what to buy
 
-Status: 21 December 2026. Written before the first test at home, then checked claim by claim against the sources on the same day, and again on 22 December 2026 against NVIDIA's carrier specification, the powerboard schematic and the VESC firmware. The BOM checked is `hardware/bom/master_bom.xlsx` as of 21 December; the team's copy `BOM Rally Orin Nano 12-11-2026[34].xlsx` (18 Dec) has the same rows and links.
+Status: 21 December 2026. Written before the first test at home, then checked claim by claim against the sources on the same day, and again on 22 December 2026 against NVIDIA's carrier specification, the powerboard schematic and the VESC firmware. P08, P09 and P10 were updated that evening, after the Jetson was flashed. The BOM checked is `hardware/bom/master_bom.xlsx` as of 21 December; the team's copy `BOM Rally Orin Nano 12-11-2026[34].xlsx` (18 Dec) has the same rows and links.
 
 ## How to read this document
 
@@ -23,9 +23,9 @@ Status: 21 December 2026. Written before the first test at home, then checked cl
 | P05 | No fuse on the battery or on the powerboard | CAR | High (safety) |
 | P06 | LiPo voltage alarm and VESC cut-off | CAR | Medium: the alarm is required |
 | P07 | The charger has no EC5 lead | CAR | Medium |
-| P08 | Video output: DisplayPort only; the dummy plug is not enough | TEST (and CAR debugging) | High: blocks the install |
+| P08 | Video output: DisplayPort only; the dummy plug is not enough | CAR debugging | Low: the install was done without a screen (22 Dec) |
 | P09 | Wi-Fi and antennas: the Superbat antennas do not fit | BOTH | Medium |
-| P10 | Flashing JetPack 7.2.1 on the Yahboom kit | BOTH | High |
+| P10 | Flashing JetPack 7.2.1 on the Yahboom kit | BOTH | Settled (22 Dec) |
 | P11 | The Jetson is a Yahboom kit, not NVIDIA's; PoE on the LiDAR port | BOTH | Settled (22 Dec) |
 | P12 | USB cables, camera and gamepad | TEST | Closed by the team (21 Dec) |
 | P13 | Platform deck and mounts are not in the BOM | CAR | High |
@@ -228,7 +228,9 @@ The powerboard's J8 ("Balancing Leads") only repeats the four pins of J9 (**veri
 
 ## P08. Video output: DisplayPort only; the dummy plug is not enough
 
-**In general, for the first install.** The install needs either a real screen with a keyboard, or a serial adapter. After the install the problem goes away: the dummy plug is useful and the work goes over SSH. The DP→HDMI adapter is bought only if there is no DP monitor.
+**Not needed for the install any more (22 Dec).** The Jetson was flashed over USB-C from an Ubuntu PC, with no screen and no serial adapter ([Jetson](../../docs/software/jetson.md#flash-it-again)), and it is reached over the same cable. The rest of this section is about installing from the ISO, and about seeing the screen when SSH and the USB serial login both fail.
+
+**In general, for an install from the ISO.** It needs either a real screen with a keyboard, or a serial adapter. After the install the problem goes away: the dummy plug is useful and the work goes over SSH. The DP→HDMI adapter is bought only if there is no DP monitor.
 
 **Difference from RoboRacer.** The guide does not mention a monitor. The BOM has an "HDMI-to-HDMI cable (car to display)" (a KabelDirekt 2 m HDMI 2.1 cable) and a "DP emulator" (a 2-pack of UGREEN DisplayPort dummy plugs) (**verified**, Amazon listings). The Jetson Orin Nano devkit's DisplayPort "is the only display output"; HDMI is not supported directly (**verified**, [NVIDIA hardware layout](https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html)). The Yahboom carrier has a "DisplayPort interface" and no HDMI socket in its board introduction (**verified**, P11).
 
@@ -246,7 +248,7 @@ The powerboard's J8 ("Balancing Leads") only repeats the four pins of J9 (**veri
 
 **To buy.** An active DP→HDMI adapter, only if no monitor with DP is available.
 
-**To fetch from the lab.** Monitor, USB keyboard and mouse.
+**To fetch from the lab.** Optional, to debug with a screen: monitor, USB keyboard and mouse.
 
 ---
 
@@ -258,7 +260,7 @@ The powerboard's J8 ("Balancing Leads") only repeats the four pins of J9 (**veri
 
 **Why it is a problem.**
 - The Superbat pigtails end in U.FL (IPEX1) and may not mate with the card, if it uses MHF4 (**to verify** on the card).
-- The Jetson's only Ethernet port goes to the LiDAR (P01): without antennas there is no network for SSH, Foxglove or the internet.
+- The Jetson's only Ethernet port goes to the LiDAR (P01): without antennas the car has no network once it drives. On the bench, SSH and the internet go through the USB-C cable ([Jetson](../../docs/software/jetson.md)).
 
 **Scope.** [BOTH].
 
@@ -272,7 +274,7 @@ The powerboard's J8 ("Balancing Leads") only repeats the four pins of J9 (**veri
 
 ## P10. Flashing JetPack 7.2.1 on the Yahboom kit
 
-**One open risk.** JetPack 7.2.1 is not proven on Yahboom's carrier: Yahboom documents only JetPack 6.2 on it. The old-firmware risk is small.
+**Settled (22 Dec).** JetPack 7.2.1 is flashed on our kit and boots from the NVMe (`R39, REVISION: 2.1`), with USB-C, serial and SSH working. Yahboom itself documents only JetPack 6.2 on this carrier; Ethernet, Wi-Fi, DisplayPort and the USB-A ports have not been tried yet. It was done the second way below, from an Ubuntu 22.04 PC: the steps are in [Jetson](../../docs/software/jetson.md#flash-it-again).
 
 **Difference from RoboRacer.** The guide is for the Jetson NX and treats software only after the hardware. We chose JetPack 7.2.1 (TDD DEC-13), "the latest JetPack release for the developer kit" (Jetson Linux r39.2.1, **verified**, NVIDIA quick start). Our variant is "Without SSD": the 500 GB NVMe of the BOM is installed from scratch, and the listing says "SUB motherboard does not have an SD card slot" (**verified**, [Amazon listing](https://www.amazon.it/dp/B0GDY8NGRL)).
 
@@ -283,7 +285,7 @@ The powerboard's J8 ("Balancing Leads") only repeats the four pins of J9 (**veri
 
 **Scope.** [BOTH] (done once, but before anything else).
 
-**How to fix it.** Flash **before the holidays**, with the screen or the serial adapter of P08:
+**How to fix it.** Done. The other way, from the ISO with the screen or the serial adapter of P08, was not tried:
 1. NVMe in the M.2 Key-M 2280 slot, ISO on the USB drive.
 2. At boot press Esc and read the firmware version: it must be 36.x or newer.
 3. Boot from the USB drive and install to the NVMe.
@@ -291,9 +293,9 @@ The powerboard's J8 ("Balancing Leads") only repeats the four pins of J9 (**veri
 
 If the installer does not run, or the firmware is older: bridge FC REC and GND with a jumper (under the module, **verified**, Yahboom tutorial 07), connect the USB-C port to an Ubuntu x86 PC and flash from there with SDK Manager or NVIDIA's scripts.
 
-**To buy.** Nothing (a USB drive is probably at hand).
+**To buy.** Nothing.
 
-**To fetch from the lab.** A USB drive of 16 GB or more. For the fallback: an Ubuntu x86 PC, a USB-C data cable and a jumper.
+**To fetch from the lab.** Nothing.
 
 ---
 
@@ -424,7 +426,7 @@ Each item has its own row in `master_bom.xlsx`, under "To buy (not ordered yet)"
 
 ## Buy only if missing
 
-- Active DP→HDMI adapter, if no DisplayPort monitor is available. [TEST, P08]
+- Active DP→HDMI adapter, if no DisplayPort monitor is available: only to debug with a screen. [P08]
 - EC5 charge lead for the C150 charger, if its box has none. [CAR, P07]
 - Antennas with the Wi-Fi card's connector, or a USB Wi-Fi dongle, if the Yahboom antennas are missing. [P09]
 
@@ -434,8 +436,7 @@ Each item has its own row in `master_bom.xlsx`, under "To buy (not ordered yet)"
 - The Yahboom kit's **19 V supply** (if not already at home).
 - **Soldering iron and heat-shrink**, for the LiDAR's power cable. (The 12 V supply is found: a 12 V DC, 1.5 A charger.)
 - Multimeter, small screwdriver, wire stripper.
-- **Monitor** (DP, or HDMI with an adapter), **USB keyboard and mouse**.
-- **USB drive of 16 GB or more.**
+- Optional, to debug with a screen: monitor (DP, or HDMI with an adapter), USB keyboard and mouse.
 - The Gemini's USB-C cable, if it stayed in the lab.
 - Optional, to try the powerboard at home too: 1 powerboard and 1 5.5×2.5 male-to-male DC cable.
 
