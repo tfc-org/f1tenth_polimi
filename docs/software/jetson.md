@@ -26,7 +26,15 @@ On the Jetson, from its home:
 | `make undo` | Removes the USB fixes. SSH from a Mac over the cable stops at the next reboot |
 
 - The Jetson is `jetson@192.168.55.1` on the cable. Over Wi-Fi or Ethernet set `JET_HOST`, once in `local.mk` or per command: `make jet-ssh JET_HOST=jetson@192.168.1.50`.
-- The password is not in the repo: ask the team.
+- The password is not in the repo: ask the team. To stop typing it, use a key, once per laptop:
+
+  ```bash
+  ssh-keygen -t ed25519 -f ~/.ssh/f1tenth_jetson
+  ssh-copy-id -i ~/.ssh/f1tenth_jetson.pub jetson@192.168.55.1
+  echo 'JET_KEY ?= $(HOME)/.ssh/f1tenth_jetson' >> local.mk
+  ```
+
+  `sudo` on the Jetson still asks for the password. After a flash, repeat `ssh-copy-id`.
 - No setting changes on the laptop. SSH adds the Jetson to `~/.ssh/known_hosts`.
 
 ### How the internet sharing works

@@ -15,11 +15,13 @@ FOXGLOVE ?= 1
 JOY_PORT ?= 8770
 JOY_ARGS ?=
 JET_HOST ?= jetson@192.168.55.1
+JET_KEY ?=
 JET_PROXY_PORT ?= 1080
 JET_SERIAL ?= $(firstword $(wildcard /dev/cu.usbmodem* /dev/ttyACM*))
 export SERVICE FOXGLOVE_PORT FOXGLOVE JOY_PORT
 
 SIM := scripts/sim
+JET_SSH = ssh $(if $(JET_KEY),-i "$(JET_KEY)" -o IdentitiesOnly=yes)
 PY_IN_CONTAINER = docker compose exec -T $(SERVICE) bash -c 'source /etc/bashrc_polimi && python3 - $(1)'
 
 # ARGS go last: ros2 launch keeps the last value of a repeated argument, so they override the mode's.
@@ -49,6 +51,7 @@ help: ## Show this help
 		JOY_PORT "$(JOY_PORT)" "sim, joy: UDP port for the gamepad, the same on the host and in the container" \
 		JOY_ARGS "$(JOY_ARGS)" "joy: e.g. '--show' to see the pad's numbers, '--axes 0,1,3,2 --buttons ...' to match the car" \
 		JET_HOST "$(JET_HOST)" "jet-*: the Jetson, user@address; this default is the USB-C cable" \
+		JET_KEY "$(JET_KEY)" "jet-ssh, jet-sync, jet-clock: SSH private key; empty = ssh's own keys, or the password" \
 		JET_PROXY_PORT "$(JET_PROXY_PORT)" "jet-ssh: port on the Jetson that leads to this computer's internet" \
 		JET_SERIAL "$(JET_SERIAL)" "jet-serial: the Jetson's serial port; found when unset"
 	@printf "\nDefaults for this checkout: local.mk (see local.mk.example). Details: \033[4mscripts/sim/README.md\033[0m, docs/software/simulator.md, docs/software/jetson.md\n\n"
@@ -97,15 +100,15 @@ scan-compare: env ## Compare /scan with the gym's /sim/scan_unused (fails above 
 ##@ Jetson (from the laptop, see docs/software/jetson.md)
 
 jet-ssh: ## SSH into the Jetson and share this computer's internet with it while open [JET_HOST]
-	ssh -t -o PermitRemoteOpen='*:80 *:443' -R $(JET_PROXY_PORT) $(JET_HOST) 'ALL_PROXY=socks5h://127.0.0.1:$(JET_PROXY_PORT) NO_PROXY=localhost,127.0.0.1 exec bash -l'
+	$(JET_SSH) -t -o PermitRemoteOpen='*:80 *:443' -R $(JET_PROXY_PORT) $(JET_HOST) 'ALL_PROXY=socks5h://127.0.0.1:$(JET_PROXY_PORT) NO_PROXY=localhost,127.0.0.1 exec bash -l'
 
 jet-sync: ## Copy the Jetson's Makefile and setup files to its home (overwrites ~/Makefile there)
-	COPYFILE_DISABLE=1 tar --no-xattrs -C scripts/jetson/home -cf - Makefile jetson | ssh $(JET_HOST) 'tar -xf - \
+	COPYFILE_DISABLE=1 tar --no-xattrs -C scripts/jetson/home -cf - Makefile jetson | $(JET_SSH) $(JET_HOST) 'tar -xf - \
 		&& echo "Copied. On the Jetson, run: make" \
 		&& { command -v make >/dev/null || echo "make is missing there, first run: bash jetson/apt.sh install make"; }'
 
 jet-clock: ## Set the Jetson's clock from this computer (it can restart in 1970 without internet)
-	ssh -t $(JET_HOST) "sudo date -s @$$(date +%s)"
+	$(JET_SSH) -t $(JET_HOST) "sudo date -s @$$(date +%s)"
 
 jet-serial: ## Log in over the USB serial port, when SSH is down [JET_SERIAL]
 	@test -n "$(JET_SERIAL)" || { echo "no serial port found: is the Jetson on, and its USB-C port connected?" >&2; exit 1; }
