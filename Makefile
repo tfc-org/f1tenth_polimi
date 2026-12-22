@@ -97,7 +97,7 @@ scan-compare: env ## Compare /scan with the gym's /sim/scan_unused (fails above 
 ##@ Jetson (from the laptop, see docs/software/jetson.md)
 
 jet-ssh: ## SSH into the Jetson and share this computer's internet with it while open [JET_HOST]
-	ssh -t -R $(JET_PROXY_PORT) $(JET_HOST) 'ALL_PROXY=socks5h://127.0.0.1:$(JET_PROXY_PORT) NO_PROXY=localhost,127.0.0.1 exec bash -l'
+	ssh -t -o PermitRemoteOpen='*:80 *:443' -R $(JET_PROXY_PORT) $(JET_HOST) 'ALL_PROXY=socks5h://127.0.0.1:$(JET_PROXY_PORT) NO_PROXY=localhost,127.0.0.1 exec bash -l'
 
 jet-sync: ## Copy the Jetson's Makefile and setup files to its home (overwrites ~/Makefile there)
 	COPYFILE_DISABLE=1 tar --no-xattrs -C scripts/jetson/home -cf - Makefile jetson | ssh $(JET_HOST) 'tar -xf - \

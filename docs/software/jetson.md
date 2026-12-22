@@ -35,6 +35,7 @@ On the Jetson, from its home:
 
 - `make update` and `make install` use it when it is open, and the Jetson's own connection otherwise.
 - `curl` and `git` use it inside the `make jet-ssh` shell, through `ALL_PROXY`. Plain `sudo apt` does not: use the two targets.
+- Only web ports (80 and 443) are open through it, so programs on the Jetson cannot reach the rest of the laptop or its network. Web servers on the laptop or its network stay reachable while the shell is open. `git` works over HTTPS, not SSH.
 - `ping` never works through it, and Docker needs its own proxy settings (not set up yet).
 - A second `make jet-ssh` warns that port 1080 is taken. It still works, through the first one: closing the first cuts the internet for both.
 - On a phone hotspot, read the size before answering `apt`. `apt upgrade` had 612 packages waiting right after the flash, and can replace NVIDIA's kernel, boot and USB files: run it only on a good connection, then `make check`.
