@@ -55,13 +55,18 @@ Status: 21 December 2026. Written before the first test at home, then checked cl
 
 **How to fix it.**
 1. Cut off the FHG connector and strip red and black. Insulate blue and white separately (heat-shrink or tape): they are not connected.
-2. Bench: a bench supply or 12 V DC adapter, at least 1 A, on red (+) and black (GND). Check the polarity with the multimeter **before** connecting.
-3. Car: red and black into the 3.5 mm screw terminal **J5 or J6** (the 12 V screw terminals; J3 and J4 are the 5 V ones). The 12 V rail gives 2 A in total across all its outputs, J1 and J2 included; the LiDAR draws about 0.4 A at 12 V (5 W max).
-4. Ethernet: the BOM's 3 m cable goes from the 0.58 m female pigtail to the Jetson. SL450 factory address 192.168.1.100, UDP port 2228 (**verified**, datasheet section 4.2 and communication protocol V1.0), subnet mask 255.255.255.0. On the Jetson a static address in `192.168.1.x/24`, for example `.10`.
+2. Protect the LiDAR's own cable against a swap, once, with nothing powered:
+   - Solder a **1N5822 Schottky diode** (3 A, 40 V) in series in the **red** wire, stripe (cathode) **towards the LiDAR**. With a reversed supply it blocks and the LiDAR stays off; fitted backwards, the LiDAR stays off too. It drops at most about 0.5 V.
+   - After it, the **male** half of an **XT30**: `+` contact to the diode, `−` contact to black. Follow the marks on the XT30, not the colour of its leads. XT30 fits none of the battery and charger plugs (EC5, XT60, XT90).
+   - Our sources mention no reverse-polarity protection inside the SL450 (**to verify** with Orbbec): treat it as having none.
+3. Every 12 V source gets the **female** half of an XT30, so no live pins are exposed. With the LiDAR unplugged, check once that the multimeter reads a positive 9–28 V with the red probe on the `+` contact, then label the cable. The LiDAR is never connected with bare wires.
+4. Bench: a bench supply or 12 V DC adapter, at least 1 A. The team has a 12 V DC, 1.5 A charger with a round plug: cut its cable, or use a female DC jack with screw terminals.
+5. Car: the source cable goes into the 3.5 mm screw terminal **J5 or J6** (the 12 V screw terminals; J3 and J4 are the 5 V ones). The 12 V rail gives 2 A in total across all its outputs, J1 and J2 included; the LiDAR draws about 0.4 A at 12 V (5 W max).
+6. Ethernet: the BOM's 3 m cable goes from the 0.58 m female pigtail to the Jetson. SL450 factory address 192.168.1.100, UDP port 2228 (**verified**, datasheet section 4.2 and communication protocol V1.0), subnet mask 255.255.255.0. On the Jetson a static address in `192.168.1.x/24`, for example `.10`.
 
-**To buy.** Nothing for the SL450. (Keeping the FHG connector would need its mate: not needed.)
+**To buy.** XT30 pairs with leads and 1N5822 diodes, both in `master_bom.xlsx`. (Keeping the FHG connector would need its mate: not needed.)
 
-**To fetch from the lab.** Bench supply or 12 V / 1 A adapter with leads, small screwdriver, wire stripper.
+**To fetch from the lab.** Multimeter, soldering iron, heat-shrink, small screwdriver, wire stripper.
 
 ---
 
@@ -370,7 +375,7 @@ If the installer does not run, or the firmware is older: bridge FC REC and GND w
 - No document linked a wiring page.
 - Three rows of `master_bom.xlsx` did not match their links: "Barrel Jack to Pigtail", "short (~1 ft) A USB-to-Micro USB cable", "LiPo Battery Charger (with EC5 Cable)". The 14 mm and 25 mm standoff rows link a 5–20 mm kit, which the team uses as 15 mm and 20 + 5 mm.
 
-**Fixed with this document.** `master_bom.xlsx` (those three rows renamed after what their links sell, a note pointing here, the whole row filled red (#FF5C5C); the standoff rows keep their names, with a note on the kit lengths; on 22 December: the ex-VAT total divides by 1.22 instead of taking 22 % off, and the parts still to buy have one unfilled row each under "To buy (not ordered yet)", without price or link and outside the total; `master_bom.pdf` is not regenerated and still shows the BOM of 7 October), README (Hardware: Yahboom SUB kit; this document in the runbooks table), TDD (compute row, chassis table row and T-11: EC5, powerboard feed), and [Docker](../../docs/software/docker.md#car-bringup-jet), "Car bringup", links here.
+**Fixed with this document.** `master_bom.xlsx` (those three rows renamed after what their links sell, a note pointing here, the whole row filled red (#FF5C5C); the standoff rows keep their names, with a note on the kit lengths; on 22 December: the ex-VAT total divides by 1.22 instead of taking 22 % off, and the parts still to buy have one unfilled row each under "To buy (not ordered yet)", with price and link, outside the total until SEL is marked; `master_bom_v1.pdf` shows the BOM of 7 October, `master_bom_v2.pdf` the one of 22 December before the XT30 and diode rows), README (Hardware: Yahboom SUB kit; this document in the runbooks table), TDD (compute row, chassis table row and T-11: EC5, powerboard feed), and [Docker](../../docs/software/docker.md#car-bringup-jet), "Car bringup", links here.
 
 **Still open.** TDD T-07 (the VESC's udev rule), and a wiring runbook once the car is wired.
 
@@ -403,8 +408,9 @@ If the installer does not run, or the firmware is older: bridge FC REC and GND w
 
 ## Must buy
 
-Each item has its own row in `master_bom.xlsx`, under "To buy (not ordered yet)". [CAR]
+Each item has its own row in `master_bom.xlsx`, under "To buy (not ordered yet)", except the heat-shrink, the battery strap and the deck material, which the team left out. [CAR] unless marked.
 
+- **LiDAR power cable:** XT30 pairs with leads, 1N5822 Schottky diodes. [BOTH, P01]
 - **Y cable:** EC5 connector, XT90 female, right-angle 5.5×2.5 plug with leads, 12 AWG and 18 AWG silicone wire, heat-shrink. [P04] Check the connector genders on the battery and the VESC first.
 - **Two in-line fuse holders**, with a 60 A and a 5 A fuse. [P05]
 - **3S LiPo voltage alarm.** [P06]
@@ -426,7 +432,7 @@ Each item has its own row in `master_bom.xlsx`, under "To buy (not ordered yet)"
 
 - The Yahboom kit's **antennas**, and the kit box with manual and accessories.
 - The Yahboom kit's **19 V supply** (if not already at home).
-- **Bench supply or 12 V / 1 A adapter** with leads, for the LiDAR.
+- **Soldering iron and heat-shrink**, for the LiDAR's power cable. (The 12 V supply is found: a 12 V DC, 1.5 A charger.)
 - Multimeter, small screwdriver, wire stripper.
 - **Monitor** (DP, or HDMI with an adapter), **USB keyboard and mouse**.
 - **USB drive of 16 GB or more.**
