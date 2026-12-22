@@ -14,6 +14,9 @@ FOXGLOVE_PORT ?= 8765
 FOXGLOVE ?= 1
 JOY_PORT ?= 8770
 JOY_ARGS ?=
+JET_HOST ?= jetson@192.168.55.1
+JET_PROXY_PORT ?= 1080
+JET_SERIAL ?= $(firstword $(wildcard /dev/cu.usbmodem* /dev/ttyACM*))
 export SERVICE FOXGLOVE_PORT FOXGLOVE JOY_PORT
 
 SIM := scripts/sim
@@ -24,7 +27,8 @@ SIM_standard = start.real.sh $(MAP) $(ARGS)
 SIM_truth = start.real.sh $(MAP) debug_map_to_odom:=truth $(ARGS)
 SIM_ideal = start.ideal.sh $(MAP) $(ARGS)
 
-.PHONY: help env setup sim shell teleop joy reset stop stop-volumes pose-rate scan-compare
+.PHONY: help env setup sim shell teleop joy reset stop stop-volumes pose-rate scan-compare \
+	jet-ssh jet-sync jet-clock jet-serial
 
 help: ## Show this help
 	@printf "\n\033[1mF1tenth PoliMI\033[0m\n\n"
@@ -43,8 +47,11 @@ help: ## Show this help
 		FOXGLOVE_PORT "$(FOXGLOVE_PORT)" "sim: Foxglove port, the same on the host and in the container" \
 		FOXGLOVE "$(FOXGLOVE)" "sim: 1 = open Foxglove in the browser at start, 0 = don't" \
 		JOY_PORT "$(JOY_PORT)" "sim, joy: UDP port for the gamepad, the same on the host and in the container" \
-		JOY_ARGS "$(JOY_ARGS)" "joy: e.g. '--show' to see the pad's numbers, '--axes 0,1,3,2 --buttons ...' to match the car"
-	@printf "\nDefaults for this checkout: local.mk (see local.mk.example). Details: \033[4mscripts/sim/README.md\033[0m, docs/software/simulator.md\n\n"
+		JOY_ARGS "$(JOY_ARGS)" "joy: e.g. '--show' to see the pad's numbers, '--axes 0,1,3,2 --buttons ...' to match the car" \
+		JET_HOST "$(JET_HOST)" "jet-*: the Jetson, user@address; this default is the USB-C cable" \
+		JET_PROXY_PORT "$(JET_PROXY_PORT)" "jet-ssh: port on the Jetson that leads to this computer's internet" \
+		JET_SERIAL "$(JET_SERIAL)" "jet-serial: the Jetson's serial port; found when unset"
+	@printf "\nDefaults for this checkout: local.mk (see local.mk.example). Details: \033[4mscripts/sim/README.md\033[0m, docs/software/simulator.md, docs/software/jetson.md\n\n"
 
 env:
 	@test -f .env || { echo ".env missing: cp .env.example .env and set HOST_UID / HOST_GID (git-ignored, so each checkout or worktree needs its own)" >&2; exit 1; }
@@ -86,3 +93,21 @@ pose-rate: env ## Measure /ego_racecar/odom rate and distinct poses per second [
 
 scan-compare: env ## Compare /scan with the gym's /sim/scan_unused (fails above 1 cm median)
 	$(call PY_IN_CONTAINER) < $(SIM)/.utils/scan_compare.py
+
+##@ Jetson (from the laptop, see docs/software/jetson.md)
+
+jet-ssh: ## SSH into the Jetson and share this computer's internet with it while open [JET_HOST]
+	ssh -t -R $(JET_PROXY_PORT) $(JET_HOST) 'ALL_PROXY=socks5h://127.0.0.1:$(JET_PROXY_PORT) NO_PROXY=localhost,127.0.0.1 exec bash -l'
+
+jet-sync: ## Copy the Jetson's Makefile and setup files to its home (overwrites ~/Makefile there)
+	COPYFILE_DISABLE=1 tar --no-xattrs -C scripts/jetson/home -cf - Makefile jetson | ssh $(JET_HOST) 'tar -xf - \
+		&& echo "Copied. On the Jetson, run: make" \
+		&& { command -v make >/dev/null || echo "make is missing there, first run: bash jetson/apt.sh install make"; }'
+
+jet-clock: ## Set the Jetson's clock from this computer (it can restart in 1970 without internet)
+	ssh -t $(JET_HOST) "sudo date -s @$$(date +%s)"
+
+jet-serial: ## Log in over the USB serial port, when SSH is down [JET_SERIAL]
+	@test -n "$(JET_SERIAL)" || { echo "no serial port found: is the Jetson on, and its USB-C port connected?" >&2; exit 1; }
+	@echo "Press Enter for the login prompt. Quit with Ctrl+A, K, Y."
+	screen $(JET_SERIAL) 115200
