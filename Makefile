@@ -30,7 +30,7 @@ SIM_truth = start.real.sh $(MAP) debug_map_to_odom:=truth $(ARGS)
 SIM_ideal = start.ideal.sh $(MAP) $(ARGS)
 
 .PHONY: help env setup sim shell teleop joy reset stop stop-volumes pose-rate scan-compare \
-	jet-ssh jet-sync jet-clock jet-serial
+	jet-ssh jet-key jet-sync jet-clock jet-serial
 
 help: ## Show this help
 	@printf "\n\033[1mF1tenth PoliMI\033[0m\n\n"
@@ -51,7 +51,7 @@ help: ## Show this help
 		JOY_PORT "$(JOY_PORT)" "sim, joy: UDP port for the gamepad, the same on the host and in the container" \
 		JOY_ARGS "$(JOY_ARGS)" "joy: e.g. '--show' to see the pad's numbers, '--axes 0,1,3,2 --buttons ...' to match the car" \
 		JET_HOST "$(JET_HOST)" "jet-*: the Jetson, user@address; this default is the USB-C cable" \
-		JET_KEY "$(JET_KEY)" "jet-ssh, jet-sync, jet-clock: SSH private key; empty = ssh's own keys, or the password" \
+		JET_KEY "$(JET_KEY)" "jet-ssh, jet-key, jet-sync, jet-clock: SSH private key; empty = ssh's own keys, or the password" \
 		JET_PROXY_PORT "$(JET_PROXY_PORT)" "jet-ssh: port on the Jetson that leads to this computer's internet" \
 		JET_SERIAL "$(JET_SERIAL)" "jet-serial: the Jetson's serial port; found when unset"
 	@printf "\nDefaults for this checkout: local.mk (see local.mk.example). Details: \033[4mscripts/sim/README.md\033[0m, docs/software/simulator.md, docs/software/jetson.md\n\n"
@@ -102,10 +102,16 @@ scan-compare: env ## Compare /scan with the gym's /sim/scan_unused (fails above 
 jet-ssh: ## SSH into the Jetson and share this computer's internet with it while open [JET_HOST]
 	$(JET_SSH) -t -o PermitRemoteOpen='*:80 *:443' -R $(JET_PROXY_PORT) $(JET_HOST) 'ALL_PROXY=socks5h://127.0.0.1:$(JET_PROXY_PORT) NO_PROXY=localhost,127.0.0.1 exec bash -l'
 
+jet-key: ## Trust a new or re-flashed Jetson and log in with a key from now on, made if missing [JET_KEY]
+	@test -n "$(JET_KEY)" || { echo "set JET_KEY in local.mk first (see local.mk.example)" >&2; exit 1; }
+	-ssh-keygen -R $(lastword $(subst @, ,$(JET_HOST)))
+	@test -f "$(JET_KEY)" || ssh-keygen -t ed25519 -f "$(JET_KEY)"
+	ssh-copy-id -i "$(JET_KEY).pub" $(JET_HOST)
+
 jet-sync: ## Copy the Jetson's Makefile and setup files to its home (overwrites ~/Makefile there)
 	COPYFILE_DISABLE=1 tar --no-xattrs -C scripts/jetson/home -cf - Makefile jetson | $(JET_SSH) $(JET_HOST) 'tar -xf - \
 		&& echo "Copied. On the Jetson, run: make" \
-		&& { command -v make >/dev/null || echo "make is missing there, first run: bash jetson/apt.sh install make"; }'
+		&& { command -v make >/dev/null || echo "make is missing there, first run: bash jetson/apt.sh update && bash jetson/apt.sh install make"; }'
 
 jet-clock: ## Set the Jetson's clock from this computer (it can restart in 1970 without internet)
 	$(JET_SSH) -t $(JET_HOST) "sudo date -s @$$(date +%s)"
