@@ -4,7 +4,8 @@
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
-ROOT=${ROOT:-}   # only the test sets it
+# shellcheck source=common.sh
+. "$here/common.sh"
 rule=99-usbc-device-only.rules
 unit=usb1-up.service
 rules_dir=$ROOT/etc/udev/rules.d
@@ -21,25 +22,35 @@ set_net() {
     fi
 }
 
-[ -n "$ROOT" ] || [ "$(id -u)" = 0 ] || die "run it with sudo (make setup does)"
+# What is installed now, to tell whether a run changed anything.
+state() { { cat "$conf" "$rules_dir/$rule" "$units_dir/$unit" 2>/dev/null || true; } | sha1sum; }
+
+[ -n "$ROOT" ] || [ "$(id -u)" = 0 ] || die "run it with sudo (make usb does)"
 [ -f "$conf" ] || die "$conf is missing: not a Jetson with JetPack 7"
+before=$(state)
 
 case "${1:-}" in
 setup)
     # The serial login lives in the same USB gadget: if ECM is missing, the gadget fails and takes it down too.
-    modinfo usb_f_ecm >/dev/null 2>&1 || die "the kernel has no usb_f_ecm module: nothing changed"
+    kernel=$(next_kernel)
+    modinfo -k "$kernel" usb_f_ecm >/dev/null 2>&1 || die "kernel ${kernel:-(none found)} has no usb_f_ecm module: nothing changed"
     set_net ncm ecm
     install -D -m 644 "$here/$rule" "$rules_dir/$rule"
     install -D -m 644 "$here/$unit" "$units_dir/$unit"
     systemctl daemon-reload
     systemctl enable "$unit"
-    echo "USB fixes installed. Apply them with: sudo reboot   (then: make check)"
+    if [ "$(state)" = "$before" ]; then echo "USB fixes already in place."
+    else
+        touch "$reboot_flag"
+        echo "USB fixes installed. Apply them with: sudo reboot   (then: make check)"
+    fi
     ;;
 undo)
     set_net ecm ncm
     if [ -e "$units_dir/$unit" ]; then systemctl disable "$unit"; fi
     rm -f "$rules_dir/$rule" "$units_dir/$unit"
     systemctl daemon-reload
+    touch "$reboot_flag"
     echo "USB fixes removed from the next reboot. SSH from a Mac over the cable then stops:"
     echo "get back in with a USB-A to USB-C cable and 'make jet-serial' on the Mac."
     ;;

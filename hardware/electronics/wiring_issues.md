@@ -228,7 +228,7 @@ The powerboard's J8 ("Balancing Leads") only repeats the four pins of J9 (**veri
 
 ## P08. Video output: DisplayPort only; the dummy plug is not enough
 
-**Not needed for the install any more (22 Dec).** The Jetson was flashed over USB-C from an Ubuntu PC, with no screen and no serial adapter ([Jetson](../../docs/software/jetson.md#flash-it-again)), and it is reached over the same cable. The rest of this section is about installing from the ISO, and about seeing the screen when SSH and the USB serial login both fail.
+**Not needed for the install any more (22 Dec).** The Jetson was flashed over USB-C from an Ubuntu PC, with no screen and no serial adapter ([Jetson](../../docs/software/jetson.md#1-flash)), and it is reached over the same cable. The rest of this section is about installing from the ISO, and about seeing the screen when SSH and the USB serial login both fail.
 
 **In general, for an install from the ISO.** It needs either a real screen with a keyboard, or a serial adapter. After the install the problem goes away: the dummy plug is useful and the work goes over SSH. The DP→HDMI adapter is bought only if there is no DP monitor.
 
@@ -274,7 +274,7 @@ The powerboard's J8 ("Balancing Leads") only repeats the four pins of J9 (**veri
 
 ## P10. Flashing JetPack 7.2.1 on the Yahboom kit
 
-**Settled (22 Dec).** JetPack 7.2.1 is flashed on our kit and boots from the NVMe (`R39, REVISION: 2.1`), with USB-C, serial and SSH working. Yahboom itself documents only JetPack 6.2 on this carrier; Ethernet, Wi-Fi, DisplayPort and the USB-A ports have not been tried yet. It was done the second way below, from an Ubuntu 22.04 PC: the steps are in [Jetson](../../docs/software/jetson.md#flash-it-again).
+**Settled (22 Dec).** JetPack 7.2.1 is flashed on our kit and boots from the NVMe (`R39, REVISION: 2.1`; upgraded to 7.2.2 on 23 Dec), with USB-C, serial and SSH working. Yahboom itself documents only JetPack 6.2 on this carrier; Ethernet, Wi-Fi, DisplayPort and the USB-A ports have not been tried yet. It was done the second way below, from an Ubuntu 22.04 PC: the steps are in [Jetson](../../docs/software/jetson.md#1-flash).
 
 **Difference from RoboRacer.** The guide is for the Jetson NX and treats software only after the hardware. We chose JetPack 7.2.1 (TDD DEC-13), "the latest JetPack release for the developer kit" (Jetson Linux r39.2.1, **verified**, NVIDIA quick start). Our variant is "Without SSD": the 500 GB NVMe of the BOM is installed from scratch, and the listing says "SUB motherboard does not have an SD card slot" (**verified**, [Amazon listing](https://www.amazon.it/dp/B0GDY8NGRL)).
 

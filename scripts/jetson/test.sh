@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests usb.sh and check.sh on a fake Jetson. Needs GNU tools: on a Mac, run it in a container from the repo root:
+# Tests setup.sh, usb.sh, apt.sh and check.sh on a fake Jetson, and flash.sh on a fake PC. Needs GNU tools: on a Mac, run it in a container from the repo root:
 #   docker run --rm -v "$PWD/scripts/jetson:/t:ro" ubuntu:22.04 bash /t/test.sh
 set -euo pipefail
 
@@ -25,13 +25,15 @@ check_says() { grep -qE "$1" <<<"$(bash "$src/check.sh")"; }
 # The stubs fail like the real ones: modinfo on a missing module, systemctl on a missing unit, ip on a missing link.
 cat >"$bin/modinfo" <<'S'
 #!/bin/bash
-[ -e "$ROOT/has_ecm" ] || { echo "modinfo: ERROR: Module $1 not found." >&2; exit 1; }
+[ "$1" = -k ] && [ -e "$ROOT/lib/modules/$2/$3" ] || { echo "modinfo: ERROR: Module $3 not found." >&2; exit 1; }
 S
 cat >"$bin/systemctl" <<'S'
 #!/bin/bash
 unit=${*: -1}
 case $1 in
-daemon-reload) ;;
+daemon-reload | stop) ;;
+restart) echo "restart $unit" >>"$ROOT/log" ;;
+is-active) [ -e "$ROOT/docker" ] ;;
 enable) [ -e "$ROOT/etc/systemd/system/$unit" ] || exit 1; touch "$ROOT/enabled" ;;
 disable) [ -e "$ROOT/etc/systemd/system/$unit" ] || exit 1; rm -f "$ROOT/enabled" ;;
 is-enabled) [ -e "$ROOT/enabled" ] ;;
@@ -43,9 +45,69 @@ cat >"$bin/ip" <<'S'
 [ -s "$ROOT/link" ] || { echo 'Device "usb1" does not exist.' >&2; exit 1; }
 cat "$ROOT/link"
 S
+cat >"$bin/uname" <<'S'
+#!/bin/bash
+case $1 in -r) cat "$ROOT/running" ;; -sm) echo "${FAKE_PC:-Linux aarch64}" ;; esac
+S
+cat >"$bin/sudo" <<'S'
+#!/bin/bash
+while [[ $1 == *=* ]]; do export "$1"; shift; done
+exec "$@"
+S
+cat >"$bin/apt" <<'S'
+#!/bin/bash
+exec apt-get "$@"
+S
+# Like the real one: update fails offline only with Error-Mode=any, and "n" at the question exits 1.
+cat >"$bin/apt-get" <<'S'
+#!/bin/bash
+echo "apt $*" >>"$ROOT/log"
+case " $* " in
+*" -s "*) cat "$ROOT/simulated" 2>/dev/null; exit 0 ;;
+*" update "*) [[ -e $ROOT/offline && $* == *Error-Mode=any* ]] && exit 100; exit 0 ;;
+*" -d dist-upgrade "*) [ ! -e "$ROOT/say_no" ] || { echo Abort.; exit 1; } ;;
+*" dist-upgrade "*)
+    [ -e "$ROOT/new_kernel" ] || exit 0
+    rm -r "$ROOT/lib/modules/"* "$ROOT/new_kernel"
+    mkdir -p "$ROOT/lib/modules/6.8.12-1029-tegra"; touch "$ROOT/lib/modules/6.8.12-1029-tegra/usb_f_ecm"
+    sed -i -e 's/^ecm_ncm_name=ECM/ecm_ncm_name=NCM/' -e 's/^ecm_ncm=ecm/ecm_ncm=ncm/' "$ROOT"/opt/nvidia/*/*.sh ;;
+*" install "*) [[ $* != *docker.io* ]] || touch "$ROOT/docker" ;;
+esac
+S
+cat >"$bin/tmux" <<'S'
+#!/bin/bash
+TMUX=1 bash -c "${*: -1}" </dev/null
+S
+cat >"$bin/usermod" <<'S'
+#!/bin/bash
+[ -e "$ROOT/docker" ] || { echo "usermod: group 'docker' does not exist" >&2; exit 6; }
+touch "$ROOT/in_group"
+S
+cat >"$bin/id" <<'S'
+#!/bin/bash
+case $1 in
+-u) echo "${FAKE_UID:-0}" ;;
+-un) echo jetson ;;
+-nG) if [ -e "$ROOT/in_group" ]; then echo "jetson sudo docker"; else echo "jetson sudo"; fi ;;
+esac
+S
+cat >"$bin/nvidia-ctk" <<'S'
+#!/bin/bash
+[ -e "$ROOT/docker" ] || exit 1
+mkdir -p "$ROOT/etc/docker"; echo '{"runtimes": {"nvidia": {}}}' >"$ROOT/etc/docker/daemon.json"
+S
 chmod +x "$bin"/*
 
-mkdir -p "$(dirname "$conf")" "$(dirname "$fmode")" "$ROOT/etc"
+old=$ROOT/lib/modules/6.8.12-1021-tegra
+mkdir -p "$(dirname "$conf")" "$(dirname "$fmode")" "$ROOT/etc" "$ROOT/run" "$old"
+echo 6.8.12-1021-tegra >"$ROOT/running"
+reboot() { basename "$(find "$ROOT"/lib/modules/* -maxdepth 0 | sort -V | tail -n 1)" >"$ROOT/running"; rm -f "${ROOT:?}/run/"*; }
+# As after a finished setup.
+docker_done() { touch "$ROOT/docker" "$ROOT/in_group"; nvidia-ctk; }
+docker_gone() { rm -rf "$ROOT/docker" "$ROOT/in_group" "$ROOT/etc/docker"; }
+setup() { SUDO_USER=jetson bash "$src/setup.sh" >"$ROOT/out" 2>&1; }
+said() { grep -q -- "$1" "$ROOT/out"; }
+logged() { grep -q -- "$1" "$ROOT/log"; }
 stock='enable_rndis=1
 enable_acm=1
 enable_ecm=1
@@ -62,15 +124,19 @@ echo "$up" >"$ROOT/link"
 
 t "setup refuses without the ECM module" fails usb setup
 t "  and leaves the config alone" test "$(cat "$conf")" = "$stock"
-touch "$ROOT/has_ecm"
+touch "$old/usb_f_ecm"
+docker_done
 t "check fails before setup" fails check
 
 t "setup" usb setup
 t "  ECM is on" grep -qx ecm_ncm=ecm "$conf"
 t "  the serial login stays on" grep -qx enable_acm=1 "$conf"
 once=$(cat "$conf")
+t "check: reboot pending" check_says 'FAIL.*Reboot'
+reboot
 t "setup again" usb setup
 t "  changes nothing more" test "$(cat "$conf")" = "$once"
+t "  and asks for no reboot" fails ls "$ROOT/run/f1tenth-reboot"
 t "check passes" check
 
 echo 'DRP+ACC(32)' >"$fmode"
@@ -87,7 +153,13 @@ echo "$up" >"$ROOT/link"
 sed -i 's/^ecm_ncm=ecm/ecm_ncm=ncm/' "$conf"
 t "check: config reset by an update" check_says 'FAIL.*USB network type'
 t "  and setup repairs it" usb setup
+reboot
 t "  so check passes" check
+
+docker_gone
+t "check: no Docker" check_says 'FAIL.*Docker  '
+t "check: no NVIDIA runtime" check_says 'FAIL.*NVIDIA runtime'
+t "check: not in the docker group" check_says 'FAIL.*Docker group'
 
 t "undo" usb undo
 t "  the config is back to stock" test "$(cat "$conf")" = "$stock"
@@ -96,4 +168,82 @@ t "  the service is gone" fails ls "$ROOT/etc/systemd/system/usb1-up.service"
 t "undo again" usb undo
 sed -i '/^ecm_ncm/d' "$conf"
 t "setup stops if NVIDIA drops the config lines" fails usb setup
+
+# A freshly flashed Jetson: stock config, old kernel, no Docker, an upgrade with a new kernel waiting.
+echo "$stock" >"$conf"
+reboot
+touch "$ROOT/new_kernel" "$ROOT/offline"
+t "make setup: offline, stops" fails setup
+t "  at the list refresh" logged Error-Mode=any
+t "  before upgrading" fails logged dist-upgrade
+rm "$ROOT/offline"
+echo 'Remv nvidia-l4t-core [39.2.1]' >"$ROOT/simulated"
+setup || true
+t "make setup: stops if NVIDIA packages would go" said 'would remove NVIDIA'
+t "  before upgrading" fails logged '-d dist-upgrade'
+rm "$ROOT/simulated"
+touch "$ROOT/say_no"
+setup || true
+t "make setup: upgrade declined" said 'Not upgraded'
+t "  installs nothing" fails logged '--no-download'
+rm "$ROOT/say_no"
+t "make setup: first run asks for a reboot" fails setup
+t "  and says so" said "sudo reboot"
+t "  the new kernel is in" test -e "$ROOT/lib/modules/6.8.12-1029-tegra"
+t "  the fixes went on after the upgrade" grep -qx ecm_ncm=ecm "$conf"
+t "  Docker waits for the new kernel" fails logged docker.io
+t "make usb works before the reboot (running kernel's modules gone)" usb setup
+reboot
+t "make setup: second run finishes, all checks pass" setup
+t "  Docker is restarted once" test "$(grep -c 'restart docker' "$ROOT/log")" = 1
+t "make setup: third run" setup
+t "  does not restart Docker" test "$(grep -c 'restart docker' "$ROOT/log")" = 1
+mkdir "$ROOT/lib/modules/6.8.12-1030-tegra"
+t "check: a newer kernel waits for a reboot" check_says 'FAIL.*Reboot'
+t "usb refuses if only an older kernel has ECM" fails usb setup
+rmdir "$ROOT/lib/modules/6.8.12-1030-tegra"
+# shellcheck disable=SC2329  # called by setup.sh
+date() { echo 1970; }; export -f date
+t "make setup: refuses with the clock in 1970" fails setup
+t "  before doing anything" said "setup.sh: the clock"
+unset -f date
+
+# flash.sh: a PC with the files already prepared and the Jetson in recovery mode.
+flash() { FAKE_UID=1000 bash "$src/../../flash.sh" "$ROOT/pc" >"$ROOT/out" 2>&1; }
+tegra=$ROOT/pc/Linux_for_Tegra
+mkdir -p "$tegra"
+cat >"$bin/lsusb" <<'S'
+#!/bin/bash
+[ "$*" = "-d 0955:7523" ]
+S
+cat >"$bin/curl" <<'S'
+#!/bin/bash
+echo broken >"$(basename "${*: -1}")"
+S
+cat >"$tegra/l4t_initrd_flash.sh" <<'S'
+#!/bin/bash
+echo "$*" >"$ROOT/flashed"; echo "${FLASH_SAYS-Flash is successful}"; exit "${FLASH_EXIT:-0}"
+S
+chmod +x "$bin"/* "$tegra"/*.sh
+t "flash: refuses on the wrong machine" fails flash
+t "  and says why" said "x86 PC"
+export FAKE_PC="Linux x86_64"
+t "flash: refuses a half-prepared folder" fails flash
+t "  and says what to delete" said 'rm -rf'
+touch "$tegra/.f1tenth_ready"
+echo yes >"$ROOT/in"
+t "flash: needs the word ERASE" fails flash <"$ROOT/in"
+t "  nothing flashed" fails ls "$ROOT/flashed"
+echo ERASE >"$ROOT/in"
+t "flash: flashes the Super to the NVMe" flash <"$ROOT/in"
+t "  with the command that worked" grep -qx -- '--erase-all jetson-orin-nano-devkit-super internal' "$ROOT/flashed"
+t "flash: a failed flash is a failure" fails env FLASH_EXIT=1 FAKE_UID=1000 bash "$src/../../flash.sh" "$ROOT/pc" <"$ROOT/in"
+t "flash: so is one without the success line" fails env FLASH_SAYS=hm FAKE_UID=1000 bash "$src/../../flash.sh" "$ROOT/pc" <"$ROOT/in"
+rm -r "$tegra"
+printf 'pw\npw\n' >"$ROOT/in"
+# shellcheck disable=SC2329  # called by flash.sh
+df() { printf 'Avail\n100G\n'; }; export -f df
+flash <"$ROOT/in" || true
+t "flash: stops on a bad download" said "does not match NVIDIA's hash"
+t "  before unpacking" fails ls "$tegra"
 echo "all passed"

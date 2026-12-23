@@ -124,7 +124,7 @@ services:
       - install_jazzy_x86:/home/${USER}/ws/install
       - log_jazzy_x86:/home/${USER}/ws/log
 
-  # Jetson Orin Nano on the car: JetPack 7.2.1 host (Ubuntu 24.04), ros:jazzy
+  # Jetson Orin Nano on the car: JetPack 7.2.2 host (Ubuntu 24.04), ros:jazzy
   # container (arm64), no simulator. GPU through the NVIDIA Container Toolkit,
   # set up at car bringup.
   jet:

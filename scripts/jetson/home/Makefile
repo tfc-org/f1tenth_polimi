@@ -6,7 +6,7 @@ PKG ?=
 PROXY_PORT ?= 1080
 export PROXY_PORT
 
-.PHONY: help check setup undo update install
+.PHONY: help check setup usb undo update install
 
 help: ## Show this help
 	@printf "\n\033[1mF1tenth PoliMI: Jetson\033[0m\n\n"
@@ -17,15 +17,18 @@ help: ## Show this help
 	@printf "\n\033[1mVariables\033[0m\n"
 	@printf "  \033[33m%-10s\033[0m %-6s %s\n" \
 		PKG "$(PKG)" "install: packages, e.g. PKG=\"docker.io jq\"" \
-		PROXY_PORT "$(PROXY_PORT)" "check, update, install: port of the Mac's internet, as in make jet-ssh"
+		PROXY_PORT "$(PROXY_PORT)" "all but usb, undo: port of the Mac's internet, as in make jet-ssh"
 	@printf "\n"
 
 ##@ Setup
 
-check: ## Show the state of USB, clock, system and internet (changes nothing)
+check: ## Show the state of USB, clock, system, Docker and internet (changes nothing)
 	@bash jetson/check.sh
 
-setup: ## Install the permanent USB fixes, then reboot by hand (safe to repeat)
+setup: ## Everything: upgrade all packages, USB fixes, Docker; run it again after the reboot it asks for
+	sudo PROXY_PORT=$(PROXY_PORT) bash jetson/setup.sh
+
+usb: ## Only the USB fixes, works offline; then reboot by hand (safe to repeat)
 	sudo bash jetson/usb.sh setup
 
 undo: ## Remove the USB fixes (SSH from a Mac over the cable stops at the next reboot)

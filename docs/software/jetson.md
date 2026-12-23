@@ -1,8 +1,8 @@
 # Jetson: connect, set up, flash
 
-The car's Jetson (Yahboom "SUB" kit, Orin Nano Super 8 GB) runs JetPack 7.2.1: Jetson Linux 39.2.1, Ubuntu 24.04. This page covers the system under the containers: reaching it over USB-C, giving it internet, its permanent USB fixes, and flashing it again. The `jet` container is in [Docker](docker.md#car-bringup-jet).
+The car's Jetson (Yahboom "SUB" kit, Orin Nano Super 8 GB) runs JetPack 7.2.2: Jetson Linux 39.2.2, Ubuntu 24.04. This page covers the system under the containers: reaching it over USB-C, giving it internet, its permanent USB fixes, and [setting up a new one from scratch](#a-new-jetson-from-scratch). The `jet` container is in [Docker](docker.md#car-bringup-jet).
 
-State on 22 December 2026: flashed, reached from a Mac over USB-C. Docker, `nvidia-jetpack` (CUDA) and the `jet` image are not installed yet.
+State on 23 December 2026: flashed, upgraded, reached from a Mac over USB-C, Docker with the NVIDIA runtime installed. `nvidia-jetpack` (CUDA) and the `jet` image are not there yet.
 
 ## Every day
 
@@ -11,6 +11,7 @@ Connect the Jetson's USB-C port to the laptop and power the Jetson with its own 
 | Command | Does |
 |---|---|
 | `make jet-ssh` | Opens a shell on the Jetson and shares the laptop's internet with it, for as long as it stays open |
+| `make jet-key` | Logs in with an SSH key from now on, instead of the password. Also after a flash, when the Jetson has a new identity |
 | `make jet-clock` | Sets the Jetson's clock. Without internet it can restart in 1970, and `apt` and `git` then fail |
 | `make jet-sync` | Copies [`scripts/jetson/home/`](../../scripts/jetson/home) to the Jetson's home. It overwrites `~/Makefile` there: edit it in the repo |
 | `make jet-serial` | Logs in over the USB serial port, when SSH does not work |
@@ -19,38 +20,39 @@ On the Jetson, from its home:
 
 | Command | Does |
 |---|---|
-| `make check` | Shows USB, clock, system, disk and internet as `OK` or `FAIL`. Changes nothing |
-| `make setup` | Installs the [USB fixes](#the-usb-fixes). Then `sudo reboot`. Safe to repeat |
+| `make check` | Shows USB, clock, system, Docker, disk and internet as `OK` or `FAIL`. Changes nothing |
+| `make setup` | Everything a Jetson needs: [upgrade, USB fixes, Docker](#3-and-4-set-up). Safe to repeat, also to upgrade later |
+| `make usb` | Only the [USB fixes](#the-usb-fixes), without internet. Then `sudo reboot` |
 | `make update` | Refreshes `apt`'s package lists. Upgrades nothing |
 | `make install PKG="name ..."` | Installs packages, showing the download size before it asks |
 | `make undo` | Removes the USB fixes. SSH from a Mac over the cable stops at the next reboot |
 
 - The Jetson is `jetson@192.168.55.1` on the cable. Over Wi-Fi or Ethernet set `JET_HOST`, once in `local.mk` or per command: `make jet-ssh JET_HOST=jetson@192.168.1.50`.
-- The password is not in the repo: ask the team. To stop typing it, use a key, once per laptop:
+- The password is not in the repo: ask the team. To stop typing it, use a key, once per laptop. `jet-key` makes it if it is missing:
 
   ```bash
-  ssh-keygen -t ed25519 -f ~/.ssh/f1tenth_jetson
-  ssh-copy-id -i ~/.ssh/f1tenth_jetson.pub jetson@192.168.55.1
   echo 'JET_KEY ?= $(HOME)/.ssh/f1tenth_jetson' >> local.mk
+  make jet-key
   ```
 
-  `sudo` on the Jetson still asks for the password. After a flash, repeat `ssh-copy-id`.
+  `sudo` on the Jetson still asks for the password. After a flash, repeat `make jet-key`: it also forgets the old identity saved for that address, so run it only when you know the Jetson was flashed or replaced.
 - No setting changes on the laptop. SSH adds the Jetson to `~/.ssh/known_hosts`.
 
 ### How the internet sharing works
 
 `make jet-ssh` runs `ssh -R 1080`: port 1080 on the Jetson becomes a SOCKS proxy that goes out through the laptop, over whatever network the laptop uses.
 
-- `make update` and `make install` use it when it is open, and the Jetson's own connection otherwise.
-- `curl` and `git` use it inside the `make jet-ssh` shell, through `ALL_PROXY`. Plain `sudo apt` does not: use the two targets.
+- `make setup`, `make update` and `make install` use it when it is open, and the Jetson's own connection otherwise.
+- `curl` and `git` use it inside the `make jet-ssh` shell, through `ALL_PROXY`. Plain `sudo apt` does not, and fails with `Temporary failure resolving`: use the targets.
 - Only web ports (80 and 443) are open through it, so programs on the Jetson cannot reach the rest of the laptop or its network. Web servers on the laptop or its network stay reachable while the shell is open. `git` works over HTTPS, not SSH.
 - `ping` never works through it, and Docker needs its own proxy settings (not set up yet).
 - A second `make jet-ssh` warns that port 1080 is taken. It still works, through the first one: closing the first cuts the internet for both.
-- On a phone hotspot, read the size before answering `apt`. `apt upgrade` had 612 packages waiting right after the flash, and can replace NVIDIA's kernel, boot and USB files: run it only on a good connection, then `make check`.
+- On a phone hotspot, read the size before answering `apt`.
+- **To upgrade, use `make setup`, not `apt upgrade`:** an upgrade can replace NVIDIA's kernel, boot and USB files, and `make setup` puts the USB fixes back before the reboot.
 
 ## The USB fixes
 
-Two problems on JetPack 7.2.1, both fixed by `make setup` ([`usb.sh`](../../scripts/jetson/home/jetson/usb.sh)):
+Two problems on JetPack 7.2.1, both fixed by `make usb`, which `make setup` includes ([`usb.sh`](../../scripts/jetson/home/jetson/usb.sh)):
 
 | Problem | Cause | Fix |
 |---|---|---|
@@ -60,8 +62,8 @@ Two problems on JetPack 7.2.1, both fixed by `make setup` ([`usb.sh`](../../scri
 - **ECM may not be needed.** `usb1` was turned on after the switch to ECM, so only the two together are proven.
 - **The USB-C port can no longer be a host:** no camera or drive on it. The four USB-A ports can. Recovery mode and flashing are not affected.
 - **Sleep undoes the lock:** the driver resets it on wake. A reboot restores it.
-- **An NVIDIA package update can reset the config:** `make check` then says `FAIL USB network type`. Run `make setup` again and reboot.
-- `make setup` stops without changing anything if the kernel has no ECM module: the serial login lives in the same USB gadget and would go down with it.
+- **An NVIDIA package update can reset the config**, as the one to 39.2.2 did: `make check` then says `FAIL USB network type`. Run `make usb` before the reboot, or a Mac may lose SSH.
+- `make usb` stops without changing anything if the kernel that boots next has no ECM module: the serial login lives in the same USB gadget and would go down with it.
 
 ## When it does not connect
 
@@ -70,61 +72,104 @@ Two problems on JetPack 7.2.1, both fixed by `make setup` ([`usb.sh`](../../scri
 | `make jet-ssh` times out | Wait 1–2 minutes after power-on. Then `make jet-serial`, and `make check` on the Jetson |
 | `make jet-serial` finds no port | Use a USB-A to USB-C cable (on a Mac, through a hub): the USB-A side is always the host. Check that the cable carries data, and on a Mac allow the accessory if asked |
 | `usb1 (Mac link)` fails in `make check` | `sudo systemctl restart usb1-up`, from the serial login |
-| `REMOTE HOST IDENTIFICATION HAS CHANGED` | Expected after a flash: `ssh-keygen -R 192.168.55.1` |
+| `REMOTE HOST IDENTIFICATION HAS CHANGED` | Expected after a flash: `make jet-key`, or `ssh-keygen -R 192.168.55.1` without a key |
 | `Could not get lock /var/lib/apt/lists/lock` | Ubuntu's own refresh is retrying offline: `make update` stops it. Never delete the lock file |
+| `docker`: `permission denied` | Log out and in again. If it stays, `make check` |
+| `make check` says `FAIL Reboot` | An update or a USB fix waits for it: `sudo reboot` |
 | The password is refused | Boot with a DisplayPort screen, or flash again |
 
-## Flash it again
+## A new Jetson, from scratch
 
-Not a `make` target on purpose: it is rare, and it **erases the NVMe and the boot firmware**. Done once, on 22 December 2026, without a screen.
+The whole path from an empty Jetson to one that is ready for the `jet` image. Everything is a script; each can be run again if it stops.
 
-It needs an x86 PC with Ubuntu 22.04 (NVIDIA's guide for r39.2 names 22.04 and 20.04; we used a Surface Laptop 3), about 60 GB free, a USB-C data cable, a jumper, and the NVMe fitted. A Mac cannot do it.
+| Step | Where | Command | Does |
+|---|---|---|---|
+| 1 | x86 PC with Ubuntu | `bash scripts/jetson/flash.sh` | Installs JetPack 7.2.1 and creates the user `jetson` |
+| 2 | Same PC | `make jet-key`, `make jet-clock`, `make jet-sync`, `make jet-ssh` | Logs in with a key, sets the clock, copies the scripts, shares the internet |
+| 3 | Jetson | `make setup`, `sudo reboot` | Upgrades all packages (this brings JetPack 7.2.2) and installs the USB fixes |
+| 4 | Jetson, in a new `make jet-ssh` | `make setup` again | Installs Docker with the NVIDIA runtime, then runs `make check` |
 
-**1. On the PC**, get `Jetson_Linux_R39.2.1_aarch64.tbz2` and `Tegra_Linux_Sample-Root-Filesystem_R39.2.1_aarch64.tbz2` (3.3 GB in all) and check them against [NVIDIA's hashes](https://developer.nvidia.com/downloads/embedded/L4T/r39_Release_v2.1/release/release_sha_hashes.txt):
+**What was tested:** each step was done by hand on our Jetson on 22 and 23 December 2026, and the scripts repeat those commands. The scripts themselves ran only against fake machines (see [Changing the scripts](#changing-the-scripts)): the next flash is their first real one.
 
-```bash
-B=https://developer.nvidia.com/downloads/embedded/L4T/r39_Release_v2.1/release
-curl -fL -C - -O $B/Jetson_Linux_R39.2.1_aarch64.tbz2
-curl -fL -C - -O $B/Tegra_Linux_Sample-Root-Filesystem_R39.2.1_aarch64.tbz2
-sha1sum *.tbz2
-tar xf Jetson_Linux_R39.2.1_aarch64.tbz2
-sudo tar xpf Tegra_Linux_Sample-Root-Filesystem_R39.2.1_aarch64.tbz2 -C Linux_for_Tegra/rootfs/
-cd Linux_for_Tegra
-sudo ./tools/l4t_flash_prerequisites.sh
-sudo ./apply_binaries.sh
-sudo ./tools/l4t_create_default_user.sh -u jetson -p '<password>' -n f1tenth --accept-license
-```
+### 1. Flash
 
-The last command creates the user, so the first boot needs no screen.
+It **erases the NVMe and the boot firmware**, so it is not a `make` target, and it asks for the word `ERASE` first. It needs:
 
-**2. Recovery mode.** Jetson unplugged: jumper on **FC REC** and **GND** (labelled, on the pin row under the module). Connect USB-C to the PC, then the Jetson's power. `lsusb | grep 0955` must show `0955:7523`; `0955:7020` means it booted normally, so the jumper makes no contact.
-
-**3. Flash**, and do not touch the cable until the prompt is back:
+- An x86 PC with Ubuntu 22.04 or 20.04 (we used a Surface Laptop 3) and a clone of this repo. A Mac cannot do it.
+- About 60 GB free and a 3.3 GB download, checked against [NVIDIA's hashes](https://developer.nvidia.com/downloads/embedded/L4T/r39_Release_v2.1/release/release_sha_hashes.txt).
+- A USB-C data cable, a jumper, and the NVMe fitted in the Jetson.
 
 ```bash
-sudo ./l4t_initrd_flash.sh --erase-all jetson-orin-nano-devkit-super internal
+bash scripts/jetson/flash.sh
 ```
 
-It ends with `Flash is successful`. Unplug the power, **remove the jumper**, power on.
+- It asks for the password of the user `jetson`: choose one and give it to the team. It is not saved in the repo.
+- It then waits for the Jetson in recovery mode, and says where the jumper goes.
+- It must end with `Flashed.` The log is `~/jetson/flash.log`.
+- Unplug the power, **remove the jumper**, power on, and wait 2 minutes.
+- The files stay in `~/jetson`. A second Jetson skips the download, and gets the same password and the name `f1tenth`. For another password, delete `~/jetson/Linux_for_Tegra` first (with `sudo`).
 
-**4. Put the USB fixes back.** They are gone after a flash, so a Mac has no SSH yet:
+### 2. Connect
+
+From the same PC, because a Mac has no network to the Jetson before the USB fixes. Set `JET_KEY` in `local.mk` first ([below](#every-day)), or skip `jet-key` and use the password.
+
+```bash
+make jet-key
+make jet-clock
+make jet-sync
+make jet-ssh
+```
+
+If there is no connection, use a USB-A to USB-C cable: before the fixes, a USB-C to USB-C cable works only sometimes.
+
+**With only a Mac** (not tested on a fresh flash):
 
 1. Connect with a USB-A to USB-C cable, `make jet-serial`, log in.
-2. On the Jetson: `sudo ip link set usb1 master l4tbr0`, then `sudo ip link set usb1 up`.
-3. On the Mac: `make jet-clock`, `make jet-sync`. On the Jetson: `make setup`, `sudo reboot`, `make check`.
+2. On the Jetson: `sudo ip link set usb1 master l4tbr0`, then `sudo ip link set usb1 up`. The four commands above should now work.
+3. If they do not, switch to ECM by hand in the serial login, reboot, and repeat step 2:
 
-Step 2 is **not tested on a fresh flash**: ours already had ECM on. If the Mac still has no network, switch it by hand in the serial login, reboot, and repeat from step 2:
+   ```bash
+   sudo sed -i -e 's/^ecm_ncm_name=NCM/ecm_ncm_name=ECM/' -e 's/^ecm_ncm=ncm/ecm_ncm=ecm/' /opt/nvidia/l4t-usb-device-mode/nv-l4t-usb-device-mode-config.sh
+   ```
+
+### 3 and 4. Set up
+
+Inside `make jet-ssh`, on a good connection: the upgrade was 612 packages right after our flash, and Docker is another 86 MB.
 
 ```bash
-sudo sed -i -e 's/^ecm_ncm_name=NCM/ecm_ncm_name=ECM/' -e 's/^ecm_ncm=ncm/ecm_ncm=ecm/' /opt/nvidia/l4t-usb-device-mode/nv-l4t-usb-device-mode-config.sh
+make setup
+sudo reboot
 ```
+
+**Do not cut the power** during the upgrade or this reboot: it may be updating the boot firmware, and the first boot can take several minutes. Then connect again with `make jet-ssh` and finish:
+
+```bash
+make setup
+```
+
+Log out and in once more, so that `docker` works without `sudo`.
+
+What [`setup.sh`](../../scripts/jetson/home/jetson/setup.sh) does, in this order:
+
+| Part | Detail | Why |
+|---|---|---|
+| Checks the clock | Stops if it is 1970 | Downloads fail with a wrong date |
+| Moves into `tmux` | Installs it if missing | The upgrade can cut the SSH session. Run `make setup` again to get back to it |
+| Upgrades all packages | Shows the size and asks; downloads everything, then installs. Keeps config files changed by hand. Stops if NVIDIA's system packages would be removed | The install does not need the internet, which goes through the USB link it may cut |
+| USB fixes | `make usb`, see [below](#the-usb-fixes) | After the upgrade, because the upgrade resets them |
+| Stops for a reboot | Only if a new kernel or a changed fix waits for one | The upgrade deletes the running kernel's modules, and Docker needs them |
+| Docker | `docker.io`, `docker-compose-v2`, `nvidia-container-toolkit`; the NVIDIA runtime in `/etc/docker/daemon.json`; `jetson` in the `docker` group | The `jet` service uses `runtime: nvidia`. The `docker` group gives root-level control: `jetson` has `sudo` anyway |
+
+- If you answer `n`, or something fails, it stops and says so. Nothing after that point is done.
+- On a Jetson that is already set up, it upgrades what is new and changes nothing else.
+- Not included: `nvidia-jetpack` (CUDA) and the `jet` image.
 
 ## Changing the scripts
 
-`scripts/jetson/test.sh` runs `usb.sh` and `check.sh` against a fake Jetson. On a Mac, from the repo root:
+`scripts/jetson/test.sh` runs `setup.sh`, `usb.sh`, `apt.sh` and `check.sh` against a fake Jetson, and `flash.sh` against a fake PC. On a Mac, from the repo root:
 
 ```bash
 docker run --rm -v "$PWD/scripts/jetson:/t:ro" ubuntu:22.04 bash /t/test.sh
 ```
 
-It does not cover the udev rule or the service on real hardware: after changing one, `make jet-sync`, then `make setup`, `sudo reboot` and `make check` on the Jetson.
+It does not cover the udev rule, the service, real packages or a real flash. After changing a script, `make jet-sync`, then `make setup` and `make check` on the Jetson; after changing the rule or the service, also `sudo reboot` in between.

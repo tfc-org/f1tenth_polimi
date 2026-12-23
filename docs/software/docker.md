@@ -103,7 +103,7 @@ docker compose up -d --force-recreate arm  # use the new image
 
 ## Car bringup (`jet`)
 
-Connecting to the Jetson and setting it up comes first: [Jetson](jetson.md). Docker is not installed on it yet.
+Connecting to the Jetson and setting it up comes first: [Jetson](jetson.md). Its `make setup` installs Docker with the NVIDIA runtime.
 
 The car is not built yet, so this has not run on hardware. It starts the drivers: VESC, joystick teleop, the command mux and the static transform to the LiDAR.
 
