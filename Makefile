@@ -30,7 +30,7 @@ SIM_truth = start.real.sh $(MAP) debug_map_to_odom:=truth $(ARGS)
 SIM_ideal = start.ideal.sh $(MAP) $(ARGS)
 
 .PHONY: help env setup sim shell teleop joy reset stop stop-volumes pose-rate scan-compare \
-	jet-ssh jet-key jet-sync jet-clock jet-serial
+	jet-ssh jet-key jet-forget jet-sync jet-clock jet-serial
 
 help: ## Show this help
 	@printf "\n\033[1mF1tenth PoliMI\033[0m\n\n"
@@ -102,11 +102,13 @@ scan-compare: env ## Compare /scan with the gym's /sim/scan_unused (fails above 
 jet-ssh: ## SSH into the Jetson and share this computer's internet with it while open [JET_HOST]
 	$(JET_SSH) -t -o PermitRemoteOpen='*:80 *:443' -R $(JET_PROXY_PORT) $(JET_HOST) 'ALL_PROXY=socks5h://127.0.0.1:$(JET_PROXY_PORT) NO_PROXY=localhost,127.0.0.1 exec bash -l'
 
-jet-key: ## Trust a new or re-flashed Jetson and log in with a key from now on, made if missing [JET_KEY]
+jet-key: ## Log in with an SSH key from now on, made if missing [JET_KEY]
 	@test -n "$(JET_KEY)" || { echo "set JET_KEY in local.mk first (see local.mk.example)" >&2; exit 1; }
-	-ssh-keygen -R $(lastword $(subst @, ,$(JET_HOST)))
 	@test -f "$(JET_KEY)" || ssh-keygen -t ed25519 -f "$(JET_KEY)"
 	ssh-copy-id -i "$(JET_KEY).pub" $(JET_HOST)
+
+jet-forget: ## Forget the Jetson's saved SSH identity: only after a flash, or for a new Jetson [JET_HOST]
+	ssh-keygen -R $(lastword $(subst @, ,$(JET_HOST)))
 
 jet-sync: ## Copy the Jetson's Makefile and setup files to its home (overwrites ~/Makefile there)
 	COPYFILE_DISABLE=1 tar --no-xattrs -C scripts/jetson/home -cf - Makefile jetson | $(JET_SSH) $(JET_HOST) 'tar -xf - \

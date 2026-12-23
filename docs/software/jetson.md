@@ -11,7 +11,8 @@ Connect the Jetson's USB-C port to the laptop and power the Jetson with its own 
 | Command | Does |
 |---|---|
 | `make jet-ssh` | Opens a shell on the Jetson and shares the laptop's internet with it, for as long as it stays open |
-| `make jet-key` | Logs in with an SSH key from now on, instead of the password. Also after a flash, when the Jetson has a new identity |
+| `make jet-key` | Logs in with an SSH key from now on, instead of the password |
+| `make jet-forget` | Forgets the Jetson's saved SSH identity. Only after a flash, or for a new Jetson |
 | `make jet-clock` | Sets the Jetson's clock. Without internet it can restart in 1970, and `apt` and `git` then fail |
 | `make jet-sync` | Copies [`scripts/jetson/home/`](../../scripts/jetson/home) to the Jetson's home. It overwrites `~/Makefile` there: edit it in the repo |
 | `make jet-serial` | Logs in over the USB serial port, when SSH does not work |
@@ -35,7 +36,7 @@ On the Jetson, from its home:
   make jet-key
   ```
 
-  `sudo` on the Jetson still asks for the password. After a flash, repeat `make jet-key`: it also forgets the old identity saved for that address, so run it only when you know the Jetson was flashed or replaced.
+  `sudo` on the Jetson still asks for the password. After a flash, run `make jet-forget`, then `make jet-key` again.
 - No setting changes on the laptop. SSH adds the Jetson to `~/.ssh/known_hosts`.
 
 ### How the internet sharing works
@@ -72,7 +73,7 @@ Two problems on JetPack 7.2.1, both fixed by `make usb`, which `make setup` incl
 | `make jet-ssh` times out | Wait 1–2 minutes after power-on. Then `make jet-serial`, and `make check` on the Jetson |
 | `make jet-serial` finds no port | Use a USB-A to USB-C cable (on a Mac, through a hub): the USB-A side is always the host. Check that the cable carries data, and on a Mac allow the accessory if asked |
 | `usb1 (Mac link)` fails in `make check` | `sudo systemctl restart usb1-up`, from the serial login |
-| `REMOTE HOST IDENTIFICATION HAS CHANGED` | Expected after a flash: `make jet-key`, or `ssh-keygen -R 192.168.55.1` without a key |
+| `REMOTE HOST IDENTIFICATION HAS CHANGED` | Expected after a flash or with a new Jetson: `make jet-forget`. Otherwise do not: something else is answering at that address. To be sure, compare the fingerprint with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`, run on the Jetson in `make jet-serial` |
 | `Could not get lock /var/lib/apt/lists/lock` | Ubuntu's own refresh is retrying offline: `make update` stops it. Never delete the lock file |
 | `docker`: `permission denied` | Log out and in again. If it stays, `make check` |
 | `make check` says `FAIL Reboot` | An update or a USB fix waits for it: `sudo reboot` |
@@ -119,6 +120,8 @@ make jet-clock
 make jet-sync
 make jet-ssh
 ```
+
+If SSH says `REMOTE HOST IDENTIFICATION HAS CHANGED`, this PC knew the Jetson before the flash, or another one: `make jet-forget` first.
 
 If there is no connection, use a USB-A to USB-C cable: before the fixes, a USB-C to USB-C cable works only sometimes.
 

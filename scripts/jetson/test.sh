@@ -51,6 +51,7 @@ case $1 in -r) cat "$ROOT/running" ;; -sm) echo "${FAKE_PC:-Linux aarch64}" ;; e
 S
 cat >"$bin/sudo" <<'S'
 #!/bin/bash
+echo "$*" >>"$ROOT/sudo_log"
 while [[ $1 == *=* ]]; do export "$1"; shift; done
 exec "$@"
 S
@@ -246,4 +247,22 @@ df() { printf 'Avail\n100G\n'; }; export -f df
 flash <"$ROOT/in" || true
 t "flash: stops on a bad download" said "does not match NVIDIA's hash"
 t "  before unpacking" fails ls "$tegra"
+
+# The same with good downloads: tar unpacks NVIDIA's tools, which note how they were called.
+cat >"$bin/tar" <<'S'
+#!/bin/bash
+[ "$1" = xf ] || exit 0
+mkdir -p Linux_for_Tegra/tools
+for f in tools/l4t_flash_prerequisites.sh apply_binaries.sh tools/l4t_create_default_user.sh; do
+    printf '#!/bin/bash\necho "%s $*" >>"$ROOT/tools_log"\n' "$f" >"Linux_for_Tegra/$f"; chmod +x "Linux_for_Tegra/$f"
+done
+S
+chmod +x "$bin/tar"
+# shellcheck disable=SC2329  # called by flash.sh
+sha1sum() { :; }; export -f sha1sum
+printf 's3 cr*t\ns3 cr*t\nno\n' >"$ROOT/in"
+flash <"$ROOT/in" || true
+t "flash: creates the user with the typed password" grep -qF -- '-u jetson -p s3 cr*t -n f1tenth' "$ROOT/tools_log"
+t "  which sudo never logs" fails grep -F 's3 cr*t' "$ROOT/sudo_log"
+t "  and the folder is ready for a second Jetson" test -e "$tegra/.f1tenth_ready"
 echo "all passed"

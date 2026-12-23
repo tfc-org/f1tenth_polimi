@@ -51,7 +51,10 @@ if [ ! -e Linux_for_Tegra/.f1tenth_ready ]; then
         sudo ./tools/l4t_flash_prerequisites.sh
         sudo ./apply_binaries.sh
         # Creates the user here, so the first boot needs no screen.
-        sudo ./tools/l4t_create_default_user.sh -u jetson -p "$password" -n f1tenth --accept-license
+        # The password goes through stdin: sudo writes its arguments to the system log.
+        # shellcheck disable=SC2016  # expanded by the inner shell
+        printf '%s\n' "$password" | sudo bash -c 'IFS= read -r p
+            exec ./tools/l4t_create_default_user.sh -u jetson -p "$p" -n f1tenth --accept-license'
     )
     touch Linux_for_Tegra/.f1tenth_ready
 fi
