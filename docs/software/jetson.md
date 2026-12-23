@@ -2,7 +2,7 @@
 
 The car's Jetson (Yahboom "SUB" kit, Orin Nano Super 8 GB) runs JetPack 7.2.2: Jetson Linux 39.2.2, Ubuntu 24.04. This page covers the system under the containers: reaching it over USB-C, giving it internet, its permanent USB fixes, and [setting up a new one from scratch](#a-new-jetson-from-scratch). The `jet` container is in [Docker](docker.md#car-bringup-jet).
 
-State on 23 December 2026: flashed, upgraded, reached from a Mac over USB-C, Docker with the NVIDIA runtime installed. `nvidia-jetpack` (CUDA) and the `jet` image are not there yet.
+State on 23 December 2026: flashed, upgraded, reached from a Mac over USB-C, Docker with the NVIDIA runtime installed. The `jet` container runs and the workspace builds in it. `nvidia-jetpack` (CUDA) is not installed yet.
 
 ## Every day
 
