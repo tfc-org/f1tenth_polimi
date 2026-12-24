@@ -88,7 +88,7 @@
     "Plot!gyro": {
       "paths": [
         {
-          "timestampMethod": "receiveTime",
+          "timestampMethod": "headerStamp",
           "value": "/camera/gyro_accel/sample.angular_velocity.x",
           "enabled": true,
           "label": "gyro x (rad/s)",
@@ -96,7 +96,7 @@
           "color": "#f5774d"
         },
         {
-          "timestampMethod": "receiveTime",
+          "timestampMethod": "headerStamp",
           "value": "/camera/gyro_accel/sample.angular_velocity.y",
           "enabled": true,
           "label": "gyro y (rad/s)",
@@ -104,7 +104,7 @@
           "color": "#5cd6a9"
         },
         {
-          "timestampMethod": "receiveTime",
+          "timestampMethod": "headerStamp",
           "value": "/camera/gyro_accel/sample.angular_velocity.z",
           "enabled": true,
           "label": "gyro z (rad/s)",
