@@ -246,6 +246,7 @@ touch "$ROOT/say_no"
 setup || true
 t "make setup: upgrade declined" said 'Not upgraded'
 t "  installs nothing" fails logged '--no-download'
+t "  NVIDIA's Docker installer is already blocked" grep -qx 'ConditionPathExists=!/' "$ROOT/etc/systemd/system/nv-install-docker.service.d/f1tenth.conf"
 rm "$ROOT/say_no"
 t "make setup: first run asks for a reboot" fails setup
 t "  and says so" said "sudo reboot"
