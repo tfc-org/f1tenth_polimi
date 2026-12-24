@@ -18,6 +18,7 @@ JET_HOST ?= jetson@192.168.55.1
 JET_KEY ?=
 JET_PROXY_PORT ?= 1080
 SENSORS ?= both
+PROFILE ?= 720p30
 JET_SERIAL ?= $(firstword $(wildcard /dev/cu.usbmodem* /dev/ttyACM*))
 export SERVICE FOXGLOVE_PORT FOXGLOVE JOY_PORT
 
@@ -55,6 +56,7 @@ help: ## Show this help
 		JET_KEY "$(JET_KEY)" "jet-ssh, jet-key, jet-sync, jet-clock, jet-view: SSH private key; empty = ssh's own keys, or the password" \
 		JET_PROXY_PORT "$(JET_PROXY_PORT)" "jet-ssh: port on the Jetson that leads to this computer's internet" \
 		SENSORS "$(SENSORS)" "jet-view: both, lidar or camera" \
+		PROFILE "$(PROFILE)" "jet-view: camera size and rate, 720p30 | 720p60 | 480p60 | 360p90 (compared in docs/software/docker.md)" \
 		JET_SERIAL "$(JET_SERIAL)" "jet-serial: the Jetson's serial port; found when unset"
 	@printf "\nDefaults for this checkout: local.mk (see local.mk.example). Details: \033[4mscripts/sim/README.md\033[0m, docs/software/simulator.md, docs/software/jetson.md\n\n"
 
@@ -120,8 +122,8 @@ jet-sync: ## Copy the Jetson's Makefile and setup files to its home (overwrites 
 jet-clock: ## Set the Jetson's clock from this computer (it can restart in 1970 without internet)
 	$(JET_SSH) -t $(JET_HOST) "sudo date -s @$$(date +%s)"
 
-jet-view: ## Show the car's LiDAR and camera in Foxglove, Ctrl+C stops them [SENSORS=both|lidar|camera]
-	@SENSORS="$(SENSORS)" JET_HOST="$(JET_HOST)" bash scripts/jetson/view.sh $(JET_SSH)
+jet-view: ## Show the car's LiDAR and camera in Foxglove, Ctrl+C stops them [SENSORS=both|lidar|camera, PROFILE]
+	@SENSORS="$(SENSORS)" PROFILE="$(PROFILE)" JET_HOST="$(JET_HOST)" bash scripts/jetson/view.sh $(JET_SSH)
 
 jet-serial: ## Log in over the USB serial port, when SSH is down [JET_SERIAL]
 	@test -n "$(JET_SERIAL)" || { echo "no serial port found: is the Jetson on, and its USB-C port connected?" >&2; exit 1; }

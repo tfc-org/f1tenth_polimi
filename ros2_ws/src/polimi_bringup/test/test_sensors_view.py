@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from polimi_bringup.selection import CAMERA_VIEW_ARGUMENTS, FOXGLOVE_VIEW, LIDAR_ARGUMENTS
+from polimi_bringup.selection import CAMERA_PROFILES, FOXGLOVE_VIEW, LIDAR_ARGUMENTS, camera_view_arguments
 
 REPO = pathlib.Path(__file__).parents[4]
 LAYOUT = REPO / 'ros2_ws' / 'config' / 'foxglove' / 'sensors.json'
@@ -34,4 +34,19 @@ def test_the_lidar_is_where_make_lidar_puts_it() -> None:
 
 
 def test_the_camera_does_not_search_the_lidars_network() -> None:
-    assert CAMERA_VIEW_ARGUMENTS['enumerate_net_device'] == 'false'
+    assert camera_view_arguments('720p30')['enumerate_net_device'] == 'false'
+
+
+def test_a_profile_sets_the_colour_mode() -> None:
+    arguments = camera_view_arguments('480p60')
+    assert [arguments[f'color_{k}'] for k in ('width', 'height', 'fps', 'format')] == ['848', '480', '60', 'YUYV']
+
+
+def test_make_help_and_the_docs_list_every_profile() -> None:
+    if not JETSON.exists():
+        pytest.skip('only src is mounted')
+    help_line = next(line for line in (REPO / 'Makefile').read_text().splitlines() if line.startswith('\t\tPROFILE '))
+    docs = (REPO / 'docs' / 'software' / 'docker.md').read_text()
+    for name, (width, height, rate, mode) in CAMERA_PROFILES.items():
+        assert name in help_line
+        assert f'| `{name}` | {width}×{height} at {rate} | {mode} |' in docs

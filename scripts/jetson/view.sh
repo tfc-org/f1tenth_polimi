@@ -23,4 +23,4 @@ trap 'kill "$waiter" 2>/dev/null || true' EXIT
 
 "$@" -t -o ExitOnForwardFailure=yes -L "localhost:$port:127.0.0.1:8765" "$JET_HOST" \
     "test -f jetson/sensors_view.sh || { echo 'jetson/sensors_view.sh is missing on the Jetson: make jet-sync' >&2; exit 1; }
-     exec bash jetson/sensors_view.sh $(printf %q "${SENSORS:-both}")"
+     exec bash jetson/sensors_view.sh $(printf '%q ' "${SENSORS:-both}" "${PROFILE:-}")"
