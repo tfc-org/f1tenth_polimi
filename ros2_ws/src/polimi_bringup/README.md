@@ -30,7 +30,7 @@ Only `/ackermann_cmd` goes from the stack to the hardware; every other row comes
 | `/odom` | `Odometry` | `vesc_to_odom` | `odom_model` |
 | TF `odom → base_link` | TF | `vesc_to_odom` | `odom_model` |
 | camera image, info | `Image`, `CameraInfo` | `orbbec_camera` | `camera_model` |
-| IMU | `Imu` | `orbbec_camera` | `imu_model`, deferred until OI-08 |
+| IMU | `Imu` | `orbbec_camera` | `imu_model`, planned |
 | TF `base_link → laser`, `camera_link` | static TF | `car.launch.py`, from `config/car/*.yaml` | `polimi_sim`, from the same files |
 
 `/drive` (`AckermannDriveStamped`) is inside the stack, not part of the interface: any controller writes it, and it enters the mux at priority 10. The simulator's own topics (`/sim/*`, `ego_racecar/*`, the `sim_world` frame) are for debugging and scoring; the stack never reads them.

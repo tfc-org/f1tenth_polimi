@@ -52,7 +52,7 @@ This document defines how the simulator stands in for the car: what the gym comp
 \dec\ agreed \quad \planned\ decided, not built yet \quad \deferred\ designed, built only when its trigger comes (Open Items) \quad \prop\ proposed, waiting for the team's confirmation \quad \tbd\ open \quad [MEASURE] replace with a measurement on the car \quad [VERIFY] check against the real driver or firmware.
 
 \begin{caveat}
-\textbf{Today versus target.} Built today: ROS~2 Jazzy images; f1tenth\_gym \code{dev-jax} pinned by \code{GYM\_REF} in \code{docker/ros/Dockerfile}; our fork \code{f1tenth\_gym\_polimi} of the \code{dev-jazzy} bridge as the submodule \code{ros2\_ws/src/f1tenth\_gym\_ros}, with \code{polimi\_sim} inside (the LiDAR, camera, actuation, odometry and teleop models, labelled default configs and the config overlay); walled tracks and the room world with a taped track; and the track monitor. The mux is the stack's: \code{polimi\_bringup}'s \code{stack.launch.py hw:=sim} starts it next to the simulator (DEC-09). Planned, in the build order of the \code{TDD\_F1tenth} plan: the camera's bag replay. Planned parts are marked \planned. The IMU, the localization monitor and some camera and world extras are deferred until a decision needs them (S-12 to S-15).
+\textbf{Today versus target.} Built today: ROS~2 Jazzy images; f1tenth\_gym \code{dev-jax} pinned by \code{GYM\_REF} in \code{docker/ros/Dockerfile}; our fork \code{f1tenth\_gym\_polimi} of the \code{dev-jazzy} bridge as the submodule \code{ros2\_ws/src/f1tenth\_gym\_ros}, with \code{polimi\_sim} inside (the LiDAR, camera, actuation, odometry and teleop models, labelled default configs and the config overlay); walled tracks and the room world with a taped track; and the track monitor. The mux is the stack's: \code{polimi\_bringup}'s \code{stack.launch.py hw:=sim} starts it next to the simulator (DEC-09). Planned, in the build order of the \code{TDD\_F1tenth} plan: the camera's bag replay, the IMU, the localization monitor. Planned parts are marked \planned. The IMU (S-12) and the localization monitor (S-13) are planned since 24 Dec 2026 (RASD OI-08, OI-01); some camera and world extras are deferred until a decision needs them (S-14, S-15).
 \end{caveat}
 
 % ============================================================================
@@ -68,7 +68,6 @@ The stack is a black box: it talks to the car and to the simulator through the s
 \begin{tikzpicture}[
     built/.style={},
     plan/.style={densely dashed},
-    defer/.style={dotted, thick},
     port/.style={data, text width=4.7cm, minimum height=0.78cm, minimum width=4.9cm},
     carn/.style={ext, text width=3.3cm, minimum height=0.78cm, minimum width=3.5cm},
     simn/.style={svc, text width=3.3cm, minimum height=0.78cm, minimum width=3.5cm},
@@ -91,7 +90,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
       0.0/scan/{\code{/scan}, frame \code{laser}}/built,
      -1.1/odom/{\code{/odom}, TF \code{odom}\arrowto\code{base\_link}}/built,
      -2.2/cam/{\code{/camera/color/image\_raw},\\\code{camera\_info}}/built,
-     -3.3/imu/{\code{/camera/gyro\_accel/sample}}/defer,
+     -3.3/imu/{\code{/camera/gyro\_accel/sample}}/plan,
      -4.4/stf/{static TF \code{base\_link}\arrowto\\\code{laser}, \code{camera\_link}}/built,
      -5.5/joy/{\code{/joy} (deadman, e-stop)}/built,
      -6.6/tel/{\code{/teleop\_key} (keyboard, 90)}/built,
@@ -102,7 +101,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
   \node[carn] (cscan) at (2.4,0.0)  {\code{orbbec\_camera}, SL450};
   \node[carn] (codom) at (2.4,-1.1) {\code{vesc\_to\_odom}};
   \node[carn] (ccam)  at (2.4,-2.2) {\code{orbbec\_camera}, 335L};
-  \node[carn, defer] (cimu) at (2.4,-3.3) {\code{orbbec\_camera}, IMU};
+  \node[carn, plan] (cimu) at (2.4,-3.3) {\code{orbbec\_camera}, IMU};
   \node[carn, plan] (cstf) at (2.4,-4.4) {\code{car.launch.py}};
   \node[carn] (cjoy)  at (2.4,-5.5) {\code{joy\_node}};
   \node[carn] (ctel)  at (2.4,-6.6) {none by default};
@@ -111,16 +110,16 @@ The stack is a black box: it talks to the car and to the simulator through the s
   \node[simn] (sscan) at (14.8,0.0)  {\code{lidar\_model}};
   \node[simn] (sodom) at (14.8,-1.1) {\code{odom\_model}};
   \node[simn] (scam) at (14.8,-2.2) {\code{camera\_model}; a bag\\(\code{camera\_source:=}) planned};
-  \node[simn, defer] (simu) at (14.8,-3.3) {\code{imu\_model}};
+  \node[simn, plan] (simu) at (14.8,-3.3) {\code{imu\_model}};
   \node[simn] (sstf)  at (14.8,-4.4) {\code{sim\_car.launch.py}};
   \node[simn] (sjoy) at (14.8,-5.5) {\code{joy\_udp}, from\\\code{make joy} on the host};
   \node[simn] (stel)  at (14.8,-6.6) {\code{teleop\_bridge}};
   \node[simn] (sack)  at (14.8,-7.7) {\code{actuation\_model}};
 
-  \foreach \n/\s in {scan/built, odom/built, cam/plan, imu/defer, stf/plan, joy/built, tel/built} {
+  \foreach \n/\s in {scan/built, odom/built, cam/plan, imu/plan, stf/plan, joy/built, tel/built} {
     \draw[http, \s] (c\n.east) -- (p\n.west);
   }
-  \foreach \n/\s in {scan/built, odom/built, cam/built, imu/defer, stf/built, joy/built, tel/built} {
+  \foreach \n/\s in {scan/built, odom/built, cam/built, imu/plan, stf/built, joy/built, tel/built} {
     \draw[http, \s] (s\n.west) -- (p\n.east);
   }
   \draw[http] (pack.west) -- (cack.east);
@@ -141,13 +140,12 @@ The stack is a black box: it talks to the car and to the simulator through the s
   \draw[http] (gym.east) -- (17.35,-10.35) -- node[lbl, pos=0.3, fill=white, rotate=90] {truth pose} (17.35,0.0) -- (sscan.east);
   \draw[http] (17.35,-1.1) -- (sodom.east);
   \draw[http] (17.35,-2.2) -- (scam.east);
-  \draw[http, defer] (17.35,-3.3) -- (simu.east);
+  \draw[http, plan] (17.35,-3.3) -- (simu.east);
 
   % legend
   \node[font=\sffamily\scriptsize\bfseries, anchor=north west] at (0.45,-9.0) {lines and borders};
   \draw[http] (0.55,-9.65) -- (1.55,-9.65);        \node[font=\sffamily\scriptsize, anchor=west] at (1.65,-9.65) {built};
   \draw[http, plan] (0.55,-10.15) -- (1.55,-10.15); \node[font=\sffamily\scriptsize, anchor=west] at (1.65,-10.15) {planned};
-  \draw[http, defer] (0.55,-10.65) -- (1.55,-10.65); \node[font=\sffamily\scriptsize, anchor=west] at (1.65,-10.65) {deferred};
   \node[data, minimum width=1.0cm, minimum height=0.4cm, inner sep=1pt] at (1.05,-11.3) {};
   \node[font=\sffamily\scriptsize, anchor=west] at (1.65,-11.3) {car-interface topic};
   \node[font=\sffamily\scriptsize, anchor=north west, text width=4.6cm, align=left] at (0.45,-11.75) {%
@@ -156,7 +154,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
 Truth: \code{/ego\_racecar/odom}, TF \code{sim\_world}\arrowto\\\code{ego\_racecar/base\_link}; all \code{/sim/*}.};
 \end{tikzpicture}
 % END shared-figure car-interface
-\caption{The car interface. The stack sits in the middle and sees only the topics in its box; the car (left) and the simulator (right) serve each one under the same name. Below, the simulator's own nodes and topics: truth, control and evaluation, which the stack never reads. Dashed: planned; dotted: deferred.}\label{fig:iface}
+\caption{The car interface. The stack sits in the middle and sees only the topics in its box; the car (left) and the simulator (right) serve each one under the same name. Below, the simulator's own nodes and topics: truth, control and evaluation, which the stack never reads. Dashed: planned.}\label{fig:iface}
 \end{docfigure}
 
 \subsection{Component View}
@@ -247,7 +245,7 @@ DEC-09 & The mux leaves the simulator after the Jazzy migration \dec & Follows \
 DEC-10 & The simulator's own names live under \code{/sim} and \code{sim\_world} \dec & The truth frame becomes \code{sim\_world} (a fork parameter \code{truth\_frame}, default \code{map} as upstream); the gym's map is remapped to \code{/sim/map} and its reset input to \code{/sim/initialpose}. \code{/map}, \code{map} and \code{/initialpose} then belong to SLAM and AMCL, as on the car: giving AMCL an initial pose no longer teleports the car, and the stack cannot reach the truth through TF. Only \code{truth\_frame} changes the bridge (one parameter, upstream's default kept); the remaps name their node (\code{bridge:/initialpose}, \code{map\_server:/map}), so upstream's launch and its \code{foxglove\_bridge} stay untouched; checked with the simulator running (gate G-0b), so the fallback \code{start\_foxglove} is not needed. \\
 DEC-11 & One world source file generates everything the simulator needs & Room, objects with a height, tape and start in one hand-edited file; a generator writes the collision map, the LiDAR slice, the camera scene and the tape truth from it, so a layout change is one edit and one command, and the LiDAR, the collisions and the camera never disagree. \\
 DEC-12 & The camera draws flat-shaded polygons with OpenCV, with no imperfections & What closed-loop work needs is correct geometry (the real intrinsics and mount) and the driver's topics and timing. A per-pixel ray tracer, off-screen OpenGL, Gazebo and photoreal simulators were considered: slower, new dependencies or no Apple Silicon. Robustness to real images is developed on camera bags of the real tape; imperfections are added only when a real-versus-simulated comparison shows the stack needs one (S-10). \\
-DEC-13 & The IMU is planar truth motion plus lever arm, noise and bias \deferred & Only the \code{odom} EKF (RASD OI-08), option B and exercise 5 use it, so it is built when one of them is decided (S-12). Body pitch and roll are not simulated. \\
+DEC-13 & The IMU is planar truth motion plus lever arm, noise and bias \planned & Used by the \code{odom} EKF (RASD OI-08), option B and exercise 5; the first two were decided on 24 Dec 2026 (S-12). Body pitch and roll are not simulated. \\
 DEC-14 & Leaving the track is measured, not felt \dec & Tape stops nothing (RASD C-005), so \code{track\_monitor} scores it from the truth: off track when the CoG's lateral offset exceeds $\mathit{width}/2 + \mathit{tape\ width} + \mathit{track\ width}/2$, i.e.\ all four wheels past a tape's outer edge for a car aligned with the track. Heading is ignored: a simpler stand-in for per-wheel contact patches. \\
 DEC-15 & Default configs in the fork, measured car configs in our repo \dec & The fork ships labelled defaults (stock f1tenth vehicle, datasheet sensors), never our measured car, so it runs on its own. Our \code{ros2\_ws/config/} is passed as \code{config\_dir}; for each file the launch takes ours if present, else the default, and logs which. \\
 DEC-16 & The simulator's design lives in this document \dec & One source of truth with release history; the fork's README stays short and points here (8 Nov 2026). \\
@@ -390,7 +388,7 @@ The Gemini 335L colour stream as \code{orbbec\_camera} publishes it, with its de
 \end{itemize}
 
 \subsubsection{\code{imu\_model}}\label{sec:imu}
-\deferred\ (S-12). When built: \code{/camera/gyro\_accel/sample} (\code{sensor\_msgs/Imu}), frame \code{camera\_accel\_gyro\_optical\_frame}, 200\,Hz, ranges 4\,g and 1000\textdegree/s with clipping, no orientation, as the driver with synced output. Gyro $=$ yaw rate from the truth twist. Accelerometer $=$ specific force at the IMU: the CoG acceleration (differentiated truth velocity, low-pass) plus the lever-arm terms, plus $g$ along body $z$, rotated into the optical frame. Noise density, bias random walk and constant bias per axis, seeded [VERIFY]. Physics runs at 100\,Hz, so content above 50\,Hz is only noise. After a truth jump the differentiator restarts, so contacts give no spikes.
+\planned\ (S-12). When built: \code{/camera/gyro\_accel/sample} (\code{sensor\_msgs/Imu}), frame \code{camera\_accel\_gyro\_optical\_frame}, 200\,Hz, ranges 4\,g and 1000\textdegree/s with clipping, no orientation, as the driver with synced output. Gyro $=$ yaw rate from the truth twist. Accelerometer $=$ specific force at the IMU: the CoG acceleration (differentiated truth velocity, low-pass) plus the lever-arm terms, plus $g$ along body $z$, rotated into the optical frame. Noise density, bias random walk and constant bias per axis, seeded [VERIFY]. Physics runs at 100\,Hz, so content above 50\,Hz is only noise. After a truth jump the differentiator restarts, so contacts give no spikes.
 
 \subsubsection{Evaluation}\label{sec:eval}
 From the truth only; the stack never reads it.
@@ -398,7 +396,7 @@ From the truth only; the stack never reads it.
   \item \textbf{\code{track\_monitor}:} progress along the centre line, tracked within a window so a hairpin or a chicane cannot jump it to the other part of the track; a lap counts only after all checkpoints (default 10) in order; signed lateral offset of the CoG; off track by DEC-14; collisions per lap; a lap with a collision or a jump is invalid. Topics \code{/sim/eval/} \code{on\_track}, \code{lateral\_offset}, \code{progress}, \code{lap}, \code{lap\_time}, \code{collisions}; one CSV line per lap in \code{\textasciitilde/ws/runs/} (time, valid, maximum offset, time off track, mean path error).
   \item \textbf{Line detection score} \planned\ (\code{track\_monitor}, \code{render} only): each path from line detection goes to \code{base\_link} through the stack's TF at the path's stamp, then to \code{sim\_world} through the truth pose at the same stamp, so odometry drift cancels and the score holds whether OI-02 picks \code{base\_link} or \code{odom}. The distance of its points to the tape centre line gives \code{/sim/eval/path\_error\_mean} and \code{path\_error\_max} (m). The path must carry the image's stamp, or latency enters the score. Replay has no truth: there, detection is judged by eye in Foxglove.
   \item \textbf{Simulator health:} \code{/sim/health/physics\_rate} (distinct truth poses per second while moving, expected 100) and \code{odom\_rate} (expected 250), with a warning below 95\,\%, so rendering that starves the gym shows.
-  \item \textbf{\code{localization\_monitor}} \deferred\ (S-13), with option B: the stack's \code{map}\arrowto\code{base\_link} against the truth after a fitted SE(2) alignment, errors per lap and per speed bin. It would score AC-V2-B in the simulator.
+  \item \textbf{\code{localization\_monitor}} \planned\ (S-13), with option B: the stack's \code{map}\arrowto\code{base\_link} against the truth after a fitted SE(2) alignment, errors per lap and per speed bin. It will score AC-V2-B in the simulator.
   \item \code{ros2\_ws/runs/}, git-ignored, is bind-mounted at \code{\textasciitilde/ws/runs} in every image.
 \end{itemize}
 
@@ -431,7 +429,7 @@ World & a track bounded by walls & the same, or a room with furniture and a tape
 \code{/scan} & 250\,Hz, all beams at one instant, frame \code{ego\_racecar/laser} & 40\,Hz, rotating-sensor timing and motion distortion, frame \code{laser}; in a room, the slice at laser height, tape invisible & SL450 driver \\
 Scan errors & Gaussian noise & noise, dropouts, grazing loss, 15\,m low-reflectivity limit, mixed pixels & real \\
 Camera & none & the 335L's colour stream, topics and geometry, drawn without imperfections; a replayed bag, open loop \planned & Gemini 335L \\
-IMU & none & \deferred\ planar motion, lever arm, noise and bias (S-12) & Gemini 335L IMU \\
+IMU & none & \planned\ planar motion, lever arm, noise and bias (S-12) & Gemini 335L IMU \\
 Command path & \code{/drive} straight into physics, held forever & \code{/drive} \arrowto\ \code{ackermann\_mux} \arrowto\ \code{actuation\_model} & mux \arrowto\ VESC \\
 Actuation & ideal & command delay, VESC timeout, servo delay and rate, accel and brake limits & VESC, servo \\
 Odometry & truth in \code{map} & speed scale error and noise, yaw rate from the commanded steering; drifts & \code{vesc\_to\_odom} \\
@@ -479,13 +477,13 @@ Every pose the simulator takes or gives (\code{sx}, \code{sy}, \code{stheta}, \c
 \toprule
 \hd{Requirement} & \hd{Component(s)} & \hd{Test(s)} \\
 \midrule
-\code{FR-SIM-001} & model nodes, camera model, configs (DEC-01, DEC-02, DEC-11); IMU model deferred (S-12) & \code{ros2 topic info} and \code{tf2\_echo} against the car interface \\
+\code{FR-SIM-001} & model nodes, camera model, configs (DEC-01, DEC-02, DEC-11); IMU model planned (S-12) & \code{ros2 topic info} and \code{tf2\_echo} against the car interface \\
 \code{FR-SIM-002} & mux, \code{actuation\_model} timeouts; locks and AEB with \code{TDD\_F1tenth} & AC-V1-04 in the simulator \\
 \code{FR-SIM-003} & two frame trees, \code{/sim} namespace (DEC-04, DEC-10) & no stack node subscribes to \code{ego\_racecar/*}, \code{/sim/*} or looks up \code{sim\_world} \\
 \code{NFR-POR-001} & \code{arm} and \code{x86} images & the same \code{simcar} on both \\
 \code{FR-LIN-001} & \code{camera\_model}, bag replay, \code{track\_monitor} & path error with \code{render}; bags of the real tape \\
 \code{AC-V1-02} & room world, \code{camera\_model}, \code{track\_monitor} & laps on track in the simulator, measured by \code{/sim/eval/*} \\
-\code{AC-V2-B} & \code{localization\_monitor}, deferred with option B (S-13) & fused pose against the truth per speed bin \\
+\code{AC-V2-B} & \code{localization\_monitor}, planned with option B (S-13) & fused pose against the truth per speed bin \\
 \bottomrule
 \end{tabularx}
 
@@ -545,8 +543,8 @@ S-07 & Camera mount [DECIDE] & Height, pitch and position, chosen with \code{ren
 S-09 & Laps \dec & \code{track\_monitor}'s laps (ordered checkpoints, valid flag), not the bridge's \code{lap\_count} and \code{lap\_time}: those count from the centre line's first point, only when a reference line is next to the map, and can't be placed independently (11 Nov 2026). \\
 S-10 & Camera imperfections (optional) & Deferred: noise, blur, YUYV colour, latency, drops, body pitch, IR and depth are added only when a real-versus-simulated comparison shows the stack needs one. \\
 S-11 & Contacts on the JAX gym & Read in the code (10 Nov 2026): \code{/ego\_racecar/collision} is true on every physics step with penetration, not latched, sent at 250\,Hz, and may chatter during a long push; the truth-jump detector debounces it. Gate G-A (11 Nov 2026), full lock along spielberg's wall: it chatters, false for up to 0.19\,s between hits while the car slides, so the debounce is 0.3\,s (0.2\,s and above count one contact). \\
-S-12 & IMU model \deferred & Build \code{imu\_model} (\cref{sec:imu}) when RASD OI-08 is decided yes (EKF in the base platform) or option B is chosen. \\
-S-13 & Localization monitor \deferred & Build with option B, to score AC-V2-B in the simulator. \\
+S-12 & IMU model \planned & Build \code{imu\_model} (\cref{sec:imu}), before the EKF: RASD OI-08 is yes and option B is chosen (24 Dec 2026). It can be left out at launch, to test localization without it (RASD FR-LOC-004). \\
+S-13 & Localization monitor \planned & Build with option B (chosen 24 Dec 2026), to score AC-V2-B in the simulator. \\
 S-14 & Camera extras \deferred & Label images (for tuning segmentation; detection is scored on the path), \code{rational\_polynomial}, the car's nose in the image, colour randomisation: each when a consumer exists. \\
 S-15 & World extras \deferred & Height ranges and furniture macros, the surveyed tape lines (with S-04), missing stretches of tape, floor marks and photo. \\
 \bottomrule
