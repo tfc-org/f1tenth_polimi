@@ -2,7 +2,7 @@
 
 Power, wires, LED and network of the car's LiDAR. Source: [Orbbec datasheet V1.2](https://new-orbbec3d-s3.s3.amazonaws.com/wp-content/uploads/2025/03/11032220/Orbbec-Pulsar-Series-SL450-Datasheet-V1.2.pdf), unless noted. Why this LiDAR: `TDD_F1tenth`, Hardware Selection. Its driver: [Docker, car bringup](../../docs/software/docker.md#car-bringup-jet).
 
-State on 24 December 2026: powered on the bench from a 12 V DC, 1.5 A adapter. Not connected to the Jetson yet.
+State on 24 December 2026: powered on the bench from a 12 V DC, 1.5 A adapter, connected to the Jetson at `192.168.213.100`. Its driver has not run yet.
 
 ## Power
 
@@ -39,8 +39,17 @@ Insulate blue and white separately: touching 12 V can damage the LiDAR. Leave th
 
 ## Network
 
-- Factory address `192.168.1.100`, mask `255.255.255.0`, UDP port 2228.
-- It takes the Jetson's only Ethernet port. The Jetson needs a fixed address in the same network, for example `192.168.1.10/24`. A Wi-Fi network that also uses `192.168.1.x` clashes with it.
+| | Address |
+|---|---|
+| Our LiDAR | `192.168.213.100`, mask `255.255.255.0`, UDP port 2228 |
+| The Jetson's Ethernet port, which it takes | `192.168.213.10/24` |
+| A new LiDAR, from the factory | `192.168.1.100`, same mask and port |
+
+- **A new LiDAR, or a new Jetson:** connect and power the LiDAR, wait 30 seconds, then `make lidar` on the [Jetson](../../docs/software/jetson.md#the-lidars-address). It sets both sides.
+- **Why not the factory address:** many Wi-Fi networks use `192.168.1.x` too. On one of them the Jetson sends the replies meant for the Wi-Fi to the LiDAR's cable, and SSH over Wi-Fi hangs.
+- **What can still clash:** a Wi-Fi on exactly `192.168.213.x`. Routers rarely use it, but some Android hotspots pick a random `192.168.x.x`: restart the hotspot. SSH over USB-C works in any case.
+- **Only `192.168.x.x` works:** our LiDAR (firmware V2.2.4.5) refused `198.18.x.x`, `10.x.x.x` and `172.30.x.x` with response `01 01`, although Orbbec's protocol document lists no such limit. Orbbec [says](https://github.com/orbbec/OrbbecSDK_v2/pull/152) that changing the address "still has some limitations on the hardware side".
+- It ignores every command until it gets "connect" (register `0x0109`), and a new address counts only after a save and a reboot. [`lidar_ip.py`](../../scripts/jetson/home/jetson/lidar_ip.py) does all of this.
 
 ## Mounting
 

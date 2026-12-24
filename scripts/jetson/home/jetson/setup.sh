@@ -32,21 +32,25 @@ if [ -z "${TMUX:-}" ]; then
     exec bash check.sh
 fi
 
-step "1/3 Upgrade all packages"
+step "1/4 Upgrade all packages"
 bash apt.sh update
 bash apt.sh upgrade
 
 # After the upgrade, which resets NVIDIA's USB config.
-step "2/3 USB fixes"
+step "2/4 USB fixes"
 bash usb.sh setup
 
 # Docker needs the modules of the running kernel.
 if reboot_pending; then exit 0; fi
 
-step "3/3 Docker with the NVIDIA runtime"
+step "3/4 Docker with the NVIDIA runtime"
 bash apt.sh install docker.io docker-compose-v2 nvidia-container-toolkit
 usermod -aG docker "$user"
 if ! grep -qs '"nvidia"' "$ROOT/etc/docker/daemon.json"; then
     nvidia-ctk runtime configure --runtime=docker
     systemctl restart docker
 fi
+
+# Last, and never fatal: the LiDAR is often not connected yet.
+step "4/4 LiDAR address"
+bash lidar.sh || echo "The LiDAR's address is not set, see above. The rest is done."

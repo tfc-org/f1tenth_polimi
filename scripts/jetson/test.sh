@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests setup.sh, usb.sh, apt.sh and check.sh on a fake Jetson, and flash.sh on a fake PC. Needs GNU tools: on a Mac, run it in a container from the repo root:
+# Tests setup.sh, usb.sh, lidar.sh, apt.sh and check.sh on a fake Jetson, and flash.sh on a fake PC. Needs GNU tools: on a Mac, run it in a container from the repo root:
 #   docker run --rm -v "$PWD/scripts/jetson:/t:ro" ubuntu:22.04 bash /t/test.sh
 set -euo pipefail
 
@@ -42,8 +42,35 @@ esac
 S
 cat >"$bin/ip" <<'S'
 #!/bin/bash
+case $1 in
+route) cat "$ROOT/default_route" 2>/dev/null; exit 0 ;;
+addr) echo "ip $*" >>"$ROOT/log"; if [ "$2" = add ]; then touch "$ROOT/temp_ip"; else rm "$ROOT/temp_ip"; fi; exit ;;
+esac
 [ -s "$ROOT/link" ] || { echo 'Device "usb1" does not exist.' >&2; exit 1; }
 cat "$ROOT/link"
+S
+# Like the real one: a missing connection is an error, and "up" is one without a cable.
+cat >"$bin/nmcli" <<'S'
+#!/bin/bash
+con=$ROOT/con_lidar
+case "$*" in
+"-g ipv4.addresses con show lidar") [ -e "$con" ] || { echo "Error: lidar - no such connection profile." >&2; exit 10; }; cat "$con" ;;
+"con add "*" ipv4.addresses "*) for a; do [ "${was:-}" != ipv4.addresses ] || echo "$a" >"$con"; was=$a; done ;;
+"con mod lidar "*) [ -e "$con" ] || exit 10; for a; do [ "${was:-}" != ipv4.addresses ] || echo "$a" >"$con"; was=$a; done ;;
+"con up lidar") [ -e "$con" ] && [ "$(cat "$ROOT/sys/class/net/enP8p1s0/carrier")" = 1 ] || exit 4; touch "$ROOT/lidar_up" ;;
+*) exit 2 ;;
+esac
+S
+# The LiDAR answers only at its own address, and only from a Jetson address next to it.
+cat >"$bin/ping" <<'S'
+#!/bin/bash
+[ "${*: -1}" = "$(cat "$ROOT/lidar_at" 2>/dev/null)" ] || exit 1
+case ${*: -1} in 192.168.213.*) [ -e "$ROOT/lidar_up" ] ;; 192.168.1.*) [ -e "$ROOT/temp_ip" ] ;; esac
+S
+cat >"$bin/python3" <<'S'
+#!/bin/bash
+[ "$1 $2 $4" = "lidar_ip.py --ip --set" ] && [ "$3" = "$(cat "$ROOT/lidar_at")" ] && [ ! -e "$ROOT/refuses" ] || exit 1
+echo "$5" >"$ROOT/lidar_at"
 S
 cat >"$bin/uname" <<'S'
 #!/bin/bash
@@ -104,6 +131,8 @@ mkdir -p "$(dirname "$conf")" "$(dirname "$fmode")" "$ROOT/etc" "$ROOT/run" "$ol
 echo 6.8.12-1021-tegra >"$ROOT/running"
 reboot() { basename "$(find "$ROOT"/lib/modules/* -maxdepth 0 | sort -V | tail -n 1)" >"$ROOT/running"; rm -f "${ROOT:?}/run/"*; }
 # As after a finished setup.
+net=$ROOT/sys/class/net/enP8p1s0
+lidar() { bash "$src/lidar.sh" >"$ROOT/out" 2>&1; }
 docker_done() { touch "$ROOT/docker" "$ROOT/in_group"; nvidia-ctk; }
 docker_gone() { rm -rf "$ROOT/docker" "$ROOT/in_group" "$ROOT/etc/docker"; }
 setup() { SUDO_USER=jetson bash "$src/setup.sh" >"$ROOT/out" 2>&1; }
@@ -127,6 +156,8 @@ t "setup refuses without the ECM module" fails usb setup
 t "  and leaves the config alone" test "$(cat "$conf")" = "$stock"
 touch "$old/usb_f_ecm"
 docker_done
+mkdir -p "$net"; echo 0 >"$net/carrier"
+lidar
 t "check fails before setup" fails check
 
 t "setup" usb setup
@@ -157,6 +188,33 @@ t "  and setup repairs it" usb setup
 reboot
 t "  so check passes" check
 
+t "check: no LiDAR is not a failure" check_says '^  --.*LiDAR network'
+rm "$ROOT/con_lidar"
+t "check: no address for the LiDAR" check_says 'FAIL.*LiDAR network'
+echo "default via 10.0.0.1" >"$ROOT/default_route"
+t "lidar: leaves an Ethernet port with the internet alone" fails lidar
+t "  no connection made" fails ls "$ROOT/con_lidar"
+rm "$ROOT/default_route"
+t "lidar: no cable" lidar
+t "  the Jetson's side is ready" test "$(cat "$ROOT/con_lidar")" = 192.168.213.10/24
+echo 1 >"$net/carrier"
+t "lidar: cable, but nothing answers" fails lidar
+t "  and says so" said 'is it powered'
+echo 192.168.1.100 >"$ROOT/lidar_at"
+touch "$ROOT/refuses"
+t "lidar: the LiDAR refuses" fails lidar
+t "  the temporary address is gone" fails ls "$ROOT/temp_ip"
+rm "$ROOT/refuses"
+echo '192.168.1.10/24, 192.168.213.10/24' >"$ROOT/con_lidar"
+t "lidar: a new LiDAR is moved" lidar
+t "  to its address" grep -qx 192.168.213.100 "$ROOT/lidar_at"
+t "  the temporary address is gone" fails ls "$ROOT/temp_ip"
+t "  an old Jetson address is replaced" test "$(cat "$ROOT/con_lidar")" = 192.168.213.10/24
+t "check: the LiDAR answers" check_says 'OK.*LiDAR network'
+: >"$ROOT/log"
+t "lidar again" lidar
+t "  touches nothing" fails logged 'ip addr'
+
 docker_gone
 t "check: no Docker" check_says 'FAIL.*Docker  '
 t "check: no NVIDIA runtime" check_says 'FAIL.*NVIDIA runtime'
@@ -173,6 +231,7 @@ t "setup stops if NVIDIA drops the config lines" fails usb setup
 # A freshly flashed Jetson: stock config, old kernel, no Docker, an upgrade with a new kernel waiting.
 echo "$stock" >"$conf"
 reboot
+rm -f "$ROOT/con_lidar" "$ROOT/lidar_at"
 touch "$ROOT/new_kernel" "$ROOT/offline"
 t "make setup: offline, stops" fails setup
 t "  at the list refresh" logged Error-Mode=any
@@ -196,6 +255,7 @@ t "  Docker waits for the new kernel" fails logged docker.io
 t "make usb works before the reboot (running kernel's modules gone)" usb setup
 reboot
 t "make setup: second run finishes, all checks pass" setup
+t "  a LiDAR that does not answer is not fatal" said "LiDAR's address is not set"
 t "  Docker is restarted once" test "$(grep -c 'restart docker' "$ROOT/log")" = 1
 t "make setup: third run" setup
 t "  does not restart Docker" test "$(grep -c 'restart docker' "$ROOT/log")" = 1
