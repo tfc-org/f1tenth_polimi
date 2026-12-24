@@ -64,6 +64,20 @@ Status: 21 December 2026. Written before the first test at home, then checked cl
 5. Car: the source cable goes into the 3.5 mm screw terminal **J5 or J6** (the 12 V screw terminals; J3 and J4 are the 5 V ones). The 12 V rail gives 2 A in total across all its outputs, J1 and J2 included; the LiDAR draws about 0.4 A at 12 V (5 W max).
 6. Ethernet: the BOM's 3 m cable goes from the 0.58 m female pigtail to the Jetson. SL450 factory address 192.168.1.100, UDP port 2228 (**verified**, datasheet section 4.2 and communication protocol V1.0), subnet mask 255.255.255.0. On the Jetson a static address in `192.168.1.x/24`, for example `.10`.
 
+**Fitted (24 Dec 2026).** Our LiDAR cable and 12 V adapter have **XT60** connectors, not XT30. XT60 also fits battery and charger leads: label the adapter's plug, and never plug the LiDAR into the LiPo charger.
+
+**What the LED means** (datasheet V1.2, section 3.1):
+
+| LED | Meaning |
+|---|---|
+| White, steady | Working normally |
+| White, slow blink (1 s cycle) | Standby, the motor is not turning |
+| White and pink, alternating (1 s cycle) | Warning, the data is still reliable |
+| Red, very slow blink (2 s cycle) | No network link: expected until Ethernet is plugged in |
+| Red, slow blink (1 s cycle) | Error, the data is not reliable |
+| Red, fast blink (0.1 s cycle) | FPGA fault, the LiDAR restarts by itself after 30 s |
+| Off | Power supply problem |
+
 **To buy.** XT30 pairs with leads and 1N5822 diodes, both in `master_bom.xlsx`. (Keeping the FHG connector would need its mate: not needed.)
 
 **To fetch from the lab.** Multimeter, soldering iron, heat-shrink, small screwdriver, wire stripper.
