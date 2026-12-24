@@ -149,7 +149,7 @@ ros2 launch orbbec_camera gemini_330_series.launch.py
 
 The LiDAR's address is [set once](jetson.md#the-lidars-address), with `make lidar` on the Jetson.
 
-The stack expects `/scan` in frame `laser`; `car.launch.py` will set both, and turn the frame by 180° (`TDD_F1tenth` T-03).
+The stack expects `/scan` in frame `laser`; `car.launch.py` will set both, and turn the frame by 180° (`TDD_F1tenth` T-03). The driver stamps its scan with `lidar_lidar_frame` but does not publish that frame (`orbbec_camera` 2.10.7): `sensors_view.launch.py` does it for `make jet-view`, and `car.launch.py` will need its own.
 
 ### See the sensors (`make jet-view`)
 
@@ -160,9 +160,9 @@ make jet-view                    # or SENSORS=lidar, SENSORS=camera
 make jet-view PROFILE=480p60     # another camera size and rate, see below
 ```
 
-It starts the drivers and `foxglove_bridge` in the `jet` container, forwards the port over SSH and opens Foxglove. `Ctrl+C` stops all of it. No motor driver and no stack: nothing moves the car.
+It starts the drivers and `foxglove_bridge` in the `jet` container, forwards the port over SSH and opens Foxglove. `Ctrl+C`, or closing the terminal, stops all of it within about 10 s; the `jet` container stays on. No motor driver and no stack: nothing moves the car.
 
-- **First time, Jetson:** `make jet-sync` on the laptop. Then update the repo on the Jetson and run `cb --packages-select polimi_bringup` in the container. No image rebuild.
+- **First time, Jetson:** `make jet-sync` on the laptop: it copies only the scripts. Then update the repo on the Jetson and run `cb --packages-select polimi_bringup` in the container. No image rebuild.
 - **First time, Foxglove:** **Layouts → Import from file** → `ros2_ws/config/foxglove/sensors.json`.
 
 | Panel | Topic | Notes |
@@ -191,11 +191,11 @@ It starts the drivers and `foxglove_bridge` in the `jet` container, forwards the
 |---|---|
 | `camera_profile` `is not valid` | `PROFILE` must be one of the four above |
 | `no LiDAR` or `no Orbbec camera` | Check its power and cable. The other sensor is shown anyway |
-| `already runs` | Stop the driver or the bridge where it was started. After a dropped connection they go on in the container: `docker restart`, as the message says |
+| `already runs` | Just closed it? Wait 10 s. Else stop the driver or the bridge where it was started. If the cable was pulled, the Jetson may not notice for a while: `docker restart`, as the message says |
 | `Port 8765 is taken` | The simulator has it: `make stop`, or `FOXGLOVE_PORT=8766 make jet-view` |
 | `sensors_view.launch.py is not built`, `sensors_view.sh is missing` | The first-time step above |
 
-Tested against a stand-in Jetson, without sensors: the first run on the car is still to do.
+First run on the car, 24 December 2026: both drivers start and Foxglove connects. Still to check there: the laser panel, now that its frame is published, with the front pointing up.
 
 ### What is missing
 

@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from polimi_bringup.selection import CAMERA_PROFILES, FOXGLOVE_VIEW, LIDAR_ARGUMENTS, camera_view_arguments
+from polimi_bringup.selection import CAMERA_PROFILES, FOXGLOVE_VIEW, LIDAR_ARGUMENTS, LIDAR_FRAME, camera_view_arguments
 
 REPO = pathlib.Path(__file__).parents[4]
 LAYOUT = REPO / 'ros2_ws' / 'config' / 'foxglove' / 'sensors.json'
@@ -21,10 +21,16 @@ def test_the_layout_shows_only_offered_topics() -> None:
     if not LAYOUT.exists():
         pytest.skip('only src is mounted')
     used = set(re.findall(r'"(/(?:lidar|camera)/[\w/]+)', LAYOUT.read_text()))
-    assert len(used) == 3
+    assert len(used) == 4
     assert used <= set(FOXGLOVE_VIEW['topic_whitelist'])  # type: ignore[call-overload]
     config = json.loads(LAYOUT.read_text())
     assert set(re.findall(r'\w+!\w+', json.dumps(config['layout']))) == set(config['configById'])
+
+
+def test_the_laser_panel_follows_the_published_frame() -> None:
+    if not LAYOUT.exists():
+        pytest.skip('only src is mounted')
+    assert json.loads(LAYOUT.read_text())['configById']['3D!laser']['followTf'] == LIDAR_FRAME
 
 
 def test_the_lidar_is_where_make_lidar_puts_it() -> None:

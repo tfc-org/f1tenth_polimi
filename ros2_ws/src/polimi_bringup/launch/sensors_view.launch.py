@@ -11,7 +11,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-from polimi_bringup.selection import CAMERA_PROFILES, FOXGLOVE_VIEW, LIDAR_ARGUMENTS, camera_view_arguments
+from polimi_bringup.selection import CAMERA_PROFILES, FOXGLOVE_VIEW, LIDAR_ARGUMENTS, LIDAR_FRAME, camera_view_arguments
 
 
 def _driver(sensor: str, launch_file: str, arguments: dict[str, str]) -> GroupAction:
@@ -34,6 +34,10 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument('camera_profile', default_value='720p30', choices=list(CAMERA_PROFILES),
                               description='Colour size and rate; the modes are in selection.py.'),
         _driver('lidar', 'lidar.launch.py', LIDAR_ARGUMENTS),
+        # The driver stamps the scan with this frame but never publishes it: Foxglove could not place the scan.
+        Node(package='tf2_ros', executable='static_transform_publisher', name='lidar_frame',
+             arguments=['--frame-id', 'lidar_link', '--child-frame-id', LIDAR_FRAME],
+             condition=IfCondition(LaunchConfiguration('lidar'))),
         OpaqueFunction(function=_camera),
         Node(package='foxglove_bridge', executable='foxglove_bridge', name='foxglove_bridge',
              parameters=[FOXGLOVE_VIEW], output='screen'),
