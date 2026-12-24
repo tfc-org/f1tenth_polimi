@@ -15,6 +15,8 @@ ros2 launch polimi_bringup stack.launch.py hw:=sim [map:=demo_room] [any sim_car
 | `sim` | `common.launch.py` and `sim.launch.py`: `joy_udp` (below), and `polimi_sim`'s `sim_car.launch.py` with `teleop_topic:=teleop_key` and `config_dir` defaulting to `~/ws/config` (the car's measured files). Every other argument (`map`, `ideal`, `camera`, `debug_map_to_odom`, ...) passes through; `--show-args` lists only `hw`, so see `ros2 launch polimi_sim sim_car.launch.py --show-args`. Only in the `arm` and `x86` images; elsewhere it stops with `hw:=sim needs polimi_sim` |
 | `car` | Not yet: stops with `car.launch.py comes with car bringup (TDD_F1tenth plan step 7)`. Until then the car starts with `f1tenth_stack`'s `no_lidar_bringup_launch.py` ([Docker](../../../docs/software/docker.md)) |
 
+`sensors_view.launch.py [lidar:=false] [camera:=false]` is apart from the stack: only the two sensors and a view-only `foxglove_bridge`, for [`make jet-view`](../../../docs/software/docker.md#see-the-sensors-make-jet-view).
+
 `hw` has no default: the hardware is always said out loud. The logic (SLAM, localization, line detection, control) joins `stack.launch.py` as it is written.
 
 ## The car interface

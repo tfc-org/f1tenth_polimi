@@ -43,7 +43,7 @@ f1tenth_polimi/
 │   │   ├── f1tenth_system/   # Submodule: drivers (our fork)
 │   │   ├── f1tenth_gym_ros/  # Submodule: the simulator (our fork: bridge + polimi_sim)
 │   │   └── polimi_bringup/   # The car interface (README), stack.launch.py hw:=sim|car, our mux.yaml
-│   ├── config/               # our car's configs (laser and camera mounts, body, laser, camera) and generated maps, no rebuild
+│   ├── config/               # our car's configs (laser and camera mounts, body, laser, camera), a Foxglove layout and generated maps, no rebuild
 │   ├── maps/src/             # room world sources (demo_room); make_world writes next to them (git-ignored)
 │   └── runs/                 # lap CSVs from the simulator (git-ignored)
 └── scripts/              # setup_git.sh, sim/ (start, teleop, gamepad, reset, stop the simulator), jetson/ (flash and set up the Jetson, its ~/Makefile)
@@ -102,7 +102,7 @@ Runbooks:
 | Doc | Contents |
 |---|---|
 | [Docker](docs/software/docker.md) | Services, networking, day-to-day commands, rebuilds, car bringup, PyCharm interpreter, cleanup |
-| [Jetson](docs/software/jetson.md) | The car's computer: connect over USB-C (`make jet-ssh`), internet through the laptop, a new one from scratch (`flash.sh`, then `make setup`), `make check`, the USB fixes, the LiDAR's address (`make lidar`), ports and power |
+| [Jetson](docs/software/jetson.md) | The car's computer: connect over USB-C (`make jet-ssh`), internet through the laptop, a new one from scratch (`flash.sh`, then `make setup`), `make check`, the USB fixes, the LiDAR's address (`make lidar`), its sensors in Foxglove (`make jet-view`), ports and power |
 | [Car interface](ros2_ws/src/polimi_bringup/README.md) | The topics and frames between the stack and the car or simulator, `stack.launch.py`, the mux |
 | [Driving](docs/software/driving.md) | Driving by hand, the same on the car and in the simulator: inputs and mux priorities, gamepad controls (RT / LT / left stick, RB stop, D-pad limits), keyboard keys |
 | [Simulator](docs/software/simulator.md) | `simcar`: run, map / laser configs, room worlds, camera, evaluation, live parameters, Foxglove, `make joy`, reset |

@@ -17,6 +17,7 @@ JOY_ARGS ?=
 JET_HOST ?= jetson@192.168.55.1
 JET_KEY ?=
 JET_PROXY_PORT ?= 1080
+SENSORS ?= both
 JET_SERIAL ?= $(firstword $(wildcard /dev/cu.usbmodem* /dev/ttyACM*))
 export SERVICE FOXGLOVE_PORT FOXGLOVE JOY_PORT
 
@@ -30,7 +31,7 @@ SIM_truth = start.real.sh $(MAP) debug_map_to_odom:=truth $(ARGS)
 SIM_ideal = start.ideal.sh $(MAP) $(ARGS)
 
 .PHONY: help env setup sim shell teleop joy reset stop stop-volumes pose-rate scan-compare \
-	jet-ssh jet-key jet-forget jet-sync jet-clock jet-serial
+	jet-ssh jet-key jet-forget jet-sync jet-clock jet-serial jet-view
 
 help: ## Show this help
 	@printf "\n\033[1mF1tenth PoliMI\033[0m\n\n"
@@ -46,13 +47,14 @@ help: ## Show this help
 		ARGS "$(ARGS)" "sim: more launch args, e.g. 'lidar:=sl450'; they go last, so they beat the mode's" \
 		POSE "$(POSE)" "reset: 'x y yaw' of the rear axle in sim_world, in m, m, rad; beats MAP" \
 		WINDOW "$(WINDOW)" "pose-rate: how long to measure, in s" \
-		FOXGLOVE_PORT "$(FOXGLOVE_PORT)" "sim: Foxglove port, the same on the host and in the container" \
-		FOXGLOVE "$(FOXGLOVE)" "sim: 1 = open Foxglove in the browser at start, 0 = don't" \
+		FOXGLOVE_PORT "$(FOXGLOVE_PORT)" "sim, jet-view: Foxglove port on this computer (sim: the same in the container)" \
+		FOXGLOVE "$(FOXGLOVE)" "sim, jet-view: 1 = open Foxglove in the browser at start, 0 = don't" \
 		JOY_PORT "$(JOY_PORT)" "sim, joy: UDP port for the gamepad, the same on the host and in the container" \
 		JOY_ARGS "$(JOY_ARGS)" "joy: e.g. '--show' to see the pad's numbers, '--axes 0,1,3,2 --buttons ...' to match the car" \
 		JET_HOST "$(JET_HOST)" "jet-*: the Jetson, user@address; this default is the USB-C cable" \
-		JET_KEY "$(JET_KEY)" "jet-ssh, jet-key, jet-sync, jet-clock: SSH private key; empty = ssh's own keys, or the password" \
+		JET_KEY "$(JET_KEY)" "jet-ssh, jet-key, jet-sync, jet-clock, jet-view: SSH private key; empty = ssh's own keys, or the password" \
 		JET_PROXY_PORT "$(JET_PROXY_PORT)" "jet-ssh: port on the Jetson that leads to this computer's internet" \
+		SENSORS "$(SENSORS)" "jet-view: both, lidar or camera" \
 		JET_SERIAL "$(JET_SERIAL)" "jet-serial: the Jetson's serial port; found when unset"
 	@printf "\nDefaults for this checkout: local.mk (see local.mk.example). Details: \033[4mscripts/sim/README.md\033[0m, docs/software/simulator.md, docs/software/jetson.md\n\n"
 
@@ -117,6 +119,9 @@ jet-sync: ## Copy the Jetson's Makefile and setup files to its home (overwrites 
 
 jet-clock: ## Set the Jetson's clock from this computer (it can restart in 1970 without internet)
 	$(JET_SSH) -t $(JET_HOST) "sudo date -s @$$(date +%s)"
+
+jet-view: ## Show the car's LiDAR and camera in Foxglove, Ctrl+C stops them [SENSORS=both|lidar|camera]
+	@SENSORS="$(SENSORS)" JET_HOST="$(JET_HOST)" bash scripts/jetson/view.sh $(JET_SSH)
 
 jet-serial: ## Log in over the USB serial port, when SSH is down [JET_SERIAL]
 	@test -n "$(JET_SERIAL)" || { echo "no serial port found: is the Jetson on, and its USB-C port connected?" >&2; exit 1; }

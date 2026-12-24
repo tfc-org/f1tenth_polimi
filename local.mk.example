@@ -20,5 +20,7 @@
 # WINDOW ?= 5
 # The Jetson over Wi-Fi or Ethernet, instead of the USB-C cable
 # JET_HOST ?= jetson@192.168.1.50
+# make jet-view: both, lidar or camera
+# SENSORS ?= lidar
 # Log in with this SSH key, not the password; make jet-key creates it (docs/software/jetson.md)
 # JET_KEY ?= /path/to/f1tenth_jetson

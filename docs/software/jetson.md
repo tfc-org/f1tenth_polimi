@@ -15,6 +15,7 @@ Connect the Jetson's USB-C port to the laptop and power the Jetson with its own 
 | `make jet-forget` | Forgets the Jetson's saved SSH identity. Only after a flash, or for a new Jetson |
 | `make jet-clock` | Sets the Jetson's clock. Without internet it can restart in 1970, and `apt` and `git` then fail |
 | `make jet-sync` | Copies [`scripts/jetson/home/`](../../scripts/jetson/home) to the Jetson's home. It overwrites `~/Makefile` there: edit it in the repo |
+| `make jet-view` | Shows the LiDAR and the camera in Foxglove, until `Ctrl+C`: [Docker](docker.md#see-the-sensors-make-jet-view) |
 | `make jet-serial` | Logs in over the USB serial port, when SSH does not work |
 
 On the Jetson, from its home:
@@ -217,7 +218,7 @@ We use Ubuntu's `docker.io`, not Docker's own `docker-ce`: it needs no extra pac
 
 ## Changing the scripts
 
-`scripts/jetson/test.sh` runs `setup.sh`, `usb.sh`, `lidar.sh`, `apt.sh` and `check.sh` against a fake Jetson, and `flash.sh` against a fake PC. On a Mac, from the repo root:
+`scripts/jetson/test.sh` runs `setup.sh`, `usb.sh`, `lidar.sh`, `sensors_view.sh`, `apt.sh` and `check.sh` against a fake Jetson, and `flash.sh` against a fake PC. On a Mac, from the repo root:
 
 ```bash
 docker run --rm -v "$PWD/scripts/jetson:/t:ro" ubuntu:22.04 bash /t/test.sh

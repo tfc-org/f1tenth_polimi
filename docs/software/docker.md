@@ -126,7 +126,7 @@ ros2 launch f1tenth_stack no_lidar_bringup_launch.py
 
 ### Orbbec LiDAR and camera
 
-Every image has `orbbec_camera` from the Jazzy apt repo; it drives the SL450 (Ethernet) and the Gemini 335L (USB 3). The SL450 runs on the Jetson at 40 Hz (24 December 2026); [what its scan looks like](../../hardware/electronics/lidar_sl450.md#scan). The camera has not run on the hardware yet.
+Every image has `orbbec_camera` from the Jazzy apt repo; it drives the SL450 (Ethernet) and the Gemini 335L (USB 3). The SL450 runs on the Jetson at 40 Hz (24 December 2026); [what its scan looks like](../../hardware/electronics/lidar_sl450.md#scan). The Gemini 335L's driver starts there too and offers its topics. To see both: [`make jet-view`](#see-the-sensors-make-jet-view).
 
 The camera needs Orbbec's udev rule on the Jetson itself, not in the container. Once, on the Jetson:
 
@@ -151,7 +151,40 @@ The LiDAR's address is [set once](jetson.md#the-lidars-address), with `make lida
 
 The stack expects `/scan` in frame `laser`; `car.launch.py` will set both, and turn the frame by 180° (`TDD_F1tenth` T-03).
 
-This is upstream's bringup, a stopgap. Our own `car.launch.py` comes with car bringup (`TDD_F1tenth` plan step 7, DEC-06); until then `ros2 launch polimi_bringup stack.launch.py hw:=car` stops with that message.
+### See the sensors (`make jet-view`)
+
+On the laptop, with the Jetson connected ([Jetson](jetson.md)) and `jet` running:
+
+```bash
+make jet-view                    # or SENSORS=lidar, SENSORS=camera
+```
+
+It starts the drivers and `foxglove_bridge` in the `jet` container, forwards the port over SSH and opens Foxglove. `Ctrl+C` stops all of it. No motor driver and no stack: nothing moves the car.
+
+- **First time, Jetson:** `make jet-sync` on the laptop. Then update the repo on the Jetson and run `cb --packages-select polimi_bringup` in the container. No image rebuild.
+- **First time, Foxglove:** **Layouts → Import from file** → `ros2_ws/config/foxglove/sensors.json`.
+
+| Panel | Topic | Notes |
+|---|---|---|
+| Laser, front up | `/lidar/scan/points` | Seen from above, 1 m grid. Dots in the centre are beams with no echo (`0.0`), not obstacles |
+| Camera | `/camera/color/image_raw/compressed` | |
+| IMU turning speed | `/camera/gyro_accel/sample` | In the camera's axes: with a tilted camera, turning the car shows on more than one |
+
+- **Laser and image are separate panels:** an overlay needs the measured mounts (`config/car/`), still placeholders.
+- **View only:** the bridge listens on the Jetson's `127.0.0.1`, Foxglove cannot publish, and only these topics, the camera info and TF are offered. The raw colour image (83 MB/s) is not. Depth is off in the driver.
+
+| What happens | Do |
+|---|---|
+| `no LiDAR` or `no Orbbec camera` | Check its power and cable. The other sensor is shown anyway |
+| `already runs` | Stop the driver or the bridge where it was started. After a dropped connection they go on in the container: `docker restart`, as the message says |
+| `Port 8765 is taken` | The simulator has it: `make stop`, or `FOXGLOVE_PORT=8766 make jet-view` |
+| `sensors_view.launch.py is not built`, `sensors_view.sh is missing` | The first-time step above |
+
+Tested against a stand-in Jetson, without sensors: the first run on the car is still to do.
+
+### What is missing
+
+`no_lidar_bringup_launch.py` is upstream's bringup, a stopgap. Our own `car.launch.py` comes with car bringup (`TDD_F1tenth` plan step 7, DEC-06); until then `ros2 launch polimi_bringup stack.launch.py hw:=car` stops with that message.
 
 The VESC packages build with the rest of the workspace: `cb`. What is still missing before the first run is in the TDD's open items (`docs/software/PDF_Documentation/car/`). Power: the [LiDAR](../../hardware/electronics/lidar_sl450.md), the [powerboard](../../hardware/electronics/powerboard.md) that feeds it and the Jetson, and [what is still open](../../hardware/electronics/wiring_issues.md) (battery leads, fuses).
 
