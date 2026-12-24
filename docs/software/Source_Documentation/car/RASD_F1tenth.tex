@@ -421,6 +421,7 @@ People or moved furniture change the room after mapping & High & Medium & Re-map
 Camera pitch under braking breaks the floor projection & Medium & Medium & Floor plane from depth, or the IMU (H) \\
 No USB passthrough on Docker Desktop for macOS: no joystick in the simulator & High & Medium & A \code{/joy} stand-in (a keyboard or Foxglove key that holds the deadman and toggles the emergency stop), built with the safety locks (OI-09) \\
 The Gemini 335L has no 1280\x720 at 60\,fps in YUYV & Medium & Medium & Stay at 30\,fps, which caps the speed line detection can follow (NFR-PER-003); list the camera's profiles on the bench before tuning for speed \\
+A gain from option A (racing line) too small to measure in a small room & Medium & Medium & Option A is not chosen (OI-01); it matters only if it is picked up later \\
 The gain of hybrid localization is hard to prove on the car: there is no external tracking & High & Medium & Measure it in the simulator against the truth first, then on the car at marks on the floor (AC-V2-B) \\
 A sensor with a wrong error value makes the fused pose worse than without it & Medium & High & Real covariances, outlier rejection, and each sensor switched off in turn to compare (\code{TDD\_F1tenth} DEC-15, T-13) \\
 \bottomrule
@@ -449,7 +450,7 @@ OI-12 & [DECIDE] Exercises in the simulator: reference or required. & Suggested 
 \end{tabularx}
 \end{small}
 
-Decided: OI-01 (the advanced topic is option B, hybrid localization; 24 Dec 2026. It needs a ground truth to be proven on the car, and overlaps exercise 5; option A had a gain too small to show in a small room), OI-08 (EKF for \code{odom} in the base platform, from wheel odometry and the camera IMU, with every sensor beyond wheel odometry and the LiDAR optional, FR-LOC-004; 24 Dec 2026), OI-04 (no open-path mode: offline paths are closed loops only; 8 Nov 2026), OI-10 (one image rebuild with \code{nav2\_amcl}, \code{robot\_localization}, \code{image\_transport\_plugins}, \code{cv\_bridge}; 22 Oct 2026) and OI-13 (Jazzy, C-020; 21 Oct 2026).
+Decided: OI-01 (the advanced topic is option B, hybrid localization; 24 Dec 2026. It needs a ground truth to be proven on the car, and overlaps exercise 5; option A is easy to prove, with lap times and line crossings, but its gain is small in a small room. If it is picked up later, option A needs the tape lines in map coordinates (OI-03), the vehicle parameters (friction, CoG height), the TUM optimizer, a controller that holds at speed and a localization that keeps up), OI-08 (EKF for \code{odom} in the base platform, from wheel odometry and the camera IMU, with every sensor beyond wheel odometry and the LiDAR optional, FR-LOC-004; 24 Dec 2026), OI-04 (no open-path mode: offline paths are closed loops only; 8 Nov 2026), OI-10 (one image rebuild with \code{nav2\_amcl}, \code{robot\_localization}, \code{image\_transport\_plugins}, \code{cv\_bridge}; 22 Oct 2026) and OI-13 (Jazzy, C-020; 21 Oct 2026).
 
 % ============================================================================
 \section{Glossary and References}
