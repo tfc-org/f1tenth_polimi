@@ -262,9 +262,9 @@ The measured car lives in \code{ros2\_ws/config/}, written once and read by both
 \hd{File} & \hd{Readers} & \hd{Holds} \\
 \midrule
 \endhead
-\code{config/car/laser\_mount.yaml} & car bringup, simulator & \code{base\_link}\arrowto\code{laser}: today f1tenth's defaults 0.27, 0, 0.11\,m, [MEASURE] on the car \\
+\code{config/car/laser\_mount.yaml} & car bringup, simulator & \code{base\_link}\arrowto\code{laser}, where the sensor sits and its front points: today f1tenth's defaults 0.27, 0, 0.11\,m, [MEASURE] on the car. The TF's yaw is this yaw minus \code{front\_deg} \\
 \code{config/car/camera\_mount.yaml} \tbd & car bringup, simulator & \code{base\_link}\arrowto\code{camera\_link} \\
-\code{config/lidar/sl450.yaml} & simulator & SL450 model: 40\,Hz, 270\textdegree, 0.2\textdegree, ranges 0.05--25\,m, noise, dropout \\
+\code{config/lidar/sl450.yaml} & simulator & SL450 model: 40\,Hz, 270\textdegree, 0.2\textdegree, front at 180\textdegree\ (\code{front\_deg}, also for the car bringup \planned), ranges 0.05--25\,m, noise, dropout \\
 \code{config/maps/*.yaml} \tbd & simulator & our track maps; until then the fork's \code{polimi\_sim/config/defaults/maps/} (\code{spielberg}, \code{levine}) \\
 \code{maps/} & SLAM, AMCL & saved room maps \\
 \code{polimi\_bringup/config/joy\_shaper.yaml} & joystick shaping & trigger, stick, RB, Start and D-pad numbers, speed, reverse and steering limits, steering deadzone and expo; axes, scale and enable button checked against \code{joy\_teleop.yaml} by a test \\
@@ -425,7 +425,7 @@ TF \code{base\_link}\arrowto\code{laser}, \code{camera\_link} & static TF & \cod
 \code{FR-DRV-001} & \code{vesc\_driver}, \code{vesc\_ackermann} & bench: \code{ros2 topic echo /odom} while driving by joystick \\
 \code{FR-DRV-002} & \code{joy}, \code{joy\_teleop} & bench: \code{/teleop} only while a trigger is pressed; RB holds speed 0 until Start \\
 \code{FR-DRV-003} & \code{orbbec\_camera} & bench: rates of \code{/scan}, image, IMU \\
-\code{FR-DRV-004} & \code{car.launch.py} (DEC-09) & \code{tf2\_echo base\_link laser} matches \code{laser\_mount.yaml} \\
+\code{FR-DRV-004} & \code{car.launch.py} (DEC-09) & \code{tf2\_echo base\_link laser} matches \code{laser\_mount.yaml}, its yaw minus \code{front\_deg} (T-03) \\
 \code{FR-DRV-005} & calibration runbook in \code{docs/software/} & the procedure run on the car; its result in \code{camera\_mount.yaml} \\
 \code{FR-MAP-001}, \code{002} & \code{slam\_toolbox} & AC-V1-01 \\
 \code{FR-LOC-001}, \code{002} & AMCL (default, OI-07) & AC-V1-01 \\
@@ -534,12 +534,12 @@ As in \code{RASD\_F1tenth}: AC-V1-01 to 05 for the base platform, AC-V2-B for th
 \endhead
 T-01 & Deadman and e-stop in the simulator & Docker Desktop on macOS has no USB or Bluetooth passthrough, so there is no joystick in the container. Built (18 Dec 2026): \code{make joy} reads a gamepad on the host with SDL and sends it over UDP to \code{joy\_udp}, which publishes \code{/joy} as \code{joy\_node} would; the common layer's \code{joy\_shaper} and the car's \code{joy\_teleop} run on it (DEC-14). When the host stops sending, \code{/joy} stops and the mux drops the input. Open: SDL on macOS numbers the pad's buttons and axes differently from Linux; matched with \code{JOY\_ARGS} once \code{/joy} is read on the Jetson with the same pad. \\
 T-02 & Camera and IMU topic names [VERIFY] & From \code{orbbec\_camera}'s Gemini launch, once the camera is on the bench; the simulator's camera model uses the same names. \\
-T-03 & LiDAR topic, frame and rate & \code{orbbec\_camera} 2.10.7 defaults, read in its source: \code{/lidar/scan/points}, frame \code{lidar\_lidar\_frame}, 20\,Hz. \code{car.launch.py} remaps the topic to \code{/scan} and sets \code{lidar\_frame\_id} to \code{laser}, \code{lidar\_rate} to 40 and \code{lidar\_format} to \code{LIDAR\_SCAN}. Check on the bench [VERIFY]. \\
+T-03 & LiDAR topic, frame and rate & Done (24 Dec 2026): checked on the bench with \code{orbbec\_camera} 2.10.7. \code{/lidar/scan/points}, frame \code{lidar\_lidar\_frame}, 40\,Hz with \code{lidar\_rate:=40}, 1350 beams. \code{car.launch.py} remaps the topic to \code{/scan} and sets \code{lidar\_frame\_id} to \code{laser}, \code{lidar\_rate} to 40 and \code{lidar\_format} to \code{LIDAR\_SCAN}. \textbf{Two things the stack must handle:} the driver counts angles from the sensor's cable, so the scan runs from 45\textdegree\ to 315\textdegree\ and the front is at 180\textdegree\ (counter-clockwise, not mirrored); and a beam with no echo is 0.0, not infinity. The simulator does the same (\code{front\_deg} and \code{no\_return\_value} in \code{config/lidar/sl450.yaml}), and \code{car.launch.py} turns the \code{laser} frame by \code{front\_deg}. \\
 T-04 & Confirm DEC-03 to DEC-10 & Done (11 Dec 2026): all confirmed. DEC-08 had been decided to follow the Jazzy migration (8 Nov 2026). With DEC-06, \code{RASD\_F1tenth} C-022 is reworded. \\
 T-05 & Wheelbase & \code{vesc.yaml} has 0.25\,m, the simulated odometry the gym's 0.3302\,m. Measure the car and align both. \\
 T-06 & Mount measurements [MEASURE] & \code{laser\_mount.yaml} holds f1tenth's defaults; the camera mount comes from the calibration procedure (FR-DRV-005). \\
 T-07 & VESC device & udev rule on the Jetson for \code{/dev/sensors/vesc}, expected by \code{vesc.yaml}. \\
-T-08 & \code{orbbec\_camera} version & In the image from the Jazzy apt repo, 2.10.7 on 22 Dec 2026, not pinned. No minimum SL450 firmware found for it: check on the bench [VERIFY]. \\
+T-08 & \code{orbbec\_camera} version & Done (24 Dec 2026): 2.10.7, from the Jazzy apt repo and not pinned, works with our SL450's firmware V2.2.4.5. No minimum firmware is documented. \\
 T-09 & Unmatched remap & Today's bringup remaps \code{ackermann\_cmd\_out}\arrowto\code{ackermann\_drive}, which matches nothing: the mux publishes \code{ackermann\_cmd}. Gone with DEC-06. \\
 T-10 & CUDA in the container [VERIFY] & With JetPack 7.2.1 (DEC-13), check at bringup how CUDA reaches the \code{ros:jazzy} container through the NVIDIA Container Toolkit: mounted from the host, or installed in the \code{jet} image. \\
 T-11 & Battery wiring and fit & The VESC has XT90 and the Zeee 3S packs have EC5. One Y cable feeds the VESC and the powerboard's barrel jack J10, with a 60\,A main fuse and a 5\,A fuse on the powerboard leg; J9 cannot carry the load. A 3S alarm is required. The parts are in the BOM, not ordered yet. The pack is 37\,mm tall: test-fit it under the platform deck [MEASURE]. See \code{hardware/electronics/wiring\_issues.md}, P04 to P06 and P15 (\cref{sec:chassis}). \\

@@ -37,8 +37,8 @@ Each file comes from `ros2_ws/config/` (our car's measured files, bind-mounted: 
 | File | Holds | Chosen with |
 |---|---|---|
 | `maps/<map>.yaml` | `map_path`, start pose `sx`, `sy`, `stheta` | `simcar <map>` |
-| `lidar/<lidar>.yaml` | The laser: rate, FOV, resolution, ranges, effects | `lidar:=<lidar>` (default `sl450`) |
-| `car/laser_mount.yaml` | `base_link → laser`: `x 0.27, y 0.0, z 0.11, yaw 0.0, roll 0.0` **[MEASURE]**; the launch refuses a roll above 0.1 rad | – |
+| `lidar/<lidar>.yaml` | The laser: rate, FOV, resolution, angle of its front (`front_deg`), ranges, effects | `lidar:=<lidar>` (default `sl450`) |
+| `car/laser_mount.yaml` | `base_link → laser`: `x 0.27, y 0.0, z 0.11, yaw 0.0, roll 0.0` **[MEASURE]**: where the sensor sits and its front points. The TF's yaw is this yaw minus the laser's `front_deg`. The launch refuses a roll above 0.1 rad | – |
 | `car/body.yaml` | Track width 0.281 m, servo clamp 0.3135 rad left and 0.2634 rad right **[MEASURE]** | – |
 | `camera/<camera>.yaml` | The camera: profile (`720p30`), intrinsics, distortion; drawn on room worlds only | `camera:=<camera>` (default `gemini_335l`, `none` = off), `camera_profile:=` |
 | `car/camera_mount.yaml` | `base_link → camera_link`: x, y, z, roll, pitch, yaw; a placeholder until the mount is chosen | – |
@@ -48,7 +48,8 @@ Each file comes from `ros2_ws/config/` (our car's measured files, bind-mounted: 
 - Maps: `spielberg` (default; Red Bull Ring, a closed track about 2.2 m wide), `levine` (a corridor loop, start at (-12, 0)), and the room world `demo_room` (below).
 - Start poses `sx`, `sy`, `stheta` are the rear axle (`base_link` on the car).
 - New map: a file with those four keys in `ros2_ws/config/maps/`. `map_path` is absolute, relative to the map file's folder when it starts with `./` or `../`, or else relative to f1tenth_gym_ros's share directory (bundled: `maps/levine`, `maps/levine_obs`, `maps/levine_blocked`, `maps/blank`, `maps/Spielberg`). Any other `gym_bridge` parameter put there overrides `sim/gym.yaml`.
-- New laser: copy `lidar/sl450.yaml` into `ros2_ws/config/lidar/`, then `simcar spielberg lidar:=<name>`.
+- New laser: copy `lidar/sl450.yaml` into `ros2_ws/config/lidar/`, then `simcar spielberg lidar:=<name>`. Set `front_deg` to the angle its driver gives for straight ahead (0 for most). This covers any spinning laser; another kind needs its own node in `sim_car.launch.py`.
+- **SL450's `/scan`, as on the car:** it runs from 45° to 315°, straight ahead is **180°**, and a beam with no echo is **0.0**. Code that reads the ranges must skip values at or below `range_min`.
 - To override a default, copy it to the same path under `ros2_ws/config/` and edit it.
 
 ## Parameters

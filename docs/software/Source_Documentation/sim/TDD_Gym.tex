@@ -318,9 +318,10 @@ First guesses from datasheets and upstream defaults. \code{actuation\_model}, \c
 \endhead
 \code{rate\_hz} & 40 & SL450 rates: 15, 20, 25, 30, 40\,Hz \\
 \code{fov\_deg}, \code{resolution\_deg} & 270, 0.2 & 1351 beams; \code{time\_increment} $= 1/(\mathrm{rate}\cdot1800)$, \code{scan\_time} $= 1/\mathrm{rate}$: the sweep lasts 18.75\,ms at 40\,Hz \\
+\code{front\_deg} & 180\textdegree & Angle the sensor calls its front: the SL450 counts from its cable, so \code{/scan} runs from 45\textdegree\ to 315\textdegree. The launch turns the \code{laser} frame by the same angle; the gym's own scan keeps 0 at the front \\
 \code{blocks} & 8 & Groups cast from the truth pose at their own time; 1 = no motion distortion \\
 \code{stamp\_at}, \code{publish\_delay} & \code{start}, 0.002\,s & [VERIFY] against the SL450 driver \\
-\code{no\_return\_value} & \code{'inf'} & REP 117 [VERIFY] \\
+\code{no\_return\_value} & \code{'0.0'} & What the SL450 driver gives for a beam with no echo (24 Dec 2026), not REP 117's infinity \\
 \code{noise\_std} & 0.01\,m & Range noise \\
 \code{dropout\_prob} & 0.002 & Random missing beams \\
 \code{grazing\_dropout\_prob}, \code{grazing\_max\_deg} & 0.5, 80\textdegree & Loss at grazing incidence \\
@@ -535,7 +536,7 @@ By design, also after the planned work:
 \endhead
 S-01 & Deadman and e-stop stand-in & No USB or Bluetooth passthrough on Docker Desktop for macOS, so no joystick in the container. Built (18 Dec 2026): a gamepad on the host sends \code{/joy} through \code{joy\_udp}, and the stack's \code{joy\_shaper} and the car's \code{joy\_teleop} run on it; the button numbers still have to be matched to the Jetson's (\code{TDD\_F1tenth} T-01). \\
 S-02 & Measured values [MEASURE] & Laser and camera mounts, actuation parameters, wheelbase, steering limits, track width, tyre patch, roof height, from the car once built. \\
-S-03 & Driver behaviour [VERIFY] & SL450: \code{stamp\_at}, \code{publish\_delay}, \code{no\_return\_value}; the VESC timeout; Gemini 335L: distortion model in \code{camera\_info}, image stamp point, IMU orientation field. \\
+S-03 & Driver behaviour [VERIFY] & SL450: \code{stamp\_at} and \code{publish\_delay} are open; \code{no\_return\_value} and the angles were checked on the bench (24 Dec 2026). Small differences left as they are: the driver gives 1350 beams (ours 1351), \code{range\_max} 30\,m (ours 25\,m) and \code{time\_increment} 18.5\,\textmu s, which spreads the 270\textdegree\ over a whole turn (ours 13.9\,\textmu s, from the 72\,kHz of the datasheet). The VESC timeout; Gemini 335L: distortion model in \code{camera\_info}, image stamp point, IMU orientation field. \\
 S-04 & Real room and track [DECIDE] & Layout, tape, floor and room; \code{demo\_room} stands in until surveyed. \\
 S-05 & Migration & The Jazzy migration in \code{TDD\_F1tenth} is done (9 Nov 2026): the drawn camera, IMU and room worlds are built on the JAX gym in the fork, and the camera's \code{bag} source in the fork too. The order is the \code{TDD\_F1tenth} plan: the \code{/sim} names and \code{sim\_world} (DEC-10) first, within its step 2: done. The mux left with DEC-09 (11 Dec 2026). \\
 S-06 & Camera profile [VERIFY] & Whether the 335L gives 1280\x720 at 60\,fps in YUYV; if not, \code{720p60} is removed and everything stays on \code{720p30}. \\
