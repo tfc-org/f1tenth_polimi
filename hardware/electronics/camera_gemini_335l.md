@@ -16,7 +16,7 @@ They are in [`ros2_ws/config/camera/gemini_335l_driver.yaml`](../../ros2_ws/conf
 - Any argument of the driver's launch file can be added, for example `color_exposure` or `color_gain`. The list, in a container: `ros2 launch orbbec_camera gemini_330_series.launch.py --show-args`.
 - A **name** the driver does not know stops the bringup, and the message says which. The driver alone would ignore it in silence.
 - A **value** the camera does not have, such as 1280×720 YUYV at 60 Hz, is not checked by us: see the driver's log, `docker compose logs bringup` in `~/f1tenth`.
-- [`gemini_335l.yaml`](../../ros2_ws/config/camera/gemini_335l.yaml), next to it, describes the camera to the **simulator**, which still draws 1280×720 at 30 Hz.
+- [`gemini_335l.yaml`](../../ros2_ws/config/camera/gemini_335l.yaml), next to it, describes the camera to the **simulator**, which still draws 1280×720 at 30 Hz. Its lens values are our camera's factory calibration for that size, read from `/camera/color/camera_info`; those for 848×480 are not read yet.
 
 ## Colour modes
 
