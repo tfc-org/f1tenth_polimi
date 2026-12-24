@@ -13,6 +13,22 @@ JOY_SHAPER: dict[str, str] = {'package': 'polimi_bringup', 'executable': 'joy_sh
 JOY_TELEOP: dict[str, str] = {'package': 'joy_teleop', 'executable': 'joy_teleop', 'name': 'joy_teleop'}
 JOY_TELEOP_REMAPS = [('joy', 'joy_shaped')]
 JOY_TELEOP_CONFIG = ('f1tenth_stack', 'config/joy_teleop.yaml')
+# orbbec_camera's lidar.launch.py for our SL450; make lidar (scripts/jetson) gave it this address.
+LIDAR_ARGUMENTS: dict[str, str] = {
+    'lidar_format': 'LIDAR_SCAN', 'lidar_rate': '40',
+    'enumerate_net_device': 'false', 'net_device_ip': '192.168.213.100', 'net_device_port': '2228',
+}
+# gemini_330_series.launch.py, only to look at: no depth. The camera is on USB, so it must not search the LiDAR's network.
+CAMERA_VIEW_ARGUMENTS: dict[str, str] = {
+    'enable_depth': 'false', 'enable_point_cloud': 'false', 'enumerate_net_device': 'false',
+    'enable_accel': 'true', 'enable_gyro': 'true', 'enable_sync_output_accel_gyro': 'true',
+}
+# View only: loopback, no publishing from Foxglove, and only light topics (the raw colour image is 83 MB/s).
+FOXGLOVE_VIEW: dict[str, object] = {
+    'address': '127.0.0.1', 'port': 8765, 'capabilities': ['connectionGraph'],
+    'topic_whitelist': ['/lidar/scan/points', '/camera/color/image_raw/compressed', '/camera/color/camera_info',
+                        '/camera/gyro_accel/sample', '/tf', '/tf_static'],
+}
 
 
 def hardware_launch(hw: str) -> str:

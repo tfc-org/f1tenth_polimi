@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests setup.sh, usb.sh, lidar.sh, apt.sh and check.sh on a fake Jetson, and flash.sh on a fake PC. Needs GNU tools: on a Mac, run it in a container from the repo root:
+# Tests setup.sh, usb.sh, lidar.sh, sensors_view.sh, apt.sh and check.sh on a fake Jetson, and flash.sh on a fake PC. Needs GNU tools: on a Mac, run it in a container from the repo root:
 #   docker run --rm -v "$PWD/scripts/jetson:/t:ro" ubuntu:22.04 bash /t/test.sh
 set -euo pipefail
 
@@ -71,6 +71,17 @@ cat >"$bin/python3" <<'S'
 #!/bin/bash
 [ "$1 $2 $4" = "lidar_ip.py --ip --set" ] && [ "$3" = "$(cat "$ROOT/lidar_at")" ] && [ ! -e "$ROOT/refuses" ] || exit 1
 echo "$5" >"$ROOT/lidar_at"
+S
+# The jet container: its processes are in $ROOT/ps, its built launch file is $ROOT/built. Like the real one: exec on no container fails.
+cat >"$bin/docker" <<'S'
+#!/bin/bash
+case "$*" in
+"ps -q --filter label=com.docker.compose.service=jet") [ ! -e "$ROOT/no_daemon" ] || { echo "permission denied" >&2; exit 1; }; cat "$ROOT/jet_id" 2>/dev/null; exit 0 ;;
+"exec abc pgrep -f "*) grep -qE -- "${*: -1}" "$ROOT/ps" 2>/dev/null ;;
+"exec abc bash -c test -e "*sensors_view.launch.py) [ -e "$ROOT/built" ] ;;
+"exec -it abc bash -c "*) echo "${*: -1}" >"$ROOT/launched" ;;
+*) echo "Error: No such container" >&2; exit 1 ;;
+esac
 S
 cat >"$bin/uname" <<'S'
 #!/bin/bash
@@ -214,6 +225,42 @@ t "check: the LiDAR answers" check_says 'OK.*LiDAR network'
 : >"$ROOT/log"
 t "lidar again" lidar
 t "  touches nothing" fails logged 'ip addr'
+
+# The LiDAR answers from here on, the camera is not plugged in yet.
+view() { rm -f "$ROOT/launched"; bash "$src/sensors_view.sh" "$@" >"$ROOT/out" 2>&1; }
+launched() { grep -q -- "$1" "$ROOT/launched"; }
+usb_dev=$ROOT/sys/bus/usb/devices/2-1
+t "view: no container" fails view
+t "  says how to start it" said 'docker compose up -d jet'
+echo abc >"$ROOT/jet_id"
+t "view: the launch file is not built" fails view
+t "  and says so" said 'run cb'
+touch "$ROOT/built"
+t "view: no camera, shows the LiDAR" view
+t "  and warns" said 'no Orbbec camera'
+t "  LiDAR only" launched 'lidar:=true camera:=false'
+t "view: only the camera, which is missing" fails view camera
+mkdir -p "$usb_dev"; echo 2bc5 >"$usb_dev/idVendor"
+t "view: both" view
+t "  both start" launched 'lidar:=true camera:=true'
+t "view: only the LiDAR" view lidar
+t "  the camera stays off" launched 'lidar:=true camera:=false'
+echo 'component_container -r __ns:=/camera' >"$ROOT/ps"
+t "view: the camera already runs" fails view
+t "  and says so" said 'already runs'
+t "view: that does not stop the LiDAR alone" view lidar
+echo '/opt/ros/jazzy/lib/foxglove_bridge/foxglove_bridge --ros-args' >"$ROOT/ps"
+t "view: a bridge already runs" fails view lidar
+rm "$ROOT/ps"
+mv "$ROOT/lidar_at" "$ROOT/lidar_off"
+t "view: no LiDAR, shows the camera" view
+t "  camera only" launched 'lidar:=false camera:=true'
+mv "$ROOT/lidar_off" "$ROOT/lidar_at"
+t "view: refuses another word" fails view 'x; reboot'
+touch "$ROOT/no_daemon"
+t "view: Docker refuses" fails view
+t "  its own message is shown" said 'permission denied'
+rm "$ROOT/no_daemon"
 
 docker_gone
 t "check: no Docker" check_says 'FAIL.*Docker  '
