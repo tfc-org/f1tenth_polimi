@@ -22,5 +22,7 @@
 # JET_HOST ?= jetson@192.168.1.50
 # make jet-view: both, lidar or camera
 # SENSORS ?= lidar
+# make jet-view: the camera's size and rate, 720p30, 720p60, 480p60 or 360p90
+# PROFILE ?= 480p60
 # Log in with this SSH key, not the password; make jet-key creates it (docs/software/jetson.md)
 # JET_KEY ?= /path/to/f1tenth_jetson

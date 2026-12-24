@@ -157,6 +157,7 @@ On the laptop, with the Jetson connected ([Jetson](jetson.md)) and `jet` running
 
 ```bash
 make jet-view                    # or SENSORS=lidar, SENSORS=camera
+make jet-view PROFILE=480p60     # another camera size and rate, see below
 ```
 
 It starts the drivers and `foxglove_bridge` in the `jet` container, forwards the port over SSH and opens Foxglove. `Ctrl+C` stops all of it. No motor driver and no stack: nothing moves the car.
@@ -173,8 +174,22 @@ It starts the drivers and `foxglove_bridge` in the `jet` container, forwards the
 - **Laser and image are separate panels:** an overlay needs the measured mounts (`config/car/`), still placeholders.
 - **View only:** the bridge listens on the Jetson's `127.0.0.1`, Foxglove cannot publish, and only these topics, the camera info and TF are offered. The raw colour image (83 MB/s) is not. Depth is off in the driver.
 
+**Camera profiles**, to compare with `PROFILE=`. `jet-view` starts with `720p30`, as the simulator does. The car's own profile is not chosen yet.
+
+| `PROFILE` | Colour mode | Format | Car travel per image at 3 m/s | at 8 m/s | Measured rate | Gaps between images |
+|---|---|---|---|---|---|---|
+| `720p30` | 1280×720 at 30 | YUYV | 10 cm | 27 cm | 30 Hz (1) | 21 to 37 ms |
+| `720p60` | 1280×720 at 60 | MJPG | 5 cm | 13 cm | about 57 Hz, falling during the run | 14 to 35 ms |
+| `480p60` | 848×480 at 60 | YUYV | 5 cm | 13 cm | 60 Hz | 2 to 32 ms |
+| `360p90` | 640×360 at 90 | YUYV | 3 cm | 9 cm | 90 Hz | 2 to 26 ms |
+
+- Measured on the Jetson on 24 December 2026 with `ros2 topic hz`, with **depth and the point cloud on** and `enable_frame_sync:=false`; `make jet-view` runs with depth off. (1) Measured with frame sync on and no format set, so probably MJPG.
+- All four show practically the same view, only the sharpness changes. YUYV is uncompressed; the camera has none at 1280×720 and 60 Hz.
+- **Foxglove shows a re-compressed image:** use it to compare sharpness, not rate or delay.
+
 | What happens | Do |
 |---|---|
+| `camera_profile` `is not valid` | `PROFILE` must be one of the four above |
 | `no LiDAR` or `no Orbbec camera` | Check its power and cable. The other sensor is shown anyway |
 | `already runs` | Stop the driver or the bridge where it was started. After a dropped connection they go on in the container: `docker restart`, as the message says |
 | `Port 8765 is taken` | The simulator has it: `make stop`, or `FOXGLOVE_PORT=8766 make jet-view` |

@@ -8,6 +8,7 @@ cd "$(dirname "$0")"
 want=${1:-both}
 lidar=false
 camera=false
+profile=${2:+camera_profile:=$2}
 
 die() { echo "jet-view: $*" >&2; exit 1; }
 
@@ -39,4 +40,4 @@ docker exec "$container" bash -c 'test -e ~/ws/install/polimi_bringup/share/poli
     die "sensors_view.launch.py is not built. On the Jetson: update the repo, then run cb in the container"
 
 exec docker exec -it "$container" bash -c \
-    "source /etc/bashrc_polimi && exec ros2 launch polimi_bringup sensors_view.launch.py lidar:=$lidar camera:=$camera"
+    "source /etc/bashrc_polimi && exec ros2 launch polimi_bringup sensors_view.launch.py lidar:=$lidar camera:=$camera $(printf %q "$profile")"

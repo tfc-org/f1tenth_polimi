@@ -243,6 +243,8 @@ t "view: only the camera, which is missing" fails view camera
 mkdir -p "$usb_dev"; echo 2bc5 >"$usb_dev/idVendor"
 t "view: both" view
 t "  both start" launched 'lidar:=true camera:=true'
+t "view: a camera profile" view both 480p60
+t "  is passed on" launched 'camera:=true camera_profile:=480p60$'
 t "view: only the LiDAR" view lidar
 t "  the camera stays off" launched 'lidar:=true camera:=false'
 echo 'component_container -r __ns:=/camera' >"$ROOT/ps"

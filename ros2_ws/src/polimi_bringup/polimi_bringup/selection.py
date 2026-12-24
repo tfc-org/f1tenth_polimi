@@ -22,6 +22,15 @@ LIDAR_ARGUMENTS: dict[str, str] = {
 CAMERA_VIEW_ARGUMENTS: dict[str, str] = {
     'enable_depth': 'false', 'enable_point_cloud': 'false', 'enumerate_net_device': 'false',
     'enable_accel': 'true', 'enable_gyro': 'true', 'enable_sync_output_accel_gyro': 'true',
+    # With it on, and depth at 30 Hz, 360p90 came at 60 Hz.
+    'enable_frame_sync': 'false',
+}
+# The Gemini 335L's colour modes to compare in make jet-view: width, height, rate, format. It has no YUYV at 720p60.
+CAMERA_PROFILES: dict[str, tuple[str, str, str, str]] = {
+    '720p30': ('1280', '720', '30', 'YUYV'),
+    '720p60': ('1280', '720', '60', 'MJPG'),
+    '480p60': ('848', '480', '60', 'YUYV'),
+    '360p90': ('640', '360', '90', 'YUYV'),
 }
 # View only: loopback, no publishing from Foxglove, and only light topics (the raw colour image is 83 MB/s).
 FOXGLOVE_VIEW: dict[str, object] = {
@@ -29,6 +38,12 @@ FOXGLOVE_VIEW: dict[str, object] = {
     'topic_whitelist': ['/lidar/scan/points', '/camera/color/image_raw/compressed', '/camera/color/camera_info',
                         '/camera/gyro_accel/sample', '/tf', '/tf_static'],
 }
+
+
+def camera_view_arguments(profile: str) -> dict[str, str]:
+    """gemini_330_series.launch.py's arguments for make jet-view with one of CAMERA_PROFILES."""
+    names = ('color_width', 'color_height', 'color_fps', 'color_format')
+    return {**CAMERA_VIEW_ARGUMENTS, **dict(zip(names, CAMERA_PROFILES[profile]))}
 
 
 def hardware_launch(hw: str) -> str:
