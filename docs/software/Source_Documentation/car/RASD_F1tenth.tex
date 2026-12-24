@@ -32,7 +32,7 @@ The same stack runs on a simulator, so every function can be tried before the ca
 \subsection{Project Objectives}
 \begin{itemize}
   \item \textbf{Base platform (required):} a complete car and stack that works end to end: drivers, simulator, mapping, localization, line detection, path following and safety, with the documentation another team needs to use it.
-  \item \textbf{One advanced topic:} racing-line planning (option A) or hybrid localization (option B) \tbd[OI-01].
+  \item \textbf{One advanced topic:} hybrid localization (option B; OI-01, 24 Dec 2026).
   \item \textbf{Key deliverable:} the 30L delivery, what our team delivers to get 30 e lode: the base platform plus one advanced topic.
 \end{itemize}
 
@@ -72,7 +72,7 @@ Future teams & A platform to extend: clear interfaces, setup and design decision
 
 \subsubsection{Legend}
 \begin{itemize}
-  \item \textbf{Phase:} \code{V1} base platform; \code{V2} advanced topic; \code{Ref} reference only (summer school exercises, \tbd[OI-12]).
+  \item \textbf{Phase:} \code{V1} base platform; \code{V2} advanced topic; \code{Ref} reference only (summer school exercises, \tbd[OI-12], and the advanced option not chosen).
   \item \textbf{Src:} \code{S} the project scope (\code{docs/scope.md} at \code{425ee04}, folded here); \code{H} the hardware studies (\code{TDD\_F1tenth}, Hardware Selection); \code{B} master BOM; \code{D} a decided open item; \code{C} the car bringup notes (folded into \code{TDD\_F1tenth}).
   \item \textbf{IDs:} \code{FR-<DOM>-nnn} functional, \code{NFR-<CAT>-nnn} non-functional, \code{C-nnn} constraint, \code{A-nnn} assumption.
 \end{itemize}
@@ -211,7 +211,8 @@ FR-MAP-002 & The map shall be of the room, not of the track. & V1 & S \\
 \reqhead
 FR-LOC-001 & The stack shall localize the car in the saved room map with a particle filter (AMCL by default), from odometry and LiDAR scans. Node choice \tbd[OI-07]. & V1 & S \\
 FR-LOC-002 & The stack shall accept an initial pose from the operator. & V1 & S \\
-FR-LOC-003 & The stack should fuse wheel odometry and the camera IMU into \code{odom} with an EKF. \tbd[OI-08] & V1 & S \\
+FR-LOC-003 & The stack shall fuse wheel odometry and the camera IMU into \code{odom} with an EKF (OI-08). & V1 & S \\
+FR-LOC-004 & Localization shall work with wheel odometry and the LiDAR alone. Every other sensor (the IMU, the camera) only improves the pose: it may be missing at the start or stop while the car drives, and localization carries on without it. & V1 & D \\
 \bottomrule
 \end{tabularx}
 
@@ -268,12 +269,12 @@ FR-DOC-001 & The platform shall be documented: setup, how to run each part, and 
 \paragraph{Advanced topic (ADV)}
 \begin{tabularx}{\textwidth}{Q}
 \reqhead
-FR-ADV-001 & \textbf{Option A, racing line.} The stack shall get the track boundaries in map coordinates by mapping the tape lines seen by the camera into the room map. & V2 & S \\
-FR-ADV-002 & \textbf{Option A.} It shall optimize the racing line (minimum curvature, then minimum lap time) within the car's limits, with TUM's \code{global\_racetrajectory\_optimization} as the reference, and compute the speed profile along it. & V2 & S \\
-FR-ADV-003 & \textbf{Option A.} It shall track the line at speed with a controller that copes with high speed (tuned Pure Pursuit, or MPC). & V2 & S \\
-FR-ADV-011 & \textbf{Option B, hybrid localization.} The stack shall fuse wheel odometry, IMU and LiDAR localization in the room map with an EKF (for example \code{robot\_localization}). & V2 & S \\
+FR-ADV-001 & \textbf{Option A, racing line (not chosen, OI-01).} The stack shall get the track boundaries in map coordinates by mapping the tape lines seen by the camera into the room map. & Ref & S \\
+FR-ADV-002 & \textbf{Option A.} It shall optimize the racing line (minimum curvature, then minimum lap time) within the car's limits, with TUM's \code{global\_racetrajectory\_optimization} as the reference, and compute the speed profile along it. & Ref & S \\
+FR-ADV-003 & \textbf{Option A.} It shall track the line at speed with a controller that copes with high speed (tuned Pure Pursuit, or MPC). & Ref & S \\
+FR-ADV-011 & \textbf{Option B, hybrid localization (chosen, OI-01).} The stack shall fuse wheel odometry, IMU and LiDAR localization in the room map with an EKF (for example \code{robot\_localization}). & V2 & S \\
 FR-ADV-012 & \textbf{Option B.} The detected tape lines shall correct the pose relative to the track, where the LiDAR is weak. & V2 & S \\
-FR-ADV-013 & \textbf{Option B.} When one sensor drops out or gives a wrong reading, the pose shall stay usable. & V2 & S \\
+FR-ADV-013 & \textbf{Option B.} When one sensor drops out or gives a wrong reading, the pose shall stay usable. Without the IMU or the camera, localization works as in FR-LOC-004. Without the LiDAR, the pose runs on the other sensors and its error grows, so it is usable for a limited time only \tbd[MEASURE]. Without wheel odometry: \tbd, \code{TDD\_F1tenth} T-14. & V2 & S \\
 \bottomrule
 \end{tabularx}
 
@@ -379,7 +380,8 @@ AC-V1-01 & The car maps the room and localizes in the map (OI-07). & FR-MAP, FR-
 AC-V1-02 & With the PID it drives full laps of the taped track without leaving the lines at up to the V1 top speed (NFR-PER-001), on the track centre seen by the camera, on the car and in the simulator. & FR-LIN, FR-PTH, FR-SIM, NFR-PER-001 \\
 AC-V1-03 & The same, on a path drawn in the map. & FR-PTH-008, FR-LOC \\
 AC-V1-04 & Tested on the car: pressing the emergency stop, releasing the deadman, taking over with the joystick and an obstacle in front each stop the car or hand it to the person. & FR-SAF \\
-AC-V2-A & Option A: the car laps faster on the optimized line than on the centre line without leaving the lines, measured as lap times and line crossings over several laps. & FR-ADV-001 to 003 \\
+AC-V1-05 & With the camera (and so its IMU) unplugged, before the start and while driving, the car still localizes in the map. & FR-LOC-004 \\
+AC-V2-A & Option A (not chosen, reference only): the car laps faster on the optimized line than on the centre line without leaving the lines, measured as lap times and line crossings over several laps. & FR-ADV-001 to 003 \\
 AC-V2-B & Option B: the fused pose is more accurate and more robust than LiDAR-only localization, measured against a ground truth (the simulator, or marks on the floor) at increasing speeds. & FR-ADV-011 to 013 \\
 \bottomrule
 \end{tabularx}
@@ -419,7 +421,8 @@ People or moved furniture change the room after mapping & High & Medium & Re-map
 Camera pitch under braking breaks the floor projection & Medium & Medium & Floor plane from depth, or the IMU (H) \\
 No USB passthrough on Docker Desktop for macOS: no joystick in the simulator & High & Medium & A \code{/joy} stand-in (a keyboard or Foxglove key that holds the deadman and toggles the emergency stop), built with the safety locks (OI-09) \\
 The Gemini 335L has no 1280\x720 at 60\,fps in YUYV & Medium & Medium & Stay at 30\,fps, which caps the speed line detection can follow (NFR-PER-003); list the camera's profiles on the bench before tuning for speed \\
-A gain from option A too small to measure in a small room & Medium & Medium & Decide OI-01 after V1 runs \\
+The gain of hybrid localization is hard to prove on the car: there is no external tracking & High & Medium & Measure it in the simulator against the truth first, then on the car at marks on the floor (AC-V2-B) \\
+A sensor with a wrong error value makes the fused pose worse than without it & Medium & High & Real covariances, outlier rejection, and each sensor switched off in turn to compare (\code{TDD\_F1tenth} DEC-15, T-13) \\
 \bottomrule
 \end{tabularx}
 
@@ -434,13 +437,11 @@ Decisions and checks the requirements leave open, folded from the scope with the
 \hd{ID} & \hd{Item} & \hd{Options and suggestion} & \hd{Affects} \\
 \midrule
 \endhead
-OI-01 & [DECIDE] Advanced topic: option A (racing line) or B (hybrid localization). \textbf{Held} until the base platform runs (21 Oct 2026). & Both need the tape lines in map coordinates (OI-03). A also needs the vehicle parameters (friction, CoG height), the TUM optimizer, a controller that holds at speed and a localization that keeps up; easy to prove (lap times, line crossings), but the gain is small in a small room. B needs an EKF, a camera correction that observes only the lateral offset and heading to the tape, and handling of sensor failures; harder to prove on the car (needs a ground truth) and overlaps exercise 5. & FR-ADV \\
 OI-02 & [DECIDE] Frame of the line-detection path: \code{base\_link} or \code{odom}. & Suggested: \code{odom}, transformed at the image time stamp. It compensates the camera latency, keeps a fragment valid between frames, and turns the stale-path rule into ``keep going on the last path for a short distance, then stop''. Alternative: \code{base\_link}, with the PID looking up the transform at the image time. The path-following contract (any frame) does not change. & FR-LIN-002 \\
-OI-03 & [DECIDE] Where the path drawn in the map comes from. The tape is not in the LiDAR map, so the path cannot be drawn by hand inside it. & Suggested for the base platform: teach and repeat: drive the camera follower (1b) slowly with AMCL running, record the poses in the map, smooth them, save them as the path. Later, for A or B: tape mapping, projecting the detected tape into the map to build the two boundary lines. & FR-PTH-008 \\
+OI-03 & [DECIDE] Where the path drawn in the map comes from. The tape is not in the LiDAR map, so the path cannot be drawn by hand inside it. & Suggested for the base platform: teach and repeat: drive the camera follower (1b) slowly with AMCL running, record the poses in the map, smooth them, save them as the path. Later, for option B: tape mapping, projecting the detected tape into the map to build the two boundary lines. & FR-PTH-008 \\
 OI-05 & [DECIDE] Form of the PID. A PID on the lateral error alone oscillates as speed rises. & Lateral and heading error with a look-ahead point (Stanley-like); Pure Pursuit as the drop-in for higher speed. & FR-PTH-001 \\
 OI-06 & [DECIDE] Line detection method. & (a) Image space: colour threshold, bird's-eye view, sliding windows, polynomial fit (the classic exercise 2). (b) Floor points: segment the tape, project the pixels onto the floor, fit and track the lines in \code{odom} (also feeds tape mapping, OI-03). (c) A learned segmentation, only if thresholds fail on the real floor; it can run on the Orin's GPU (C-024). Hard cases for all: hairpins with three or four lines in view, one line in view, glare. First data: bags of the real tape from the camera. & FR-LIN-001 \\
 OI-07 & [DECIDE] Localization node. & \code{nav2\_amcl} (named by the scope; in the image with DEC-02 of the TDD), \code{slam\_toolbox} in localization mode, or MIT \code{particle\_filter} if AMCL is too slow at speed. Risks: a symmetric rectangular room (always give the initial pose), people around the track, furniture moved after mapping. & FR-LOC-001 \\
-OI-08 & [DECIDE] EKF for \code{odom} (wheel odometry and the camera IMU, \code{robot\_localization}) in the base platform. & Suggested: yes. It helps exercise 1a and both options, and is the first half of exercise 5. & FR-LOC-003 \\
 OI-09 & [VERIFY] Safety with \code{ackermann\_mux} locks. & Emergency stop: a latched lock above the joystick. Autonomy deadman: a lock with a timeout between \code{/drive} and the joystick, released while RB is held. Today the gate is indirect: while no button is pressed, \code{joy\_teleop} sends zero speed on \code{/teleop}, which outranks \code{/drive}. Any button except LB (manual drive) lets \code{/drive} through, not only RB, and so does a joystick that goes silent, once \code{/teleop} times out (0.2\,s). AEB: an input between \code{/drive} and the joystick that brakes under a time-to-collision threshold, so a person can still drive the car away. Timeout: on a silent input the mux could hand over to a zero-speed input, so the car stops at once rather than after the VESC timeout (NFR-PER-005). Lock behaviour, read in the mux source (13 Dec 2026), to confirm in the simulator: a lock masks the inputs below its priority while its message is true or, with a timeout set, while it is silent; with no timeout, a dead lock publisher leaves the last state. A lock sends no stop command: with every input masked the mux publishes nothing, and the car keeps its last command until the VESC timeout. & FR-SAF-002, 003 \\
 OI-11 & [DECIDE] Off-track report from the stack's own estimate (optional). On the car, leaving the lines is judged by the people watching; there is no external tracking. & A node that compares the car's footprint at the stack's pose (map or odom) with the tape lines (tape map or detected lines) and reports when it believes the car is off the track. It only reports, never stops the car, and shows what the stack believes, not the truth. & FR-OFF-001 \\
 OI-12 & [DECIDE] Exercises in the simulator: reference or required. & Suggested (user, 21 Oct 2026): reference only, not required in the simulator or the base platform; the simulator covers what the base platform's acceptance needs. & \cref{sec:exercises} \\
@@ -448,7 +449,7 @@ OI-12 & [DECIDE] Exercises in the simulator: reference or required. & Suggested 
 \end{tabularx}
 \end{small}
 
-Decided: OI-04 (no open-path mode: offline paths are closed loops only; 8 Nov 2026), OI-10 (one image rebuild with \code{nav2\_amcl}, \code{robot\_localization}, \code{image\_transport\_plugins}, \code{cv\_bridge}; 22 Oct 2026) and OI-13 (Jazzy, C-020; 21 Oct 2026).
+Decided: OI-01 (the advanced topic is option B, hybrid localization; 24 Dec 2026. It needs a ground truth to be proven on the car, and overlaps exercise 5; option A had a gain too small to show in a small room), OI-08 (EKF for \code{odom} in the base platform, from wheel odometry and the camera IMU, with every sensor beyond wheel odometry and the LiDAR optional, FR-LOC-004; 24 Dec 2026), OI-04 (no open-path mode: offline paths are closed loops only; 8 Nov 2026), OI-10 (one image rebuild with \code{nav2\_amcl}, \code{robot\_localization}, \code{image\_transport\_plugins}, \code{cv\_bridge}; 22 Oct 2026) and OI-13 (Jazzy, C-020; 21 Oct 2026).
 
 % ============================================================================
 \section{Glossary and References}
