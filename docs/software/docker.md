@@ -137,10 +137,15 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 In the container:
 
 ```bash
-ros2 run orbbec_camera list_devices_node                                           # what the driver finds, with IP addresses
-ros2 launch orbbec_camera lidar.launch.py lidar_format:=LIDAR_SCAN lidar_rate:=40  # LaserScan on /lidar/scan/points
-ros2 launch orbbec_camera gemini_330_series.launch.py                              # colour image under /camera/color
+# what the driver finds, with IP addresses
+ros2 run orbbec_camera list_devices_node
+# LaserScan on /lidar/scan/points
+ros2 launch orbbec_camera lidar.launch.py lidar_format:=LIDAR_SCAN lidar_rate:=40 enumerate_net_device:=false net_device_ip:=192.168.213.100 net_device_port:=2228
+# colour image under /camera/color
+ros2 launch orbbec_camera gemini_330_series.launch.py
 ```
+
+The LiDAR's address is [set once](jetson.md#the-lidars-address), with `make lidar` on the Jetson.
 
 The stack expects `/scan` in frame `laser`; `car.launch.py` will set both (`TDD_F1tenth` T-03).
 

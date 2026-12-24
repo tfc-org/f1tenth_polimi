@@ -49,6 +49,11 @@ user=${SUDO_USER:-$(id -un)}
 if [[ " $(id -nG "$user") " == *" docker "* ]]; then ok "Docker group" "$user is in it (log in again if docker says permission denied)"
 else fail "Docker group" "$user is not in it: make setup"; fi
 
+if [ "$(nmcli -g ipv4.addresses con show lidar 2>/dev/null)" != "$lidar_jetson_ip/24" ]; then
+    fail "LiDAR network" "the Ethernet port has no fixed address: make lidar"
+elif lidar_answers "$lidar_ip"; then ok "LiDAR network" "it answers at $lidar_ip"
+else info "LiDAR network" "ready, no answer from $lidar_ip: LiDAR off or not connected; a new one needs make lidar"; fi
+
 free=$(df --output=avail -BG / | tail -n 1 | tr -dc 0-9)
 if [ "$free" -ge 20 ]; then ok "Disk" "$free GB free"
 else fail "Disk" "$free GB free, the image and its build need about 20"; fi
