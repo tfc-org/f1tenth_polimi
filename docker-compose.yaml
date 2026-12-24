@@ -133,6 +133,7 @@ services:
       args:
         <<: *user-args
         WITH_SIM: "0"
+    restart: unless-stopped
     image: f1tenth_polimi:jazzy_jet
     <<: *common
     network_mode: host

@@ -107,6 +107,7 @@ The numbers are from NVIDIA's [carrier board specification](https://developer.nv
 | `REMOTE HOST IDENTIFICATION HAS CHANGED` | Expected after a flash or with a new Jetson: `make jet-forget`. Otherwise do not: something else is answering at that address. To be sure, compare the fingerprint with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`, run on the Jetson in `make jet-serial` |
 | `Could not get lock /var/lib/apt/lists/lock` | Ubuntu's own refresh is retrying offline: `make update` stops it. Never delete the lock file |
 | `docker`: `permission denied` | Log out and in again. If it stays, `make check` |
+| `docker: command not found`, after it worked | NVIDIA's installer [removed it](#why-dockerio-and-nvidias-installer-blocked): `make setup` |
 | `LiDAR network` in `make check` has no answer | Is the LiDAR powered, and its cable in? [Its LED](../../hardware/electronics/lidar_sl450.md#led) shows a missing network link. A new LiDAR: `make lidar` |
 | `make check` says `FAIL Reboot` | An update or a USB fix waits for it: `sudo reboot` |
 | The password is refused | Boot with a DisplayPort screen, or flash again |
@@ -192,6 +193,7 @@ What [`setup.sh`](../../scripts/jetson/home/jetson/setup.sh) does, in this order
 |---|---|---|
 | Checks the clock | Stops if it is 1970 | Downloads fail with a wrong date |
 | Moves into `tmux` | Installs it if missing | The upgrade can cut the SSH session. Run `make setup` again to get back to it |
+| Blocks NVIDIA's Docker installer | A drop-in for `nv-install-docker.service` | It [removes our Docker](#why-dockerio-and-nvidias-installer-blocked). Before the upgrade, which can start it |
 | Upgrades all packages | Shows the size and asks; downloads everything, then installs. Keeps config files changed by hand. Stops if NVIDIA's system packages would be removed | The install does not need the internet, which goes through the USB link it may cut |
 | USB fixes | `make usb`, see [below](#the-usb-fixes) | After the upgrade, because the upgrade resets them |
 | Stops for a reboot | Only if a new kernel or a changed fix waits for one | The upgrade deletes the running kernel's modules, and Docker needs them |
@@ -200,7 +202,18 @@ What [`setup.sh`](../../scripts/jetson/home/jetson/setup.sh) does, in this order
 
 - If you answer `n`, or something fails, it stops and says so. Nothing after that point is done.
 - On a Jetson that is already set up, it upgrades what is new and changes nothing else.
-- Not included: `nvidia-jetpack` (CUDA) and the `jet` image.
+- Not included: `nvidia-jetpack` (CUDA) and the `jet` image. Run `make setup` before you install `nvidia-jetpack`, so that the block is in place.
+
+### Why `docker.io`, and NVIDIA's installer blocked
+
+We use Ubuntu's `docker.io`, not Docker's own `docker-ce`: it needs no extra package source or key, and the NVIDIA runtime works with it. Switch only if something needs a newer Docker than Ubuntu's.
+
+`nvidia-jetpack` includes `nvidia-container`, which starts `nv-install-docker.service` each time it is installed or updated. That service removes `docker.io`, `docker-compose-v2`, `containerd` and `runc`, then downloads `docker-ce`. It does not use the laptop's internet. On our Jetson, on 23 December 2026, it removed Docker and never installed the other one. Images and containers stayed in `/var/lib/docker`.
+
+- `make setup` installs [`nv-install-docker.conf`](../../scripts/jetson/home/jetson/nv-install-docker.conf), which makes systemd skip the service. It works before `nvidia-jetpack` is there, and stays through its updates.
+- **Do not `mask` the service** instead: `nvidia-container` starts it while it installs, so its installation then fails.
+- To check: `cat /etc/systemd/system/nv-install-docker.service.d/f1tenth.conf` shows `ConditionPathExists=!/`.
+- Tested with NVIDIA's real package (7.2.2-b56) in a container with systemd, not yet on a new Jetson.
 
 ## Changing the scripts
 

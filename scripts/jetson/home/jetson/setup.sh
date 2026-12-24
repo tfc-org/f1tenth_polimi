@@ -32,6 +32,10 @@ if [ -z "${TMUX:-}" ]; then
     exec bash check.sh
 fi
 
+# Before the upgrade: a new nvidia-container in it would start NVIDIA's Docker installer.
+install -D -m 644 nv-install-docker.conf "$ROOT/etc/systemd/system/nv-install-docker.service.d/f1tenth.conf"
+systemctl daemon-reload
+
 step "1/4 Upgrade all packages"
 bash apt.sh update
 bash apt.sh upgrade
