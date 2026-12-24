@@ -126,7 +126,7 @@ ros2 launch f1tenth_stack no_lidar_bringup_launch.py
 
 ### Orbbec LiDAR and camera
 
-Every image has `orbbec_camera` from the Jazzy apt repo; it drives the SL450 (Ethernet) and the Gemini 335L (USB 3). Not run on the hardware yet.
+Every image has `orbbec_camera` from the Jazzy apt repo; it drives the SL450 (Ethernet) and the Gemini 335L (USB 3). The SL450 runs on the Jetson at 40 Hz (24 December 2026); [what its scan looks like](../../hardware/electronics/lidar_sl450.md#scan). The camera has not run on the hardware yet.
 
 The camera needs Orbbec's udev rule on the Jetson itself, not in the container. Once, on the Jetson:
 
@@ -149,7 +149,7 @@ ros2 launch orbbec_camera gemini_330_series.launch.py
 
 The LiDAR's address is [set once](jetson.md#the-lidars-address), with `make lidar` on the Jetson.
 
-The stack expects `/scan` in frame `laser`; `car.launch.py` will set both (`TDD_F1tenth` T-03).
+The stack expects `/scan` in frame `laser`; `car.launch.py` will set both, and turn the frame by 180° (`TDD_F1tenth` T-03).
 
 This is upstream's bringup, a stopgap. Our own `car.launch.py` comes with car bringup (`TDD_F1tenth` plan step 7, DEC-06); until then `ros2 launch polimi_bringup stack.launch.py hw:=car` stops with that message.
 

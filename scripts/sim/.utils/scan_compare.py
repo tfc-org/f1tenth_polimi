@@ -1,4 +1,3 @@
-import math
 import sys
 import time
 
@@ -40,13 +39,15 @@ def main() -> None:
             sys.exit(1)
         rclpy.spin_once(node, timeout_sec=0.5)
     ours, gym = (scans[t] for t in TOPICS)
-    if len(ours.ranges) != len(gym.ranges) or abs(ours.angle_min - gym.angle_min) > 1e-6:
+    # Not angle_min: /scan counts from the sensor's own zero (front_deg), the gym from the front.
+    fov, gym_fov = (s.angle_max - s.angle_min for s in (ours, gym))
+    if len(ours.ranges) != len(gym.ranges) or abs(fov - gym_fov) > 1e-3:
         print(f'geometry differs: {len(ours.ranges)} vs {len(gym.ranges)} beams, '
-              f'angle_min {ours.angle_min:.6f} vs {gym.angle_min:.6f}')
+              f'field of view {fov:.6f} vs {gym_fov:.6f}')
         sys.exit(1)
     limit = min(ours.range_max, gym.range_max) - 1e-3
     diffs = sorted(abs(a - b) for a, b in zip(ours.ranges, gym.ranges)
-                   if math.isfinite(a) and math.isfinite(b) and a < limit and b < limit)
+                   if ours.range_min <= a < limit and gym.range_min <= b < limit)  # a lost beam can be 0.0
     if not diffs:
         print('no beam hits a wall within range on both scans: start the car near a wall')
         sys.exit(1)

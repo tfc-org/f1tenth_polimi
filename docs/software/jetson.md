@@ -123,7 +123,7 @@ The whole path from an empty Jetson to one that is ready for the `jet` image. Ev
 | 3 | Jetson | `make setup`, `sudo reboot` | Upgrades all packages (this brings JetPack 7.2.2) and installs the USB fixes |
 | 4 | Jetson, in a new `make jet-ssh` | `make setup` again | Installs Docker with the NVIDIA runtime, sets the [LiDAR's address](#the-lidars-address), then runs `make check` |
 
-**What was tested:** each step was done by hand on our Jetson between 22 and 24 December 2026, and the scripts repeat those commands. `make setup` also ran on our Jetson, but only as a repeat, after everything was in place, and before it had the LiDAR step. `flash.sh`, a first `make setup` and `make lidar` ran only against fake machines (see [Changing the scripts](#changing-the-scripts)): the next flash is their first real one.
+**What was tested:** each step was done by hand on our Jetson between 22 and 24 December 2026, and the scripts repeat those commands. `make setup` also ran on our Jetson, but only as a repeat, after everything was in place, and before it had the LiDAR step. `make lidar` ran on it too, with the LiDAR already at its address. `flash.sh`, a first `make setup` and moving a new LiDAR with `make lidar` ran only against fake machines (see [Changing the scripts](#changing-the-scripts)): the next flash is their first real one.
 
 ### 1. Flash
 

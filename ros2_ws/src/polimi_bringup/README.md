@@ -26,7 +26,7 @@ Only `/ackermann_cmd` goes from the stack to the hardware; every other row comes
 | `/ackermann_cmd` | `AckermannDriveStamped` | `ackermann_to_vesc` | `actuation_model` |
 | `/teleop_key` | `AckermannDriveStamped` | none by default (keyboard teleop over the laptop link) | `teleop_bridge` (keyboard, Foxglove) |
 | `/joy` | `Joy` | `joy_node` | `joy_udp`, from `make joy` on the host (T-01) |
-| `/scan`, frame `laser` | `LaserScan` | `orbbec_camera` LiDAR | `lidar_model` |
+| `/scan`, frame `laser`; SL450: front at 180°, no echo is `0.0` | `LaserScan` | `orbbec_camera` LiDAR | `lidar_model` |
 | `/odom` | `Odometry` | `vesc_to_odom` | `odom_model` |
 | TF `odom → base_link` | TF | `vesc_to_odom` | `odom_model` |
 | camera image, info | `Image`, `CameraInfo` | `orbbec_camera` | `camera_model` |
