@@ -167,8 +167,8 @@ The bringup starts both drivers. To try one by hand, `make jet-stop` on the lapt
 ros2 run orbbec_camera list_devices_node
 # LaserScan on /lidar/scan/points
 ros2 launch orbbec_camera lidar.launch.py lidar_format:=LIDAR_SCAN lidar_rate:=40 enumerate_net_device:=false net_device_ip:=192.168.213.100 net_device_port:=2228
-# colour image under /camera/color
-ros2 launch orbbec_camera gemini_330_series.launch.py
+# colour image on /camera/color/image_raw, IMU on /camera/gyro_accel/sample
+ros2 launch orbbec_camera gemini_330_series.launch.py enable_accel:=true enable_gyro:=true enable_sync_output_accel_gyro:=true
 ```
 
 The LiDAR's address is [set once](jetson.md#the-lidars-address), with `make lidar` on the Jetson.
