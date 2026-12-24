@@ -66,6 +66,20 @@ Two problems on JetPack 7.2.1, both fixed by `make usb`, which `make setup` incl
 - **An NVIDIA package update can reset the config**, as the one to 39.2.2 did: `make check` then says `FAIL USB network type`. Run `make usb` before the reboot, or a Mac may lose SSH.
 - `make usb` stops without changing anything if the kernel that boots next has no ECM module: the serial login lives in the same USB gadget and would go down with it.
 
+## Ports and power
+
+| Port | What to know |
+|---|---|
+| DC jack | 9–20 V, 5.5×2.5 mm plug, centre positive, 3.5 A max on NVIDIA's board. We use 19 V: the kit's own supply, or J7 of the [powerboard](../../hardware/electronics/powerboard.md) on the car |
+| USB-C | Data only, always a device. It does not power the Jetson |
+| USB-A (4) | VESC, camera and the gamepad's dongle, one left |
+| Ethernet | One port, for the [LiDAR](../../hardware/electronics/lidar_sl450.md) |
+| DisplayPort | The only video output, no HDMI: an HDMI screen needs an active DP to HDMI adapter. The BOM's dummy plug only fakes a screen for graphical sessions without one (VNC, RViz) |
+| Two PoE headers, behind the RJ45 and behind the DC jack | Keep them empty. They only receive power, so the Ethernet port puts none on the LiDAR |
+| Wi-Fi card | M.2 Key E. Its antennas are not found yet: [wiring and power, P09](../../hardware/electronics/wiring_issues.md#p09-wi-fi-and-antennas-the-superbat-antennas-do-not-fit) |
+
+The numbers are from NVIDIA's [carrier board specification](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf) (SP-11324-001 v1.3). Yahboom publishes none for its own carrier, and says it differs mainly by the power button.
+
 ## When it does not connect
 
 | What happens | Do |
