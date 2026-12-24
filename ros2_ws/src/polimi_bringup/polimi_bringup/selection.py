@@ -18,6 +18,7 @@ LIDAR_ARGUMENTS: dict[str, str] = {
     'lidar_format': 'LIDAR_SCAN', 'lidar_rate': '40',
     'enumerate_net_device': 'false', 'net_device_ip': '192.168.213.100', 'net_device_port': '2228',
 }
+LIDAR_FRAME = 'lidar_lidar_frame'  # the driver's name for it: <camera_name>_lidar_frame
 # gemini_330_series.launch.py, only to look at: no depth. The camera is on USB, so it must not search the LiDAR's network.
 CAMERA_VIEW_ARGUMENTS: dict[str, str] = {
     'enable_depth': 'false', 'enable_point_cloud': 'false', 'enumerate_net_device': 'false',

@@ -65,6 +65,9 @@
           "colorMode": "colormap",
           "colorMap": "turbo",
           "pointSize": 4
+        },
+        "/camera/color/camera_info": {
+          "visible": false
         }
       },
       "publish": {},

@@ -79,7 +79,8 @@ case "$*" in
 "ps -q --filter label=com.docker.compose.service=jet") [ ! -e "$ROOT/no_daemon" ] || { echo "permission denied" >&2; exit 1; }; cat "$ROOT/jet_id" 2>/dev/null; exit 0 ;;
 "exec abc pgrep -f "*) grep -qE -- "${*: -1}" "$ROOT/ps" 2>/dev/null ;;
 "exec abc bash -c test -e "*sensors_view.launch.py) [ -e "$ROOT/built" ] ;;
-"exec -it abc bash -c "*) echo "${*: -1}" >"$ROOT/launched" ;;
+"exec -it abc bash -c "*) echo "${*: -1}" >"$ROOT/launched"; [ ! -e "$ROOT/hang" ] || sleep 20 ;;
+"exec abc pkill -INT -f "*) touch "$ROOT/stopped" ;;
 *) echo "Error: No such container" >&2; exit 1 ;;
 esac
 S
@@ -258,6 +259,14 @@ mv "$ROOT/lidar_at" "$ROOT/lidar_off"
 t "view: no LiDAR, shows the camera" view
 t "  camera only" launched 'lidar:=false camera:=true'
 mv "$ROOT/lidar_off" "$ROOT/lidar_at"
+touch "$ROOT/hang"
+rm -f "$ROOT/stopped" "$ROOT/launched"
+setsid bash "$src/sensors_view.sh" >/dev/null 2>&1 &
+for _ in {1..50}; do [ -e "$ROOT/launched" ] && break; sleep 0.1; done
+kill -HUP -- "-$!"
+wait "$!" || true
+t "view: a closed connection stops the drivers" test -e "$ROOT/stopped"
+rm "$ROOT/hang"
 t "view: refuses another word" fails view 'x; reboot'
 touch "$ROOT/no_daemon"
 t "view: Docker refuses" fails view

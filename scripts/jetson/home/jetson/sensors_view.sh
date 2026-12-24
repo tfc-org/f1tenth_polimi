@@ -28,7 +28,6 @@ if [ "$want" != lidar ]; then
 fi
 [ "$lidar$camera" != falsefalse ] || die "nothing to show"
 
-# docker exec leaves its programs running when the SSH connection drops.
 running='lib/foxglove_bridge/foxglove_bridge'
 if $lidar; then running+='|__ns:=/lidar'; fi
 if $camera; then running+='|__ns:=/camera'; fi
@@ -39,5 +38,10 @@ fi
 docker exec "$container" bash -c 'test -e ~/ws/install/polimi_bringup/share/polimi_bringup/launch/sensors_view.launch.py' ||
     die "sensors_view.launch.py is not built. On the Jetson: update the repo, then run cb in the container"
 
-exec docker exec -it "$container" bash -c \
+# docker exec leaves its programs running when the terminal closes or the SSH connection ends.
+stop() { docker exec "$container" pkill -INT -f 'bin/ros2 launch polimi_bringup sensors_view.launch.py' >/dev/null 2>&1 || true; }
+trap stop EXIT
+trap 'exit 129' HUP TERM
+
+docker exec -it "$container" bash -c \
     "source /etc/bashrc_polimi && exec ros2 launch polimi_bringup sensors_view.launch.py lidar:=$lidar camera:=$camera $(printf %q "$profile")"
