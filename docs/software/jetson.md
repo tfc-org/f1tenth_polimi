@@ -14,7 +14,7 @@ Connect the Jetson's USB-C port to the laptop and power the Jetson with its own 
 | `make jet-key` | Logs in with an SSH key from now on, instead of the password |
 | `make jet-forget` | Forgets the Jetson's saved SSH identity. Only after a flash, or for a new Jetson |
 | `make jet-clock` | Sets the Jetson's clock. Without internet it can restart in 1970, and `apt` and `git` then fail |
-| `make jet-sync` | Copies [`scripts/jetson/home/`](../../scripts/jetson/home) to the Jetson's home. It overwrites `~/Makefile` there: edit it in the repo |
+| `make jet-sync` | [Updates the Jetson](#update-the-code): its scripts, its clone of the repo, the build. It overwrites `~/Makefile` there: edit it in the repo |
 | `make jet-view` | Shows the LiDAR and the camera in Foxglove, until `Ctrl+C`: [Docker](docker.md#see-the-sensors-make-jet-view) |
 | `make jet-serial` | Logs in over the USB serial port, when SSH does not work |
 
@@ -52,6 +52,23 @@ On the Jetson, from its home:
 - A second `make jet-ssh` warns that port 1080 is taken. It still works, through the first one: closing the first cuts the internet for both.
 - On a phone hotspot, read the size before answering `apt`.
 - **To upgrade, use `make setup`, not `apt upgrade`:** an upgrade can replace NVIDIA's kernel, boot and USB files, and `make setup` puts the USB fixes back before the reboot.
+
+### Update the code
+
+`make jet-sync`, on the laptop, in this order:
+
+1. Copies [`scripts/jetson/home/`](../../scripts/jetson/home) from the laptop's checkout to the Jetson's home.
+2. Brings `~/f1tenth_polimi` on the Jetson to GitHub's `main`, with its submodules, through the laptop's internet. Work that is not merged does not get there.
+3. Builds the workspace in the `jet` container (`cb`). It says so if the Docker files changed: [Rebuild](docker.md#rebuild).
+
+| Case | What it does |
+|---|---|
+| No clone in `~/f1tenth_polimi`, as on a new Jetson | Copies the scripts and says so. To clone, in `make jet-ssh`: `git clone https://github.com/tfc-org/f1tenth_polimi.git`, then `cd f1tenth_polimi && git submodule update --init --recursive` |
+| Files edited on the Jetson that `main` also changes | Stops before changing the code and lists them. `git stash -u` there puts them aside |
+| The clone is on another branch | Stops, code not updated |
+| The `jet` container is not running | Updates the code, does not build, and says how to start it |
+
+**Never save a GitHub login on the Jetson:** the team shares its user, which has `sudo`. None is needed, because our repos are public. Only `docs/Latex_Templates` is private: a plain `git pull` may ask for a login because of it. Press `Ctrl+C` and use `make jet-sync`.
 
 ## The USB fixes
 
@@ -120,7 +137,7 @@ The whole path from an empty Jetson to one that is ready for the `jet` image. Ev
 | Step | Where | Command | Does |
 |---|---|---|---|
 | 1 | x86 PC with Ubuntu | `bash scripts/jetson/flash.sh` | Installs JetPack 7.2.1 and creates the user `jetson` |
-| 2 | Same PC | `make jet-key`, `make jet-clock`, `make jet-sync`, `make jet-ssh` | Logs in with a key, sets the clock, copies the scripts, shares the internet |
+| 2 | Same PC | `make jet-key`, `make jet-clock`, `make jet-sync`, `make jet-ssh` | Logs in with a key, sets the clock, copies the scripts (no clone there yet), shares the internet |
 | 3 | Jetson | `make setup`, `sudo reboot` | Upgrades all packages (this brings JetPack 7.2.2) and installs the USB fixes |
 | 4 | Jetson, in a new `make jet-ssh` | `make setup` again | Installs Docker with the NVIDIA runtime, sets the [LiDAR's address](#the-lidars-address), then runs `make check` |
 
@@ -218,7 +235,7 @@ We use Ubuntu's `docker.io`, not Docker's own `docker-ce`: it needs no extra pac
 
 ## Changing the scripts
 
-`scripts/jetson/test.sh` runs `setup.sh`, `usb.sh`, `lidar.sh`, `sensors_view.sh`, `apt.sh` and `check.sh` against a fake Jetson, and `flash.sh` against a fake PC. On a Mac, from the repo root:
+`scripts/jetson/test.sh` runs `setup.sh`, `usb.sh`, `lidar.sh`, `sensors_view.sh`, `update.sh`, `apt.sh` and `check.sh` against a fake Jetson, and `flash.sh` against a fake PC. On a Mac, from the repo root:
 
 ```bash
 docker run --rm -v "$PWD/scripts/jetson:/t:ro" ubuntu:22.04 bash /t/test.sh

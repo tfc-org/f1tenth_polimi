@@ -162,7 +162,7 @@ make jet-view PROFILE=480p60     # another camera size and rate, see below
 
 It starts the drivers and `foxglove_bridge` in the `jet` container, forwards the port over SSH and opens Foxglove. `Ctrl+C`, or closing the terminal, stops all of it within about 10 s; the `jet` container stays on. No motor driver and no stack: nothing moves the car.
 
-- **First time, Jetson:** `make jet-sync` on the laptop: it copies only the scripts. Then update the repo on the Jetson and run `cb --packages-select polimi_bringup` in the container. No image rebuild.
+- **First time, Jetson:** `make jet-sync` on the laptop [updates its code and builds it](jetson.md#update-the-code), with `jet` running. No image rebuild.
 - **First time, Foxglove:** **Layouts → Import from file** → `ros2_ws/config/foxglove/sensors.json`.
 
 | Panel | Topic | Notes |

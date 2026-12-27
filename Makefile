@@ -24,6 +24,9 @@ export SERVICE FOXGLOVE_PORT FOXGLOVE JOY_PORT
 
 SIM := scripts/sim
 JET_SSH = ssh $(if $(JET_KEY),-i "$(JET_KEY)" -o IdentitiesOnly=yes)
+# This computer's internet on the Jetson, web ports only, and the variables that make git and curl use it.
+JET_SHARE = -o PermitRemoteOpen='*:80 *:443' -R $(JET_PROXY_PORT)
+JET_PROXY = ALL_PROXY=socks5h://127.0.0.1:$(JET_PROXY_PORT) NO_PROXY=localhost,127.0.0.1
 PY_IN_CONTAINER = docker compose exec -T $(SERVICE) bash -c 'source /etc/bashrc_polimi && python3 - $(1)'
 
 # ARGS go last: ros2 launch keeps the last value of a repeated argument, so they override the mode's.
@@ -54,7 +57,7 @@ help: ## Show this help
 		JOY_ARGS "$(JOY_ARGS)" "joy: e.g. '--show' to see the pad's numbers, '--axes 0,1,3,2 --buttons ...' to match the car" \
 		JET_HOST "$(JET_HOST)" "jet-*: the Jetson, user@address; this default is the USB-C cable" \
 		JET_KEY "$(JET_KEY)" "jet-ssh, jet-key, jet-sync, jet-clock, jet-view: SSH private key; empty = ssh's own keys, or the password" \
-		JET_PROXY_PORT "$(JET_PROXY_PORT)" "jet-ssh: port on the Jetson that leads to this computer's internet" \
+		JET_PROXY_PORT "$(JET_PROXY_PORT)" "jet-ssh, jet-sync: port on the Jetson that leads to this computer's internet" \
 		SENSORS "$(SENSORS)" "jet-view: both, lidar or camera" \
 		PROFILE "$(PROFILE)" "jet-view: camera size and rate, 720p30 | 720p60 | 480p60 | 360p90 (compared in docs/software/docker.md)" \
 		JET_SERIAL "$(JET_SERIAL)" "jet-serial: the Jetson's serial port; found when unset"
@@ -104,7 +107,7 @@ scan-compare: env ## Compare /scan with the gym's /sim/scan_unused (fails above 
 ##@ Jetson (from the laptop, see docs/software/jetson.md)
 
 jet-ssh: ## SSH into the Jetson and share this computer's internet with it while open [JET_HOST]
-	$(JET_SSH) -t -o PermitRemoteOpen='*:80 *:443' -R $(JET_PROXY_PORT) $(JET_HOST) 'ALL_PROXY=socks5h://127.0.0.1:$(JET_PROXY_PORT) NO_PROXY=localhost,127.0.0.1 exec bash -l'
+	$(JET_SSH) -t $(JET_SHARE) $(JET_HOST) '$(JET_PROXY) exec bash -l'
 
 jet-key: ## Log in with an SSH key from now on, made if missing [JET_KEY]
 	@test -n "$(JET_KEY)" || { echo "set JET_KEY in local.mk first (see local.mk.example)" >&2; exit 1; }
@@ -114,10 +117,11 @@ jet-key: ## Log in with an SSH key from now on, made if missing [JET_KEY]
 jet-forget: ## Forget the Jetson's saved SSH identity: only after a flash, or for a new Jetson [JET_HOST]
 	ssh-keygen -R $(lastword $(subst @, ,$(JET_HOST)))
 
-jet-sync: ## Copy the Jetson's Makefile and setup files to its home (overwrites ~/Makefile there)
-	COPYFILE_DISABLE=1 tar --no-xattrs -C scripts/jetson/home -cf - Makefile jetson | $(JET_SSH) $(JET_HOST) 'tar -xf - \
+jet-sync: ## Update the Jetson: copy its scripts, bring its clone to GitHub's main, build it (overwrites ~/Makefile there)
+	@COPYFILE_DISABLE=1 tar --no-xattrs -C scripts/jetson/home -cf - Makefile jetson | $(JET_SSH) $(JET_SHARE) $(JET_HOST) 'tar -xf - \
 		&& echo "Copied. On the Jetson, run: make" \
-		&& { command -v make >/dev/null || echo "make is missing there, first run: bash jetson/apt.sh update && bash jetson/apt.sh install make"; }'
+		&& { command -v make >/dev/null || echo "make is missing there, first run: bash jetson/apt.sh update && bash jetson/apt.sh install make"; } \
+		&& $(JET_PROXY) bash jetson/update.sh'
 
 jet-clock: ## Set the Jetson's clock from this computer (it can restart in 1970 without internet)
 	$(JET_SSH) -t $(JET_HOST) "sudo date -s @$$(date +%s)"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests setup.sh, usb.sh, lidar.sh, sensors_view.sh, apt.sh and check.sh on a fake Jetson, and flash.sh on a fake PC. Needs GNU tools: on a Mac, run it in a container from the repo root:
+# Tests setup.sh, usb.sh, lidar.sh, sensors_view.sh, update.sh, apt.sh and check.sh on a fake Jetson, and flash.sh on a fake PC. Needs GNU tools: on a Mac, run it in a container from the repo root:
 #   docker run --rm -v "$PWD/scripts/jetson:/t:ro" ubuntu:22.04 bash /t/test.sh
 set -euo pipefail
 
@@ -80,8 +80,24 @@ case "$*" in
 "exec abc pgrep -f "*) grep -qE -- "${*: -1}" "$ROOT/ps" 2>/dev/null ;;
 "exec abc bash -c test -e "*sensors_view.launch.py) [ -e "$ROOT/built" ] ;;
 "exec -it abc bash -c "*) echo "${*: -1}" >"$ROOT/launched"; [ ! -e "$ROOT/hang" ] || sleep 20 ;;
+"exec abc bash -c source /etc/bashrc_polimi && cb") [ ! -e "$ROOT/broken" ] || exit 1; touch "$ROOT/cb_ran" ;;
 "exec abc pkill -INT -f "*) touch "$ROOT/stopped" ;;
 *) echo "Error: No such container" >&2; exit 1 ;;
+esac
+S
+# A clone at commit "old"; pull moves it to "new". Like the real one: pull fails on edited files, and changes nothing then.
+cat >"$bin/git" <<'S'
+#!/bin/bash
+echo "git $*" >>"$ROOT/log"
+case "$*" in
+"symbolic-ref --short -q HEAD") cat "$ROOT/branch" ;;
+"rev-parse HEAD") cat "$ROOT/commit" ;;
+"pull --ff-only --no-recurse-submodules origin main") [ ! -e "$ROOT/edited" ] || { echo "error: Your local changes would be overwritten: $(cat "$ROOT/edited")" >&2; exit 1; }; echo new >"$ROOT/commit" ;;
+"submodule update --recursive -- "*) ;;
+"diff --quiet old HEAD -- "*) [ ! -e "$ROOT/docker_changed" ] ;;
+"diff --quiet new HEAD -- "*) ;;
+"log -1 --format="*) cat "$ROOT/commit" ;;
+*) echo "git stub: $*" >&2; exit 2 ;;
 esac
 S
 cat >"$bin/uname" <<'S'
@@ -235,7 +251,7 @@ t "view: no container" fails view
 t "  says how to start it" said 'docker compose up -d jet'
 echo abc >"$ROOT/jet_id"
 t "view: the launch file is not built" fails view
-t "  and says so" said 'run cb'
+t "  and says so" said 'make jet-sync'
 touch "$ROOT/built"
 t "view: no camera, shows the LiDAR" view
 t "  and warns" said 'no Orbbec camera'
@@ -272,6 +288,35 @@ touch "$ROOT/no_daemon"
 t "view: Docker refuses" fails view
 t "  its own message is shown" said 'permission denied'
 rm "$ROOT/no_daemon"
+
+update() { rm -f "$ROOT/cb_ran"; HOME=$ROOT/home bash "$src/update.sh" >"$ROOT/out" 2>&1; }
+at() { [ "$(cat "$ROOT/commit")" = "$1" ]; }
+echo main >"$ROOT/branch"; echo old >"$ROOT/commit"
+t "update: no clone is not a failure" update
+t "  and says so" said 'only the scripts were copied'
+mkdir -p "$ROOT/home/f1tenth_polimi/.git"
+echo docker.md >"$ROOT/edited"
+t "update: edited files stop it" fails update
+t "  git's list and the way out are shown" said 'overwritten: docker.md'
+t "  not built" fails ls "$ROOT/cb_ran"
+rm "$ROOT/edited"
+echo other >"$ROOT/branch"
+t "update: another branch stops it" fails update
+t "  the code did not move" at old
+echo main >"$ROOT/branch"
+touch "$ROOT/docker_changed"
+t "update" update
+t "  the code moved" at new
+t "  it is built" test -e "$ROOT/cb_ran"
+t "  changed Docker files are announced" said 'Docker files changed'
+t "update again" update
+t "  still builds: the last build may have failed" test -e "$ROOT/cb_ran"
+t "  no Docker news" fails said 'Docker files changed'
+touch "$ROOT/broken"
+t "update: a failed build is a failure" fails update
+rm "$ROOT/broken" "$ROOT/jet_id"
+t "update: no container" fails update
+t "  says how to start it" said 'docker compose up -d jet'
 
 docker_gone
 t "check: no Docker" check_says 'FAIL.*Docker  '
