@@ -26,7 +26,8 @@ FOXGLOVE_URL="https://app.foxglove.dev/?ds=foxglove-websocket&ds.url=ws://localh
 open_foxglove() {
     [ "${FOXGLOVE:-1}" = "0" ] && return 0
     if command -v open > /dev/null; then
-        open "$FOXGLOVE_URL"
+        # Foxglove does not support Safari. Without Chrome: the default browser.
+        open -a "Google Chrome" "$FOXGLOVE_URL" 2>/dev/null || open "$FOXGLOVE_URL"
     elif command -v xdg-open > /dev/null; then
         xdg-open "$FOXGLOVE_URL" > /dev/null 2>&1 &
     else
