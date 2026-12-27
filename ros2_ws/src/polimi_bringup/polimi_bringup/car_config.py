@@ -42,6 +42,8 @@ def _mount_arguments(config_dir: str, name: str, key: str, child: str, turn: flo
         values = {k: float(mount.get(k, 0.0)) if k in ('roll', 'pitch') else float(mount[k]) for k in MOUNT_KEYS}
     except KeyError as ex:
         raise RuntimeError(f'{os.path.join(config_dir, name)}: {key} has no {ex.args[0]}') from ex
+    except ValueError as ex:
+        raise RuntimeError(f'{os.path.join(config_dir, name)}: {key}: {ex}') from ex
     values['yaw'] -= turn
     return [a for k, v in values.items() for a in (f'--{k}', str(v))] + ['--frame-id', 'base_link', '--child-frame-id', child]
 
