@@ -52,6 +52,12 @@ def test_a_mount_without_a_value_is_named(config: pathlib.Path) -> None:
         laser_tf_arguments(str(config))
 
 
+def test_a_decimal_comma_names_its_file(config: pathlib.Path) -> None:
+    (config / 'car/laser_mount.yaml').write_text('base_link_to_laser: {x: "0,27", y: 0.0, z: 0.11, yaw: 0.0}')
+    with pytest.raises(RuntimeError, match="laser_mount.yaml: base_link_to_laser: .*'0,27'"):
+        laser_tf_arguments(str(config))
+
+
 def test_a_camera_value_the_driver_does_not_know_is_named(config: pathlib.Path) -> None:
     assert camera_driver_file(str(config), ['color_fps', 'enable_depth']) == str(config / 'camera/gemini_335l_driver.yaml')
     with pytest.raises(RuntimeError, match='the camera driver has no color_fps'):
