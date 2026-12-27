@@ -2,7 +2,7 @@
 
 The car's Jetson (Yahboom "SUB" kit, Orin Nano Super 8 GB) runs JetPack 7.2.2: Jetson Linux 39.2.2, Ubuntu 24.04. This page covers the system under the containers: reaching it over USB-C, giving it internet, its permanent USB fixes, the LiDAR's address, and [setting up a new one from scratch](#a-new-jetson-from-scratch). The `jet` container is in [Docker](docker.md#car-bringup-jet).
 
-State on 24 December 2026: flashed, upgraded, reached from a Mac over USB-C, Docker with the NVIDIA runtime installed, LiDAR connected. The `jet` container runs and the workspace builds in it. `nvidia-jetpack` (CUDA) is not installed yet.
+State on 24 December 2026: flashed, upgraded, reached from a Mac over USB-C, Docker with the NVIDIA runtime installed, LiDAR connected. The `jet` container runs. `nvidia-jetpack` (CUDA) is not installed yet.
 
 ## Every day
 
@@ -93,8 +93,10 @@ In `~/f1tenth` on the Jetson:
 |---|---|
 | `docker-compose.yaml` | How the container runs. Edit it in the repo |
 | `config/` | `ros2_ws/config`. Can be edited there, to tune: nodes read it when they start. `jet-sync` replaces it, but first saves an edited one as `config.<date>` and shows the difference |
-| `runs/` | What the nodes record. Never touched |
+| `runs/` | What the nodes record. Never touched. A shell in the container opens here (`~/ws/runs`), so `ros2 bag record` and a saved map land here |
 | `.env` | `SHA`, the image to run, set by `jet-deploy`; `ZENOH_LAPTOP_LINK` and `ROS_DOMAIN_ID`, set by hand. The first `jet-sync` copies it from `~/f1tenth_polimi`, if that has one |
+
+**Save only in `config/` and `runs/`.** Every `jet-deploy` makes a new container, and a file anywhere else in the old one is deleted.
 
 `docker compose up -d` in that folder runs the same image as the last `jet-deploy`, without its checks. After a reboot the container starts by itself.
 

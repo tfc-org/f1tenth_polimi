@@ -4,6 +4,19 @@
 #   car  only what runs on the car, plus our code already built. Only make jet-build builds it: from a checkout
 #        without the simulator's submodule
 ARG ROS_DISTRO=jazzy
+# In both images: tools, the middleware, mapping and localization. What a package.xml of ours asks for comes by itself.
+ARG SHARED_PACKAGES="sudo git tmux nano less wget jq net-tools joystick python3-pip \
+    ros-${ROS_DISTRO}-rmw-zenoh-cpp \
+    ros-${ROS_DISTRO}-tf-transformations \
+    ros-${ROS_DISTRO}-tf2-tools \
+    ros-${ROS_DISTRO}-xacro \
+    ros-${ROS_DISTRO}-rviz2 \
+    ros-${ROS_DISTRO}-image-transport-plugins \
+    ros-${ROS_DISTRO}-slam-toolbox \
+    ros-${ROS_DISTRO}-nav2-amcl \
+    ros-${ROS_DISTRO}-nav2-map-server \
+    ros-${ROS_DISTRO}-nav2-lifecycle-manager \
+    ros-${ROS_DISTRO}-robot-localization"
 
 # Copied from here, the slow rosdep step below runs again only when one of these files changes, not at every edit.
 FROM ros:${ROS_DISTRO} AS manifests
@@ -19,29 +32,19 @@ ENV PIP_BREAK_SYSTEM_PACKAGES=1
 RUN rm -f /etc/apt/apt.conf.d/docker-clean \
     && echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' > /etc/apt/apt.conf.d/keep-cache \
     && echo 'Acquire::Retries "10";' > /etc/apt/apt.conf.d/retries
+ARG SHARED_PACKAGES
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends \
-        sudo git tmux nano less wget jq net-tools joystick \
-        python3-pip python3-dev python3-colcon-common-extensions python3-colcon-clean \
+        ${SHARED_PACKAGES} \
+        python3-dev python3-colcon-common-extensions python3-colcon-clean \
         libasio-dev \
-        ros-${ROS_DISTRO}-rmw-zenoh-cpp \
         ros-${ROS_DISTRO}-ackermann-msgs \
         ros-${ROS_DISTRO}-asio-cmake-module \
-        ros-${ROS_DISTRO}-tf-transformations \
-        ros-${ROS_DISTRO}-tf2-tools \
-        ros-${ROS_DISTRO}-xacro \
         ros-${ROS_DISTRO}-robot-state-publisher \
-        ros-${ROS_DISTRO}-slam-toolbox \
-        ros-${ROS_DISTRO}-nav2-amcl \
-        ros-${ROS_DISTRO}-robot-localization \
-        ros-${ROS_DISTRO}-image-transport-plugins \
         ros-${ROS_DISTRO}-cv-bridge \
-        ros-${ROS_DISTRO}-nav2-map-server \
-        ros-${ROS_DISTRO}-nav2-lifecycle-manager \
         ros-${ROS_DISTRO}-foxglove-bridge \
-        ros-${ROS_DISTRO}-orbbec-camera \
-        ros-${ROS_DISTRO}-rviz2
+        ros-${ROS_DISTRO}-orbbec-camera
 
 # Simulator: f1tenth_gym (Python, JAX on the CPU). The bridge (f1tenth_gym_ros, our
 # fork) is a submodule and builds in the workspace.
@@ -127,27 +130,14 @@ RUN if id -u ubuntu >/dev/null 2>&1; then userdel -r ubuntu; fi \
 RUN printf 'path-exclude=%s\n' '/usr/include/*' '/opt/ros/*/include/*' '/*.a' '/usr/lib/gcc/*' '/usr/libexec/gcc/*' \
         '/usr/share/doc/*' '/usr/share/man/*' > /etc/dpkg/dpkg.cfg.d/runtime-only \
     && echo 'path-include=/usr/share/doc/*/copyright' >> /etc/dpkg/dpkg.cfg.d/runtime-only
-# What no package.xml of ours asks for: tools for work on the car, the middleware, mapping and localization.
+ARG SHARED_PACKAGES
 COPY --from=car-build /run-deps /run-deps
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
     && echo 'Acquire::Retries "10";' > /etc/apt/apt.conf.d/retries \
     && apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        sudo git tmux nano less wget jq net-tools joystick procps python3-pip \
-        ros-${ROS_DISTRO}-ros-base \
-        ros-${ROS_DISTRO}-rmw-zenoh-cpp \
-        ros-${ROS_DISTRO}-tf-transformations \
-        ros-${ROS_DISTRO}-tf2-tools \
-        ros-${ROS_DISTRO}-xacro \
-        ros-${ROS_DISTRO}-rviz2 \
-        ros-${ROS_DISTRO}-image-transport-plugins \
-        ros-${ROS_DISTRO}-slam-toolbox \
-        ros-${ROS_DISTRO}-nav2-amcl \
-        ros-${ROS_DISTRO}-nav2-map-server \
-        ros-${ROS_DISTRO}-nav2-lifecycle-manager \
-        ros-${ROS_DISTRO}-robot-localization \
-        $(< /run-deps)
+        ${SHARED_PACKAGES} procps ros-${ROS_DISTRO}-ros-base $(< /run-deps)
 
 COPY docker/ros/zenoh_router.sh /etc/zenoh_router.sh
 RUN printf 'source /opt/ros/%s/setup.bash\nsource ~/ws/install/setup.bash\n' ${ROS_DISTRO} > /etc/bashrc_polimi \

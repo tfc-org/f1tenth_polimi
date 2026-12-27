@@ -7,7 +7,7 @@
 # MODE ?= truth
 # MAP ?= levine
 # ARGS ?= lidar:=sl450
-# arm, x86 or jet; detected when unset
+# arm or x86; detected when unset
 # SERVICE ?= x86
 # A second worktree's simulator needs its own port
 # FOXGLOVE_PORT ?= 8766
