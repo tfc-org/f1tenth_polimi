@@ -212,4 +212,4 @@ docker compose exec arm bash \
 - Foxglove can't connect: sim not running, or another port (`FOXGLOVE_PORT`; the start line prints the one to use).
 - `simcar: command not found` or `/etc/bashrc_polimi: No such file or directory`: `docker compose restart arm` (see [docker.md](docker.md)).
 - `Package 'polimi_sim' not found`: build it, `cb`.
-- `hw:=sim needs polimi_sim: the simulator runs in the arm and x86 images`: started in the `jet` container (on the car), or `polimi_sim` not built; use `arm` / `x86`, then `cb`.
+- `hw:=sim needs polimi_sim: the simulator runs in the arm and x86 images`: started on the car, or `polimi_sim` not built; use `arm` / `x86`, then `cb`.

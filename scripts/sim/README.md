@@ -23,7 +23,7 @@ The root `Makefile` runs the same scripts: `make` lists the commands and the var
 
 | Variable | Used by | What it does | Default |
 |---|---|---|---|
-| `SERVICE` | all | The container: `arm`, `x86` or `jet`. | detected (see Details) |
+| `SERVICE` | all | The container: `arm` or `x86`. | detected (see Details) |
 | `MODE` | `sim` | `standard`, `truth` or `ideal`, the table above. | `standard` |
 | `MAP` | `sim`, `reset` | A map in `maps/`, e.g. `demo_room`, `levine`. | `spielberg` for `sim`; the running map for `reset` |
 | `ARGS` | `sim` | More launch args, e.g. `'lidar:=sl450'`. They go after the mode's, so they win. | none |
@@ -62,6 +62,6 @@ The start scripts open Foxglove in the browser, already pointed at `ws://localho
 - `reset.sh 2.0 1.0 1.57` takes x [m], y [m], yaw [rad] of the rear axle in `sim_world`, the simulator's truth frame. It moves the true car and restarts `/odom` from 0, so the state is the same as right after a start. No relaunch needed.
 - `stop.sh` keeps the build volumes. `stop.sh --volumes` deletes them: the next start rebuilds the whole workspace.
 - `FOXGLOVE=0 bash scripts/sim/start.real.sh` (or `make sim FOXGLOVE=0`) starts without opening the browser, e.g. when the tab is already open.
-- Service: `jet` on the car's Jetson (`/etc/nv_tegra_release` or a Jetson device-tree model), `arm` on Apple Silicon, `x86` elsewhere, from `.utils/service.sh` (the Makefile uses it too). Override with `SERVICE=x86 bash scripts/sim/start.real.sh`.
+- Service: `arm` on Apple Silicon, `x86` elsewhere, from `.utils/service.sh` (the Makefile uses it too). Override with `SERVICE=x86 bash scripts/sim/start.real.sh`.
 - `.utils/` holds the helpers the scripts share (`common.sh`, `start_mask.sh`, `service.sh`); don't run them directly. It also holds the migration's gate checks, `pose_rate.py` (distinct poses per second on `/ego_racecar/odom`) and `scan_compare.py` (`/scan` against `/sim/scan_unused` beam by beam, fails above a 1 cm median); run them with `make pose-rate` and `make scan-compare` while the simulator runs.
 - `joy_bridge.py`'s tests run on the host, no ROS needed: `uv run --no-project --with pytest python -m pytest scripts/sim/test_joy_bridge.py -q`.

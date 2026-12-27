@@ -33,6 +33,6 @@ title=$(git log -1 --format=%s "$commit")
 echo "jet-build: $short $title"
 # The labels are for jet-deploy's list. Docker's own date is no use: it stays old when nothing in the image changed.
 docker build --platform linux/arm64 --target car -f "$tmp/docker/ros/Dockerfile" --provenance=false \
-    --build-arg WITH_SIM=0 --build-arg USER=jetson --build-arg UID=1000 --build-arg GID=1000 \
+    --build-arg USER=jetson --build-arg UID=1000 --build-arg GID=1000 \
     --label "f1tenth.built=$(date '+%F %H:%M')" --label "f1tenth.title=$title" -t "f1tenth_car:$commit" "$tmp"
 echo "jet-build: $short is built. Next: make jet-push${SHA:+ SHA=$SHA}"

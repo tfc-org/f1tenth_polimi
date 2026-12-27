@@ -10,11 +10,11 @@ Pick the service for your machine. `arm` is used in the examples; replace it wit
 |---|---|---|---|
 | `arm` | Apple Silicon Mac | yes | ports: `8765` (Foxglove), `8770/udp` (gamepad, `make joy`) |
 | `x86` | Linux / Windows PC | yes | ports: `8765` (Foxglove), `8770/udp` (gamepad, `make joy`) |
-| `jet` | Orin Nano. The car runs [its own finished image](#car-bringup-jet) | no | host; Zenoh router on `127.0.0.1` (+ `ZENOH_LAPTOP_LINK`) |
 | `novnc` | Optional browser display for RViz (profile `gui`) | – | port `8080` |
 
-- One image per target, built from `docker/ros/Dockerfile` on `ros:jazzy` (Ubuntu 24.04, Python 3.12). The distro is the build argument `ROS_DISTRO`; images are tagged `f1tenth_polimi:jazzy_<service>`.
-- The container user gets the host's UID and GID (`HOST_UID`, `HOST_GID`). The base image's own `ubuntu` user (UID 1000) is removed first, so a host UID of 1000 (usual on the Jetson and on Linux PCs) works too.
+- The car is not here: it runs [its own image, with its own compose file](#car-bringup-jet).
+- One image per service, built from the target `dev` of `docker/ros/Dockerfile` on `ros:jazzy` (Ubuntu 24.04, Python 3.12). The distro is the build argument `ROS_DISTRO`; images are tagged `f1tenth_polimi:jazzy_<service>`.
+- The container user gets the host's UID and GID (`HOST_UID`, `HOST_GID`). The base image's own `ubuntu` user (UID 1000) is removed first, so a host UID of 1000 (usual on Linux PCs) works too.
 - Bind mounts: `ros2_ws/src`, `ros2_ws/config`, `ros2_ws/maps`, `ros2_ws/runs` (the simulator's lap CSVs), `docker/ros/bashrc_polimi` (read-only, over the copy baked into the image), `docker/ros/zenoh_router.sh` (read-only: starts the Zenoh router), and `docker/ros/python3-ros` (read-only, see [PyCharm interpreter](#pycharm-interpreter)).
 - `build/`, `install/`, `log/` live in Docker volumes named after the distro (`build_jazzy_arm`, …), not in the repo: build output stays out of git and is kept between container restarts.
 - Ports bind to `127.0.0.1`. noVNC alone can bind elsewhere (`NOVNC_BIND`, below).
@@ -39,7 +39,7 @@ Inside the container:
 ```bash
 cb [colcon args]                           # colcon build --symlink-install + source, e.g. cb --packages-select f1tenth_stack
 sauce                                      # re-source ROS + workspace
-simcar [map] [launch args]                 # the stack on the simulator (stack.launch.py hw:=sim), see simulator.md (arm / x86)
+simcar [map] [launch args]                 # the stack on the simulator (stack.launch.py hw:=sim), see simulator.md
 ```
 
 `cb` and `sauce` are shell functions, so they also work from a non-interactive shell:
@@ -93,7 +93,7 @@ python3 -c "import cv2, numpy; print(cv2.__file__, cv2.__version__, numpy.__file
 
 Both paths must be under `/usr/local/`. On the Jazzy images (9 Nov 2026): `cv2` 5.0.0, NumPy 2.5.4, both from `/usr/local/lib/python3.12/dist-packages`.
 
-Build arguments (`USER`, `UID`, `GID`, `WITH_SIM`, `GYM_REF`, `ROSDEP_SKIP`) are declared right before their first use: every `RUN` after an `ARG` misses the cache when its value changes, so keep them low in the file and the apt layer stays shared by every target and user. apt's packages and pip's wheels are kept in BuildKit cache mounts, so a rebuilt layer reuses what an earlier build downloaded; `docker builder prune` empties them.
+Build arguments (`USER`, `UID`, `GID`, `GYM_REF`, `ROSDEP_SKIP`) are declared right before their first use: every `RUN` after an `ARG` misses the cache when its value changes, so keep them low in the file and the apt layer stays shared by every target and user. apt's packages and pip's wheels are kept in BuildKit cache mounts, so a rebuilt layer reuses what an earlier build downloaded; `docker builder prune` empties them.
 
 A rebuild reuses the cache up to the first changed step. If it downloads everything again, the cache was pruned (`docker builder prune`, or Docker Desktop's automatic cleanup) or the image predates a Dockerfile change: one slow build, then it's fast again.
 
@@ -105,9 +105,9 @@ docker compose up -d --force-recreate arm  # use the new image
 
 ## Car bringup (`jet`)
 
-Connecting to the Jetson and setting it up comes first: [Jetson](jetson.md). Its `make setup` installs Docker with the NVIDIA runtime. Then, on the laptop, `make jet-sync jet-build jet-push jet-deploy` [builds the car's image and starts it](jetson.md#update-the-car).
+Connecting to the Jetson and setting it up comes first: [Jetson](jetson.md). Its `make setup` installs Docker with the NVIDIA runtime. Then, on the laptop, `git pull` and `make jet-sync jet-build jet-push jet-deploy`: that [builds the car's image and starts it](jetson.md#update-the-car).
 
-The car's image is the target `car` of the same Dockerfile: the `dev` image without the simulator, plus our code already built. Its compose file is [`scripts/jetson/home/f1tenth/docker-compose.yaml`](../../scripts/jetson/home/f1tenth/docker-compose.yaml), in `~/f1tenth` on the Jetson. **The commands below run in that folder.** There is no code to edit and no `cb` in this container, and no noVNC on the car: use Foxglove.
+The car's image is the target `car` of the same Dockerfile. It holds our code already built, the ROS packages and shell tools of `dev`, and no simulator. **Nothing can be compiled in it:** headers, static libraries, the compilers' own files and the manuals are left out, about 1 GB. An apt package gets in through the `exec_depend` of one of our `package.xml` files, or through the short list in the `car` stage. The build stops if a library is missing. Its compose file is [`scripts/jetson/home/f1tenth/docker-compose.yaml`](../../scripts/jetson/home/f1tenth/docker-compose.yaml), in `~/f1tenth` on the Jetson. **The commands below run in that folder.** There is no code to edit and no `cb` in this container, and no noVNC on the car: use Foxglove.
 
 The car is not built yet, so this has not run on hardware. It starts the drivers: VESC, joystick teleop, the command mux and the static transform to the LiDAR.
 

@@ -45,7 +45,7 @@ help: ## Show this help
 		/^[a-z-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@printf "\n\033[1mVariables\033[0m (value in use, then what it does)\n"
 	@printf "  \033[33m%-14s\033[0m %-10s %s\n" \
-		SERVICE "$(SERVICE)" "all: container to use, arm | x86 | jet; detected from the machine when unset" \
+		SERVICE "$(SERVICE)" "all: container to use, arm | x86; detected from the machine when unset" \
 		MODE "$(MODE)" "sim: standard = the car, all imperfections; truth = same, scan on the map; ideal = no imperfections" \
 		MAP "$(MAP)" "sim, reset: a map in maps/ (demo_room, levine); empty = spielberg for sim, the running map for reset" \
 		ARGS "$(ARGS)" "sim: more launch args, e.g. 'lidar:=sl450'; they go last, so they beat the mode's" \
