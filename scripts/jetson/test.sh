@@ -89,7 +89,9 @@ case "$*" in
 "exec abc bash -c pgrep -f \"[l]ib/rmw_zenoh_cpp/rmw_zenohd\" "*) grep -q rmw_zenohd "$ROOT/ps" || exit 1; [ ! -e "$ROOT/dying_router" ] || echo x >"$ROOT/ps" ;;
 "compose up -d --force-recreate bringup") grep -q '^SHA=' .env || { echo "no image chosen yet" >&2; exit 1; }; echo "bringup $(sed -n 's/^SHA=//p' .env)" >>"$ROOT/log"; rm -f "$ROOT/was_up" ;;
 "compose exec -T bringup bash -c pgrep -f \"[l]ib/foxglove_bridge/foxglove_bridge\" "*) [ ! -e "$ROOT/no_bringup" ] || exit 1; [ ! -e "$ROOT/dying_bringup" ] || { [ ! -e "$ROOT/was_up" ] || exit 1; touch "$ROOT/was_up"; } ;;
-"compose logs --no-log-prefix --tail 15 bringup") echo "the camera driver has no colour_gain" ;;
+"compose ps -aq bringup") echo def ;;
+"inspect -f {{.RestartCount}} def") if [ -e "$ROOT/crashing_bringup" ]; then n=$(cat "$ROOT/crashing_bringup"); echo $((n + 1)) >"$ROOT/crashing_bringup"; echo "$((n > 1 ? 1 : 0))"; else echo 0; fi ;;
+"compose logs --no-log-prefix bringup") echo "the camera driver has no colour_gain" ;;
 "exec abc cat /tmp/zenohd.log") echo "zenoh_router: must be an IPv4 address" ;;
 "ps -q --filter label=com.docker.compose.service=jet --filter status=running") [ -e "$ROOT/crashes" ] || cat "$ROOT/jet_id" 2>/dev/null; exit 0 ;;
 *) echo "Error: No such container" >&2; exit 1 ;;
@@ -341,6 +343,10 @@ touch "$ROOT/dying_bringup"
 t "start: a bringup that starts, then stops, is a failure" fails start
 t "  its log is shown" said 'has no colour_gain'
 rm "$ROOT/dying_bringup"
+echo 1 >"$ROOT/crashing_bringup"
+t "start: a program that crashes and is up again at the second look is a failure" fails start
+t "  its log is shown" said 'has no colour_gain'
+rm "$ROOT/crashing_bringup"
 cp "$car/.env" "$ROOT/env"; sed -i '/^SHA=/d' "$car/.env"
 t "start: before the first jet-deploy" fails start
 t "  and says so" said 'no image chosen yet'

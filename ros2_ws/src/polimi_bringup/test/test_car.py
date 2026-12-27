@@ -41,6 +41,13 @@ def test_the_laser_frame_is_turned_by_the_angle_the_sensor_calls_its_front(confi
     assert float(_value(arguments, 'yaw')) == pytest.approx(0.1 - math.pi)
 
 
+@pytest.mark.parametrize('tilt', ['roll', 'pitch'])
+def test_a_tilted_lidar_stops(config: pathlib.Path, tilt: str) -> None:
+    (config / 'car/laser_mount.yaml').write_text(f'base_link_to_laser: {{x: 0.27, y: 0.0, z: 0.11, yaw: 0.0, {tilt}: 0.035}}')
+    with pytest.raises(RuntimeError, match='laser_mount.yaml: the LiDAR must be level'):
+        laser_tf_arguments(str(config))
+
+
 def test_the_camera_mount_is_as_measured(config: pathlib.Path) -> None:
     arguments = camera_tf_arguments(str(config))
     assert [_value(arguments, k) for k in ('z', 'pitch', 'yaw', 'child-frame-id')] == ['0.3', '0.26', '0.0', 'camera_link']
