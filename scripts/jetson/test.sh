@@ -342,6 +342,10 @@ t "  it runs" logged "^up $b2$"
 t "  .env names one image" test "$(grep -c '^SHA=' "$car/.env")" = 1
 t "  the list has dates and titles, newest first" test "$(grep -A2 '^  SHA' "$ROOT/out" | tr -s ' ' | tail -n 2)" = ' b2b2b2b 2026-12-02 10:00 second <- running
  a1a1a1a 2026-12-01 10:00 first | one'
+printf 'ZENOH_LAPTOP_LINK=192.168.50.1' >"$car/.env"
+t "deploy: .env without an end of line" deploy $b2
+t "  keeps the lines apart" test "$(cat "$car/.env")" = "ZENOH_LAPTOP_LINK=192.168.50.1
+SHA=$b2"
 t "deploy: not on the car" fails deploy cccccccccc
 t "  lists what is" said 'b2b2b2b  2026-12-02 10:00  second   <- running'
 t "  nothing restarts" fails logged up

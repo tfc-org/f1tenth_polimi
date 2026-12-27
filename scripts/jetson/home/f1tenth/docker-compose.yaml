@@ -17,6 +17,7 @@ services:
       bash -c "source /opt/ros/$$ROS_DISTRO/setup.bash &&
       (/etc/zenoh_router.sh > /tmp/zenohd.log 2>&1 &) ;
       exec tail -f /dev/null"
+    working_dir: /home/jetson/ws/runs   # a shell opens here, so ros2 bag record saves on the Jetson, not in the container
     environment:
       ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-48}
       RMW_IMPLEMENTATION: rmw_zenoh_cpp

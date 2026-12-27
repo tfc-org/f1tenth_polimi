@@ -63,7 +63,8 @@ elif [ -e ../f1tenth_polimi/docker-compose.yaml ]; then back="To go back to the 
 else back="On the car:"$'\n'"$(list)"; fi
 
 # In .env, so docker compose up -d by hand runs this same image.
-sed -i '/^SHA=/d' .env
+# shellcheck disable=SC1003  # $a\ ends the last line, if an edit by hand left it open
+sed -i -e '/^SHA=/d' -e '$a\' .env
 echo "SHA=$found" >>.env
 docker compose up -d --force-recreate jet || die "the container did not start, see above. $back"
 
