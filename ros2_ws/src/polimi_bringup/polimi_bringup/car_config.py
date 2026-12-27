@@ -50,6 +50,10 @@ def _mount_arguments(config_dir: str, name: str, key: str, child: str, turn: flo
 
 def laser_tf_arguments(config_dir: str) -> list[str]:
     """base_link -> laser. The mount says where the sensor's front points, front_deg which angle the sensor calls its front."""
+    mount = _load(config_dir, LASER_MOUNT).get('base_link_to_laser', {})
+    if mount.get('roll') or mount.get('pitch'):
+        # Tilted after the turn by front_deg, it would tilt the wrong way; SLAM needs a level scan anyway.
+        raise RuntimeError(f'{os.path.join(config_dir, LASER_MOUNT)}: the LiDAR must be level, roll and pitch 0')
     front = float(_load(config_dir, LIDAR)['/**']['ros__parameters']['front_deg'])
     return _mount_arguments(config_dir, LASER_MOUNT, 'base_link_to_laser', 'laser', math.radians(front))
 

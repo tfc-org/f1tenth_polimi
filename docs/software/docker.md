@@ -124,8 +124,9 @@ Two containers run on it, from the same image. Both start by themselves after a 
 | `make jet-stop` | Stops it, also after a reboot, until `jet-start` or `jet-deploy`. `jet` goes on |
 | `make jet-view` | [Shows what it publishes](#see-the-car-make-jet-view) |
 
-- **A part that fails does not stop the others:** without a LiDAR or a camera the rest runs, and the driver keeps looking for it.
-- **A wrong config stops all of it:** a missing file or an unknown camera setting. `make jet-start` then shows the log. Docker keeps trying, so a corrected file is picked up.
+- **A missing sensor does not stop the others:** without a LiDAR or a camera the rest runs, and the driver keeps looking for it.
+- **A program that crashes restarts all of them:** the launch ends, naming it in the log (`process has died`), and Docker starts the container again within seconds.
+- **A wrong config stops all of it:** a missing file, an unknown camera setting, a mount value that is not a number, or a tilted LiDAR (its roll and pitch must be 0). `make jet-start` then shows the log. Docker keeps trying, so a corrected file is picked up.
 - **Log:** `docker compose logs -f bringup`, in `~/f1tenth` on the Jetson.
 - **To run a driver by hand**, `make jet-stop` first: two drivers cannot share a sensor.
 
