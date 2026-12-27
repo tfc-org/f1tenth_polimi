@@ -27,6 +27,6 @@ services:
       ZENOH_LAPTOP_LINK: ${ZENOH_LAPTOP_LINK:-}
       ZENOH_CONFIG_OVERRIDE: connect/endpoints=["tcp/127.0.0.1:7447"]
     volumes:
-      - ./config:/home/${USER}/ws/config
-      - ./runs:/home/${USER}/ws/runs
+      - ./config:/home/jetson/ws/config   # not ${USER}: with sudo that is root, and recordings would stay in the container
+      - ./runs:/home/jetson/ws/runs
       - /dev:/dev

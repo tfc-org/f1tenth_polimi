@@ -174,7 +174,7 @@ Each topic in the middle column is part of the car interface. The car and the si
 
 \subsection{Deployment View}
 \subsubsection{Machines and images}
-One Docker image per machine type, built from \code{docker/ros/Dockerfile}. The repo's code, configs and maps are bind-mounted, so code is edited on the host and run in the container; \code{build/}, \code{install/} and \code{log/} live in Docker volumes. The car is the exception: it runs a finished image, with the code and maps built in on a laptop, one image per commit (\code{make jet-build}, \code{jet-push}, \code{jet-deploy}). Only its configs and recordings are folders on the Jetson, which has no repo.
+One Docker image per machine type, built from \code{docker/ros/Dockerfile}. The repo's code, configs and maps are bind-mounted, so code is edited on the host and run in the container; \code{build/}, \code{install/} and \code{log/} live in Docker volumes. The car is the exception: it runs a finished image, with the code built in on a laptop and without the simulator and the compilers, one image per commit (\code{make jet-build}, \code{jet-push}, \code{jet-deploy}). Only its configs and recordings are folders on the Jetson, which has no repo.
 
 \begin{tabularx}{\textwidth}{@{}L{1.4cm} L{3.2cm} L{1.8cm} Y@{}}
 \toprule

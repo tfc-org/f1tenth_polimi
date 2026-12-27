@@ -67,9 +67,10 @@ The car runs a finished image with our code already built inside. There is no re
 | `make jet-push SHA=<commit>` | Copies it to the Jetson's Docker, only the parts it lacks | The `main` this laptop last saw |
 | `make jet-deploy SHA=<commit>` | Runs it, if it is on the Jetson, and lists the images there | The `main` this laptop last saw |
 
-After a merge, all of it:
+After a merge, all of it. `git pull` first: `jet-sync` copies from your folder, `jet-build` takes GitHub's `main`.
 
 ```bash
+git pull
 make jet-sync jet-build jet-push jet-deploy
 ```
 
@@ -83,7 +84,7 @@ make jet-sync jet-build jet-push jet-deploy
 
 - **Only `jet-build` asks GitHub**, so the other two mean the same `main` as the build before them, and work offline (the first `jet-push` on a laptop downloads a small registry image). `jet-build` needs internet for the drivers.
 - **`config/` belongs to no commit:** going back does not change it.
-- **Size:** the first image is about 770 MB. After that, a code edit sends about 4 MB, a changed `package.xml` or `Dockerfile` from about 100 MB up to the whole image.
+- **Size:** the first image is about 560 MB. After that, a code edit sends about 4 MB, and a new apt package or a changed `car` stage most of the image again.
 - **Old images are never deleted.** On the Jetson: `docker rmi f1tenth_car:<full sha>` (`docker image ls f1tenth_car`). The same on the laptop.
 
 In `~/f1tenth` on the Jetson:
@@ -107,7 +108,7 @@ In `~/f1tenth` on the Jetson:
 | `jet-deploy`: the container does not start, or has no Zenoh router | Stops, shows why and how to go back. A wrong `ZENOH_LAPTOP_LINK` in `.env` does this |
 
 - **Intel or AMD laptop:** the build is emulated and slow (not tested).
-- **The clone we used before**, `~/f1tenth_polimi` on the Jetson: the new container takes the place of its container. It is not deleted. Save its `ros2_ws/runs` first if you need them, then remove it by hand. Until then, `docker compose up -d jet` in it goes back to the old way.
+- **The clone we used before**, `~/f1tenth_polimi` on the Jetson: the new container takes the place of its container. It is not deleted. Save its `ros2_ws/runs` first if you need them, then remove it by hand. Until then, `docker compose up -d jet` in it goes back to the old way, if nobody ran `git pull` there: `main` has no `jet` service anymore.
 - **Never save a GitHub login on the Jetson:** the team shares its user, which has `sudo`.
 - Tested on 27 December 2026 against a stand-in Jetson (Ubuntu 24.04 with its own Docker, over SSH), not yet on the car.
 
@@ -257,7 +258,7 @@ What [`setup.sh`](../../scripts/jetson/home/jetson/setup.sh) does, in this order
 | Upgrades all packages | Shows the size and asks; downloads everything, then installs. Keeps config files changed by hand. Stops if NVIDIA's system packages would be removed | The install does not need the internet, which goes through the USB link it may cut |
 | USB fixes | `make usb`, see [below](#the-usb-fixes) | After the upgrade, because the upgrade resets them |
 | Stops for a reboot | Only if a new kernel or a changed fix waits for one | The upgrade deletes the running kernel's modules, and Docker needs them |
-| Docker | `docker.io`, `docker-compose-v2`, `nvidia-container-toolkit`; the NVIDIA runtime in `/etc/docker/daemon.json`; `jetson` in the `docker` group | The `jet` service uses `runtime: nvidia`. The `docker` group gives root-level control: `jetson` has `sudo` anyway |
+| Docker | `docker.io`, `docker-compose-v2`, `nvidia-container-toolkit`; the NVIDIA runtime in `/etc/docker/daemon.json`; `jetson` in the `docker` group | The car's container uses `runtime: nvidia`. The `docker` group gives root-level control: `jetson` has `sudo` anyway |
 | LiDAR address | [`make lidar`](#the-lidars-address) | Last, because the LiDAR is often not connected yet |
 
 - If you answer `n`, or something fails, it stops and says so. Nothing after that point is done.

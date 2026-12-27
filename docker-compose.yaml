@@ -1,13 +1,12 @@
-# F1tenth_PoliMI dev containers.
+# F1tenth_PoliMI dev containers, for Mac and PC. The car has its own file: scripts/jetson/home/f1tenth/docker-compose.yaml
 #
 # Usage (from repo root):
 #   cp .env.example .env && edit it   # once
-#   docker compose build arm          # arm = Apple Silicon, x86 = PC, jet = Orin Nano
+#   docker compose build arm          # arm = Apple Silicon, x86 = PC
 #   docker compose up -d arm
 #   docker compose exec arm bash
 #   cb                                # colcon build + source (alias from docker/ros/bashrc_polimi)
-#   simcar                            # simulator as the car, map spielberg (arm / x86)
-#   ros2 launch f1tenth_stack no_lidar_bringup_launch.py                  # drivers (car)
+#   simcar                            # simulator as the car, map spielberg
 #
 # Gamepad: make joy on the host sends it to joy_udp on udp://localhost:8770, which publishes /joy.
 # GUI: Foxglove at ws://localhost:8765 (foxglove_bridge). For RViz or other
@@ -15,7 +14,6 @@
 #   docker compose --profile gui up -d novnc
 #
 # Networking: arm / x86 publish ports (all ROS processes live in one container).
-# jet uses host networking (native on Linux: LiDAR Ethernet, laptop <-> car).
 
 x-build: &build
   context: .
@@ -76,7 +74,6 @@ services:
       <<: *build
       args:
         <<: *user-args
-        WITH_SIM: "1"
     restart: unless-stopped
     image: f1tenth_polimi:jazzy_arm
     <<: *common
@@ -104,7 +101,6 @@ services:
       <<: *build
       args:
         <<: *user-args
-        WITH_SIM: "1"
     restart: unless-stopped
     image: f1tenth_polimi:jazzy_x86
     <<: *common
@@ -125,43 +121,6 @@ services:
       - install_jazzy_x86:/home/${USER}/ws/install
       - log_jazzy_x86:/home/${USER}/ws/log
 
-  # The car itself runs a finished image (make jet-build), with scripts/jetson/home/f1tenth/docker-compose.yaml.
-  # This one runs the same workspace from a clone.
-  # Jetson Orin Nano: JetPack 7.2.2 host (Ubuntu 24.04), ros:jazzy
-  # container (arm64), no simulator. GPU through the NVIDIA Container Toolkit,
-  # set up at car bringup.
-  jet:
-    build:
-      <<: *build
-      args:
-        <<: *user-args
-        WITH_SIM: "0"
-    restart: unless-stopped
-    image: f1tenth_polimi:jazzy_jet
-    <<: *common
-    network_mode: host
-    runtime: nvidia
-    environment:
-      <<: *env
-      # H3: the router listens on loopback, plus the laptop link when ZENOH_LAPTOP_LINK is set in .env;
-      # the nodes reach it on 127.0.0.1.
-      ZENOH_ROUTER_LOCAL: "1"
-      ZENOH_LAPTOP_LINK: ${ZENOH_LAPTOP_LINK:-}
-      ZENOH_CONFIG_OVERRIDE: connect/endpoints=["tcp/127.0.0.1:7447"]
-    volumes:
-      - ./ros2_ws/src:/home/${USER}/ws/src:rw
-      - ./ros2_ws/config:/home/${USER}/ws/config:rw
-      - ./ros2_ws/maps:/home/${USER}/ws/maps:rw
-      - ./ros2_ws/runs:/home/${USER}/ws/runs:rw
-      - /dev:/dev:rw
-      - ./docker/ros/python3-ros:/opt/ros-python/bin/python:ro   # IDE interpreter with the ROS environment
-      - x11socket:/tmp/.X11-unix
-      - ./docker/ros/bashrc_polimi:/etc/bashrc_polimi:ro   # live: edit, then open a new shell
-      - ./docker/ros/zenoh_router.sh:/etc/zenoh_router.sh:ro
-      - build_jazzy_jet:/home/${USER}/ws/build
-      - install_jazzy_jet:/home/${USER}/ws/install
-      - log_jazzy_jet:/home/${USER}/ws/log
-
 volumes:
   x11socket:
   build_jazzy_arm:
@@ -170,6 +129,3 @@ volumes:
   build_jazzy_x86:
   install_jazzy_x86:
   log_jazzy_x86:
-  build_jazzy_jet:
-  install_jazzy_jet:
-  log_jazzy_jet:

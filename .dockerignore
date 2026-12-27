@@ -1,8 +1,7 @@
-# The images need their own Dockerfile bits, the code and the maps.
+# The images need only their own Dockerfile bits and the code.
 *
 !docker/ros/
 !ros2_ws/src/
-!ros2_ws/maps/
 **/__pycache__
 **/.DS_Store
 ros2_ws/src/**/.git

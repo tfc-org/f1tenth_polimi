@@ -33,9 +33,9 @@ f1tenth_polimi/
 │   └── software/         # Runbooks (.md), Source_Documentation/ (.tex), PDF_Documentation/
 ├── hardware/             # BOM, datasheets, CAD, electronics
 ├── docker/
-│   ├── ros/              # ROS image (ros:jazzy + deps + simulator)
+│   ├── ros/              # ROS images: dev (Mac, PC) and car
 │   └── novnc/            # Optional browser display for RViz
-├── docker-compose.yaml   # Services: arm, x86, jet, novnc
+├── docker-compose.yaml   # Services: arm, x86, novnc (the car: scripts/jetson/home/f1tenth)
 ├── Makefile              # make lists the commands that run scripts/
 ├── local.mk.example      # Makefile defaults for one checkout: copy to local.mk (git-ignored)
 ├── ros2_ws/
@@ -80,7 +80,7 @@ Once the image is built, `make sim` does the last four lines in one go (`MODE=tr
 
 - `setup_git.sh` fetches the submodules, except the private `Latex_Templates` (see [Contributing](CONTRIBUTING.md)), and sets `push.recurseSubmodules=check`, `submodule.recurse=true` and an `upstream` remote in the fork. Safe to re-run.
 - `HOST_UID` / `HOST_GID` (from `id -u`, `id -g`) make the container user match yours, so files created in the bind-mounted folders stay yours on the host.
-- Pick the service for your machine: `arm` Apple Silicon, `x86` PC, `jet` Orin Nano on the car. The first build takes a while (the apt packages and the JAX gym).
+- Pick the service for your machine: `arm` Apple Silicon, `x86` PC. The first build takes a while (the apt packages and the JAX gym).
 - Code, configs and maps are bind-mounted, so most changes need only `cb`; when to rebuild the image is in [Docker](docs/software/docker.md#rebuild).
 
 Then open Foxglove at `ws://localhost:8765` to see the track, the car and the scan. The car stands still until it gets a command: [Driving](docs/software/driving.md) shows how to drive it.

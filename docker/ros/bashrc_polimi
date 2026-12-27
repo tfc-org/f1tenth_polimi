@@ -10,7 +10,6 @@ sauce() {
 # Arguments go to colcon: cb --packages-select f1tenth_stack
 cb() {
     local paths=(--base-paths src src/f1tenth_gym_ros/polimi_sim)
-    [ -d /opt/f1tenth_gym ] || paths=(--base-paths src --packages-skip f1tenth_gym_ros)
     (cd "$HOME/ws" && colcon build --symlink-install "${paths[@]}" "$@") && sauce
 }
 
