@@ -8,7 +8,7 @@ trap 'rm -rf "$new"' EXIT
 
 # New files in place of the old ones, not into them: a script that is running keeps its own.
 cp -a --remove-destination "$new/Makefile" "$new/jetson" "$new/f1tenth" .
-rm -f jetson/update.sh   # deploy.sh took its place
+rm -f jetson/update.sh jetson/sensors_view.sh   # deploy.sh and start.sh took their place
 
 cd f1tenth
 mkdir -p config runs
@@ -28,5 +28,5 @@ fi
 [ -e .env ] || cp "$HOME/f1tenth_polimi/.env" .env 2>/dev/null ||
     printf '# The car'\''s address on a laptop link, for RViz there. Empty: off. Then: docker compose up -d\nZENOH_LAPTOP_LINK=\n' >.env
 
-echo "jet-sync: files copied. What runs on the car did not change; nodes read config/ when they start"
+echo "jet-sync: files copied. What runs on the car did not change. To use the new config: make jet-start"
 command -v make >/dev/null || echo "make is missing here, first run: bash jetson/apt.sh update && bash jetson/apt.sh install make"

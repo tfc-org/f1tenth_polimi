@@ -1,4 +1,4 @@
-# Camera mount, base_link (rear axle) -> camera_link. Shared by the simulator and, later, the car bringup.
+# Camera mount, base_link (rear axle) -> camera_link. Shared by the simulator and the car (car.launch.py).
 # [DECIDE] O-20 with render_frame --footprint, then [MEASURE] plan 04 test 18. Placeholder (user, 26 Nov 2026):
 # the 11 Oct prototype's view, just behind the laser.
 base_link_to_camera_link:

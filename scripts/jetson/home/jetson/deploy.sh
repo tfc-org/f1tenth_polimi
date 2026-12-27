@@ -2,6 +2,7 @@
 # Runs one of the images that are on the car. Run it from the laptop, with: make jet-deploy [SHA=<commit>]
 set -euo pipefail
 
+here=$(cd "$(dirname "$0")" && pwd)
 image=f1tenth_car
 want=${1:-}
 
@@ -73,6 +74,7 @@ for _ in {1..20}; do
     id=$(container)
     # Twice: with a wrong address in .env the router starts, then stops.
     if [ -n "$id" ] && router_up "$id" && sleep 2 && router_up "$id"; then
+        bash "$here/start.sh" || die "${found:0:7} is in place, but its bringup does not run. 08a47d1 and older images have none. $back"
         echo "jet-deploy: the car runs ${found:0:7}"
         list
         exit 0

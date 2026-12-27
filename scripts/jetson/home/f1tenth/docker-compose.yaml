@@ -1,33 +1,42 @@
-# The car's container, in ~/f1tenth on the Jetson. Edit it in the repo (scripts/jetson/home/f1tenth) and send it with: make jet-sync
+# The car's containers, in ~/f1tenth on the Jetson. Edit it in the repo (scripts/jetson/home/f1tenth) and send it with: make jet-sync
 # The image holds our code, already built: nothing is built here. make jet-deploy sets SHA in .env and starts it.
 name: f1tenth_polimi   # the project of the old clone too, so this container takes the place of the clone's
 
+x-car: &car
+  image: f1tenth_car:${SHA:?no image chosen yet, run make jet-deploy on the laptop}
+  pull_policy: never
+  init: true
+  restart: unless-stopped
+  runtime: nvidia
+  network_mode: host
+  ipc: host
+  privileged: true
+  working_dir: /home/jetson/ws/runs   # a shell opens here, so ros2 bag record saves on the Jetson, not in the container
+  environment:
+    ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-48}
+    RMW_IMPLEMENTATION: rmw_zenoh_cpp
+    RCUTILS_COLORIZED_OUTPUT: "1"
+    # The router listens on loopback, plus the laptop link when ZENOH_LAPTOP_LINK is set in .env;
+    # the nodes reach it on 127.0.0.1.
+    ZENOH_ROUTER_LOCAL: "1"
+    ZENOH_LAPTOP_LINK: ${ZENOH_LAPTOP_LINK:-}
+    ZENOH_CONFIG_OVERRIDE: connect/endpoints=["tcp/127.0.0.1:7447"]
+  volumes:
+    - ./config:/home/jetson/ws/config   # not ${USER}: with sudo that is root, and recordings would stay in the container
+    - ./runs:/home/jetson/ws/runs
+    - /dev:/dev
+
 services:
+  # The router, by which nodes find each other, and a place for a shell. It goes on when the bringup restarts.
   jet:
-    image: f1tenth_car:${SHA:?no image chosen yet, run make jet-deploy on the laptop}
-    pull_policy: never
-    init: true
-    restart: unless-stopped
-    runtime: nvidia
-    network_mode: host
-    ipc: host
-    privileged: true
-    # Starts the zenoh router in the background, then keeps the container alive.
+    <<: *car
     command: >
       bash -c "source /opt/ros/$$ROS_DISTRO/setup.bash &&
       (/etc/zenoh_router.sh > /tmp/zenohd.log 2>&1 &) ;
       exec tail -f /dev/null"
-    working_dir: /home/jetson/ws/runs   # a shell opens here, so ros2 bag record saves on the Jetson, not in the container
-    environment:
-      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-48}
-      RMW_IMPLEMENTATION: rmw_zenoh_cpp
-      RCUTILS_COLORIZED_OUTPUT: "1"
-      # The router listens on loopback, plus the laptop link when ZENOH_LAPTOP_LINK is set in .env;
-      # the nodes reach it on 127.0.0.1.
-      ZENOH_ROUTER_LOCAL: "1"
-      ZENOH_LAPTOP_LINK: ${ZENOH_LAPTOP_LINK:-}
-      ZENOH_CONFIG_OVERRIDE: connect/endpoints=["tcp/127.0.0.1:7447"]
-    volumes:
-      - ./config:/home/jetson/ws/config   # not ${USER}: with sudo that is root, and recordings would stay in the container
-      - ./runs:/home/jetson/ws/runs
-      - /dev:/dev
+
+  # Everything the car runs: more nodes join stack.launch.py, not this file. make jet-stop and jet-start act on it.
+  bringup:
+    <<: *car
+    command: bash -c "source /etc/bashrc_polimi && exec ros2 launch polimi_bringup stack.launch.py hw:=car"
+    stop_signal: SIGINT   # ros2 launch stops its nodes in order

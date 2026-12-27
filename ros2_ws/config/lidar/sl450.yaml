@@ -6,7 +6,7 @@
     rate_hz: 40.0              # SL450: 15 / 20 / 25 / 30 / 40
     fov_deg: 270.0
     resolution_deg: 0.2
-    front_deg: 180.0           # angle of the sensor's front in the scan: the SL450 counts from its cable, so 45..315
+    front_deg: 180.0           # angle of the sensor's front in the scan: the SL450 counts from its cable, so 45..315. The car reads it too
     blocks: 8                  # beam blocks per scan for motion distortion; 1 = no distortion
     publish_delay: 0.002       # s between the last beam and the message [VERIFY] driver latency
     stamp_at: 'start'          # 'start' | 'end' of the sweep [VERIFY] SL450 driver convention

@@ -1,0 +1,14 @@
+# What the car's camera driver (orbbec_camera) runs with. After an edit: make jet-sync jet-start.
+# The modes we measured and why this one: hardware/electronics/camera_gemini_335l.md
+# Any argument of gemini_330_series.launch.py can be added, e.g. color_exposure, color_gain; a wrong name stops the bringup.
+color_width: 848
+color_height: 480
+color_fps: 60
+color_format: YUYV        # uncompressed; the camera has none at 1280x720 and 60 Hz
+enable_depth: false
+enable_point_cloud: false
+enable_accel: true        # these three: the IMU, on /camera/gyro_accel/sample
+enable_gyro: true
+enable_sync_output_accel_gyro: true
+enable_frame_sync: false  # with it on, and depth at 30 Hz, 360p90 came at 60 Hz
+enumerate_net_device: false   # the camera is on USB: it must not search the LiDAR's network
