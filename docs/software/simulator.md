@@ -88,7 +88,7 @@ docker compose exec arm bash -c "source /etc/bashrc_polimi && ros2 param set /li
 
 ### Connect
 
-- Browser: https://app.foxglove.dev (free account) or the desktop app.
+- Browser: https://app.foxglove.dev (free account), not Safari, or the desktop app.
 - **Open connection → Foxglove WebSocket →** `ws://localhost:8765`. Another port: `FOXGLOVE_PORT=8766 make sim` (the same port inside the container; see [docker.md](docker.md)).
 - Ready-made layout: **Layouts → Import from file** → `ros2_ws/src/f1tenth_gym_ros/polimi_sim/config/foxglove/polimi_sim.json`: fixed frame `sim_world`, the gym's map on `/sim/map`, **Pose estimate** on `/sim/initialpose`. Upstream's `config/foxglove/gym_bridge_foxglove.json` still uses `map` and `/initialpose`, which the gym no longer listens to.
   It shows `/scan`, which needs `map → odom` to sit on the map (see Truth and estimate).

@@ -51,7 +51,7 @@ bash scripts/sim/reset.sh                 # terminal 3: after a crash
 bash scripts/sim/stop.sh                  # when done
 ```
 
-The start scripts open Foxglove in the browser, already pointed at `ws://localhost:8765`. `FOXGLOVE_PORT=8766` picks another port, e.g. for a second simulator from another worktree.
+The start scripts open Foxglove in the browser, already pointed at `ws://localhost:8765`. On a Mac that is Chrome, if installed, because Foxglove does not support Safari; otherwise the default browser. `FOXGLOVE_PORT=8766` picks another port, e.g. for a second simulator from another worktree.
 
 ## Details
 
