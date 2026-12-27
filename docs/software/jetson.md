@@ -20,6 +20,7 @@ Connect the Jetson's USB-C port to the laptop and power the Jetson with its own 
 | `make jet-deploy` | Runs an image that is on the Jetson. An older one: that is how to go back |
 | `make jet-start` | Starts the car's drivers again on the same image: after a config change, or `jet-stop` |
 | `make jet-stop` | Stops them, also after a reboot, until `jet-start` or `jet-deploy` |
+| `make jet-status` | Says what works on the running car: nodes, gamepad, sensors and their rates: [Docker](docker.md#is-everything-running-make-jet-status) |
 | `make jet-view` | Shows the running car in Foxglove, until `Ctrl+C`. Starts and stops nothing there: [Docker](docker.md#see-the-car-make-jet-view) |
 | `make jet-serial` | Logs in over the USB serial port, when SSH does not work |
 

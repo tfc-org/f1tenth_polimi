@@ -22,5 +22,6 @@ setup(
     license='MIT',
     tests_require=['pytest'],
     entry_points={'console_scripts': ['joy_udp = polimi_bringup.joy_udp:main',
-                                      'joy_shaper = polimi_bringup.joy_shaper:main']},
+                                      'joy_shaper = polimi_bringup.joy_shaper:main',
+                                      'car_status = polimi_bringup.car_status:main']},
 )

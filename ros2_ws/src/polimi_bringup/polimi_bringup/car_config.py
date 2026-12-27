@@ -36,6 +36,11 @@ def camera_driver_file(config_dir: str, known: Iterable[str]) -> str:
     return path
 
 
+def camera_fps(config_dir: str) -> float | None:
+    fps = _load(config_dir, CAMERA_DRIVER).get('color_fps')
+    return float(fps) if fps else None
+
+
 def _mount_arguments(config_dir: str, name: str, key: str, child: str, turn: float = 0.0) -> list[str]:
     mount = _load(config_dir, name).get(key, {})
     try:
