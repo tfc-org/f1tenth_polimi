@@ -41,11 +41,10 @@ def test_sim_fails_before_the_mux_starts_where_polimi_sim_is_missing(monkeypatch
         hardware_launch('sim')
 
 
-def test_car_points_to_car_bringup() -> None:
+def test_car_selects_car_launch_without_polimi_sim() -> None:
     from polimi_bringup.selection import hardware_launch
 
-    with pytest.raises(RuntimeError, match=r'car\.launch\.py comes with car bringup \(TDD_F1tenth plan step 7\)'):
-        hardware_launch('car')
+    assert hardware_launch('car') == 'car.launch.py'
 
 
 def test_unknown_hw_names_both_values() -> None:
@@ -68,8 +67,9 @@ def test_hw_has_no_default() -> None:
     assert 'default_value' not in [k.arg for k in _declared('stack.launch.py', 'hw').keywords]
 
 
-def test_sim_reads_the_car_configs_unless_told_otherwise() -> None:
-    defaults = {k.arg: k.value for k in _declared('sim.launch.py', 'config_dir').keywords}
+@pytest.mark.parametrize('launch_file', ['sim.launch.py', 'car.launch.py'])
+def test_both_sides_read_the_same_configs(launch_file: str) -> None:
+    defaults = {k.arg: k.value for k in _declared(launch_file, 'config_dir').keywords}
     assert isinstance(defaults['default_value'], ast.Constant)
     assert defaults['default_value'].value == '~/ws/config'
 

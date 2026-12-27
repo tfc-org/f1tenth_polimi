@@ -53,7 +53,7 @@ Insulate blue and white separately: touching 12 V can damage the LiDAR. Leave th
 
 ## Scan
 
-Measured on the bench on 24 December 2026, with `orbbec_camera` 2.10.7 and firmware V2.2.4.5. Topic `/lidar/scan/points`, frame `lidar_lidar_frame`, [how to start it](../../docs/software/docker.md#orbbec-lidar-and-camera).
+Measured on the bench on 24 December 2026, with `orbbec_camera` 2.10.7 and firmware V2.2.4.5. The driver's own names are `/lidar/scan/points` and `lidar_lidar_frame`; on the car they are `/scan` and `laser`. [How to start it](../../docs/software/docker.md#orbbec-lidar-and-camera).
 
 | | Value |
 |---|---|

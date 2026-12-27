@@ -1,8 +1,8 @@
 # Jetson: connect, set up, flash
 
-The car's Jetson (Yahboom "SUB" kit, Orin Nano Super 8 GB) runs JetPack 7.2.2: Jetson Linux 39.2.2, Ubuntu 24.04. This page covers the system under the containers: reaching it over USB-C, giving it internet, its permanent USB fixes, the LiDAR's address, and [setting up a new one from scratch](#a-new-jetson-from-scratch). The `jet` container is in [Docker](docker.md#car-bringup-jet).
+The car's Jetson (Yahboom "SUB" kit, Orin Nano Super 8 GB) runs JetPack 7.2.2: Jetson Linux 39.2.2, Ubuntu 24.04. This page covers the system under the containers: reaching it over USB-C, giving it internet, its permanent USB fixes, the LiDAR's address, and [setting up a new one from scratch](#a-new-jetson-from-scratch). The containers are in [Docker](docker.md#car-bringup-jet).
 
-State on 24 December 2026: flashed, upgraded, reached from a Mac over USB-C, Docker with the NVIDIA runtime installed, LiDAR connected. The `jet` container runs. `nvidia-jetpack` (CUDA) is not installed yet.
+State on 24 December 2026: flashed, upgraded, reached from a Mac over USB-C, Docker with the NVIDIA runtime installed, LiDAR and camera connected. The `jet` container runs. `nvidia-jetpack` (CUDA) is not installed yet.
 
 ## Every day
 
@@ -18,7 +18,9 @@ Connect the Jetson's USB-C port to the laptop and power the Jetson with its own 
 | `make jet-build` | [Builds the car's image](#update-the-car) of one commit, on the laptop. The Jetson can be off |
 | `make jet-push` | Copies that image to the Jetson. Starts nothing |
 | `make jet-deploy` | Runs an image that is on the Jetson. An older one: that is how to go back |
-| `make jet-view` | Shows the LiDAR and the camera in Foxglove, until `Ctrl+C`: [Docker](docker.md#see-the-sensors-make-jet-view) |
+| `make jet-start` | Starts the car's drivers again on the same image: after a config change, or `jet-stop` |
+| `make jet-stop` | Stops them, also after a reboot, until `jet-start` or `jet-deploy` |
+| `make jet-view` | Shows the running car in Foxglove, until `Ctrl+C`. Starts and stops nothing there: [Docker](docker.md#see-the-car-make-jet-view) |
 | `make jet-serial` | Logs in over the USB serial port, when SSH does not work |
 
 On the Jetson, from its home:
@@ -66,6 +68,7 @@ The car runs a finished image with our code already built inside. There is no re
 | `make jet-build SHA=<commit>` | Builds that commit's image in the laptop's Docker | GitHub's latest `main` |
 | `make jet-push SHA=<commit>` | Copies it to the Jetson's Docker, only the parts it lacks | The `main` this laptop last saw |
 | `make jet-deploy SHA=<commit>` | Runs it, if it is on the Jetson, and lists the images there | The `main` this laptop last saw |
+| `make jet-start` | Starts the drivers again on the image that runs, to read a new `config/` | – |
 
 After a merge, all of it. `git pull` first: `jet-sync` copies from your folder, `jet-build` takes GitHub's `main`.
 
@@ -73,6 +76,8 @@ After a merge, all of it. `git pull` first: `jet-sync` copies from your folder, 
 git pull
 make jet-sync jet-build jet-push jet-deploy
 ```
+
+After an edit in `ros2_ws/config` only: `make jet-sync jet-start`.
 
 - **`SHA`** is a commit, or the start of one. On a branch: commit, then `make jet-build SHA=$(git rev-parse HEAD)`. The commit does not have to be pushed, but its `f1tenth_system` commit does.
 - **To go back**, or to see what is on the car: `make jet-deploy SHA=<older commit>`. With one that is not there it changes nothing and shows the list:
@@ -91,14 +96,14 @@ In `~/f1tenth` on the Jetson:
 
 | Path | What it is |
 |---|---|
-| `docker-compose.yaml` | How the container runs. Edit it in the repo |
+| `docker-compose.yaml` | How the two containers run. Edit it in the repo |
 | `config/` | `ros2_ws/config`. Can be edited there, to tune: nodes read it when they start. `jet-sync` replaces it, but first saves an edited one as `config.<date>` and shows the difference |
 | `runs/` | What the nodes record. Never touched. A shell in the container opens here (`~/ws/runs`), so `ros2 bag record` and a saved map land here |
 | `.env` | `SHA`, the image to run, set by `jet-deploy`; `ZENOH_LAPTOP_LINK` and `ROS_DOMAIN_ID`, set by hand. The first `jet-sync` copies it from `~/f1tenth_polimi`, if that has one |
 
 **Save only in `config/` and `runs/`.** Every `jet-deploy` makes a new container, and a file anywhere else in the old one is deleted.
 
-`docker compose up -d` in that folder runs the same image as the last `jet-deploy`, without its checks. After a reboot the container starts by itself.
+`docker compose up -d` in that folder runs the same image as the last `jet-deploy`, without its checks. After a reboot both containers start by themselves, `bringup` only if it was not stopped.
 
 | Case | What it does |
 |---|---|
@@ -106,7 +111,9 @@ In `~/f1tenth` on the Jetson:
 | `jet-build`: the code does not build | Stops. The car is not involved |
 | `jet-push`: the image is not built, or the connection drops | Stops. What the car runs does not change |
 | `jet-push`: the Jetson's user is not `jetson`, 1000, 1000 | Stops: the image is built for that one |
-| `jet-deploy`: something runs in the container (a driver, a node, a recording) | Stops and names it. The restart would kill it |
+| `jet-deploy`: something started by hand runs in `jet` (a driver, a node, a recording) | Stops and names it. The restart would kill it. The bringup is restarted without asking |
+| `jet-deploy`, `jet-start`: the bringup does not run | Stops, shows its log; `jet-deploy` also says how to go back. The image stays, and Docker keeps trying: `make jet-stop` ends that |
+| `jet-deploy`: an image without a bringup, `08a47d1` or older | The same. `jet` works, the drivers do not start: `make jet-stop` |
 | `jet-deploy`: the container does not start, or has no Zenoh router | Stops, shows why and how to go back. A wrong `ZENOH_LAPTOP_LINK` in `.env` does this |
 
 - **Intel or AMD laptop:** the build is emulated and slow (not tested).
@@ -131,7 +138,7 @@ Two problems on JetPack 7.2.1, both fixed by `make usb`, which `make setup` incl
 
 ## The LiDAR's address
 
-`make lidar`, which `make setup` includes ([`lidar.sh`](../../scripts/jetson/home/jetson/lidar.sh)), gives the LiDAR `192.168.213.100` and the Jetson's Ethernet port `192.168.213.10`. Why these: [LiDAR, Network](../../hardware/electronics/lidar_sl450.md#network). Stop the LiDAR's driver first.
+`make lidar`, which `make setup` includes ([`lidar.sh`](../../scripts/jetson/home/jetson/lidar.sh)), gives the LiDAR `192.168.213.100` and the Jetson's Ethernet port `192.168.213.10`. Why these: [LiDAR, Network](../../hardware/electronics/lidar_sl450.md#network). Stop the LiDAR's driver first: `make jet-stop`, on the laptop.
 
 | Case | What it does |
 |---|---|
@@ -280,7 +287,7 @@ We use Ubuntu's `docker.io`, not Docker's own `docker-ce`: it needs no extra pac
 
 ## Changing the scripts
 
-`scripts/jetson/test.sh` runs `setup.sh`, `usb.sh`, `lidar.sh`, `sensors_view.sh`, `sync.sh`, `deploy.sh`, `apt.sh` and `check.sh` against a fake Jetson, and `flash.sh` against a fake PC. On a Mac, from the repo root:
+`scripts/jetson/test.sh` runs `setup.sh`, `usb.sh`, `lidar.sh`, `sync.sh`, `deploy.sh`, `start.sh`, `apt.sh` and `check.sh` against a fake Jetson, and `flash.sh` against a fake PC. On a Mac, from the repo root:
 
 ```bash
 docker run --rm -v "$PWD/scripts/jetson:/t:ro" ubuntu:22.04 bash /t/test.sh
@@ -292,7 +299,7 @@ docker run --rm -v "$PWD/scripts/jetson:/t:ro" ubuntu:22.04 bash /t/test.sh
 uv run --no-project --with pytest python -m pytest scripts/jetson/test_lidar_ip.py -q
 ```
 
-`build.sh` and `push.sh`, with real git repos and a fake Docker and SSH:
+`build.sh`, `push.sh` and `view.sh`, with real git repos and a fake Docker and SSH:
 
 ```bash
 bash scripts/jetson/test_laptop.sh

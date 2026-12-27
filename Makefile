@@ -18,8 +18,6 @@ JET_HOST ?= jetson@192.168.55.1
 JET_KEY ?=
 JET_PROXY_PORT ?= 1080
 SHA ?=
-SENSORS ?= both
-PROFILE ?= 720p30
 JET_SERIAL ?= $(firstword $(wildcard /dev/cu.usbmodem* /dev/ttyACM*))
 export SERVICE FOXGLOVE_PORT FOXGLOVE JOY_PORT
 
@@ -35,7 +33,7 @@ SIM_truth = start.real.sh $(MAP) debug_map_to_odom:=truth $(ARGS)
 SIM_ideal = start.ideal.sh $(MAP) $(ARGS)
 
 .PHONY: help env setup sim shell teleop joy reset stop stop-volumes pose-rate scan-compare \
-	jet-ssh jet-key jet-forget jet-sync jet-build jet-push jet-deploy jet-clock jet-serial jet-view
+	jet-ssh jet-key jet-forget jet-sync jet-build jet-push jet-deploy jet-start jet-stop jet-clock jet-serial jet-view
 
 help: ## Show this help
 	@printf "\n\033[1mF1tenth PoliMI\033[0m\n\n"
@@ -56,11 +54,9 @@ help: ## Show this help
 		JOY_PORT "$(JOY_PORT)" "sim, joy: UDP port for the gamepad, the same on the host and in the container" \
 		JOY_ARGS "$(JOY_ARGS)" "joy: e.g. '--show' to see the pad's numbers, '--axes 0,1,3,2 --buttons ...' to match the car" \
 		JET_HOST "$(JET_HOST)" "jet-*: the Jetson, user@address; this default is the USB-C cable" \
-		JET_KEY "$(JET_KEY)" "jet-ssh, jet-key, jet-sync, jet-push, jet-deploy, jet-clock, jet-view: SSH private key; empty = ssh's own keys, or the password" \
+		JET_KEY "$(JET_KEY)" "all jet- commands but jet-build, jet-forget and jet-serial: SSH private key; empty = ssh's own keys, or the password" \
 		JET_PROXY_PORT "$(JET_PROXY_PORT)" "jet-ssh: port on the Jetson that leads to this computer's internet" \
 		SHA "$(SHA)" "jet-build, jet-push, jet-deploy: a commit; empty = the main that the last jet-build or git fetch saw" \
-		SENSORS "$(SENSORS)" "jet-view: both, lidar or camera" \
-		PROFILE "$(PROFILE)" "jet-view: camera size and rate, 720p30 | 720p60 | 480p60 | 360p90 (compared in docs/software/docker.md)" \
 		JET_SERIAL "$(JET_SERIAL)" "jet-serial: the Jetson's serial port; found when unset"
 	@printf "\nDefaults for this checkout: local.mk (see local.mk.example). Details: \033[4mscripts/sim/README.md\033[0m, docs/software/simulator.md, docs/software/jetson.md\n\n"
 
@@ -131,11 +127,17 @@ jet-push: ## Copy a built image to the Jetson, only what it lacks. Starts nothin
 jet-deploy: ## Run an image that is on the Jetson; an older one to go back. Lists them [SHA, or main]
 	@$(JET_SSH) $(JET_HOST) 'test -f jetson/deploy.sh || { echo "First: make jet-sync" >&2; exit 1; }; exec bash jetson/deploy.sh "$(JET_COMMIT)"'
 
+jet-start: ## Start the car's drivers again on the same image: after a config change, or jet-stop
+	@$(JET_SSH) $(JET_HOST) 'test -f jetson/start.sh || { echo "First: make jet-sync" >&2; exit 1; }; exec bash jetson/start.sh'
+
+jet-stop: ## Stop the car's drivers, until jet-start or jet-deploy, also after a reboot
+	@$(JET_SSH) $(JET_HOST) 'cd f1tenth && docker compose stop bringup'
+
 jet-clock: ## Set the Jetson's clock from this computer (it can restart in 1970 without internet)
 	$(JET_SSH) -t $(JET_HOST) "sudo date -s @$$(date +%s)"
 
-jet-view: ## Show the car's LiDAR and camera in Foxglove, Ctrl+C stops them [SENSORS=both|lidar|camera, PROFILE]
-	@SENSORS="$(SENSORS)" PROFILE="$(PROFILE)" JET_HOST="$(JET_HOST)" bash scripts/jetson/view.sh $(JET_SSH)
+jet-view: ## Show the running car in Foxglove: LiDAR, camera, IMU. Starts and stops nothing there
+	@JET_HOST="$(JET_HOST)" bash scripts/jetson/view.sh $(JET_SSH)
 
 jet-serial: ## Log in over the USB serial port, when SSH is down [JET_SERIAL]
 	@test -n "$(JET_SERIAL)" || { echo "no serial port found: is the Jetson on, and its USB-C port connected?" >&2; exit 1; }

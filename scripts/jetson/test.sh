@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests setup.sh, usb.sh, lidar.sh, sensors_view.sh, sync.sh, deploy.sh, apt.sh and check.sh on a fake Jetson, and flash.sh on a fake PC. Needs GNU tools: on a Mac, run it in a container from the repo root:
+# Tests setup.sh, usb.sh, lidar.sh, sync.sh, deploy.sh, start.sh, apt.sh and check.sh on a fake Jetson, and flash.sh on a fake PC. Needs GNU tools: on a Mac, run it in a container from the repo root:
 #   docker run --rm -v "$PWD/scripts/jetson:/t:ro" ubuntu:22.04 bash /t/test.sh
 set -euo pipefail
 
@@ -72,7 +72,7 @@ cat >"$bin/python3" <<'S'
 [ "$1 $2 $4" = "lidar_ip.py --ip --set" ] && [ "$3" = "$(cat "$ROOT/lidar_at")" ] && [ ! -e "$ROOT/refuses" ] || exit 1
 echo "$5" >"$ROOT/lidar_at"
 S
-# The jet container: its processes are in $ROOT/ps, its built launch file is $ROOT/built. The images on the car are
+# The jet container: its processes are in $ROOT/ps. The images on the car are
 # files in $ROOT/images, holding "built|sha|title". Like the real one: exec on no container or on one that keeps restarting fails.
 cat >"$bin/docker" <<'S'
 #!/bin/bash
@@ -87,13 +87,11 @@ case "$*" in
     if [ -e "$ROOT/no_router" ]; then echo x; else echo "$router"; fi >"$ROOT/ps" ;;
 "exec abc ps -eo args=") [ ! -e "$ROOT/crashes" ] || { echo "Container abc is restarting" >&2; exit 1; }; echo "ps -eo args="; cat "$ROOT/ps" ;;
 "exec abc bash -c pgrep -f \"[l]ib/rmw_zenoh_cpp/rmw_zenohd\" "*) grep -q rmw_zenohd "$ROOT/ps" || exit 1; [ ! -e "$ROOT/dying_router" ] || echo x >"$ROOT/ps" ;;
+"compose up -d --force-recreate bringup") grep -q '^SHA=' .env || { echo "no image chosen yet" >&2; exit 1; }; echo "bringup $(sed -n 's/^SHA=//p' .env)" >>"$ROOT/log"; rm -f "$ROOT/was_up" ;;
+"compose exec -T bringup bash -c pgrep -f \"[l]ib/foxglove_bridge/foxglove_bridge\" "*) [ ! -e "$ROOT/no_bringup" ] || exit 1; [ ! -e "$ROOT/dying_bringup" ] || { [ ! -e "$ROOT/was_up" ] || exit 1; touch "$ROOT/was_up"; } ;;
+"compose logs --no-log-prefix --tail 15 bringup") echo "the camera driver has no colour_gain" ;;
 "exec abc cat /tmp/zenohd.log") echo "zenoh_router: must be an IPv4 address" ;;
 "ps -q --filter label=com.docker.compose.service=jet --filter status=running") [ -e "$ROOT/crashes" ] || cat "$ROOT/jet_id" 2>/dev/null; exit 0 ;;
-"ps -q --filter label=com.docker.compose.service=jet") [ ! -e "$ROOT/no_daemon" ] || { echo "permission denied" >&2; exit 1; }; cat "$ROOT/jet_id" 2>/dev/null; exit 0 ;;
-"exec abc pgrep -f "*) grep -qE -- "${*: -1}" "$ROOT/ps" 2>/dev/null ;;
-"exec abc bash -c test -e "*sensors_view.launch.py) [ -e "$ROOT/built" ] ;;
-"exec -it abc bash -c "*) echo "${*: -1}" >"$ROOT/launched"; [ ! -e "$ROOT/hang" ] || sleep 20 ;;
-"exec abc pkill -INT -f "*) touch "$ROOT/stopped" ;;
 *) echo "Error: No such container" >&2; exit 1 ;;
 esac
 S
@@ -240,52 +238,6 @@ t "check: the LiDAR answers" check_says 'OK.*LiDAR network'
 t "lidar again" lidar
 t "  touches nothing" fails logged 'ip addr'
 
-# The LiDAR answers from here on, the camera is not plugged in yet.
-view() { rm -f "$ROOT/launched"; bash "$src/sensors_view.sh" "$@" >"$ROOT/out" 2>&1; }
-launched() { grep -q -- "$1" "$ROOT/launched"; }
-usb_dev=$ROOT/sys/bus/usb/devices/2-1
-t "view: no container" fails view
-t "  says how to start it" said 'make jet-deploy'
-echo abc >"$ROOT/jet_id"
-t "view: the launch file is not built" fails view
-t "  and says so" said 'make jet-build'
-touch "$ROOT/built"
-t "view: no camera, shows the LiDAR" view
-t "  and warns" said 'no Orbbec camera'
-t "  LiDAR only" launched 'lidar:=true camera:=false'
-t "view: only the camera, which is missing" fails view camera
-mkdir -p "$usb_dev"; echo 2bc5 >"$usb_dev/idVendor"
-t "view: both" view
-t "  both start" launched 'lidar:=true camera:=true'
-t "view: a camera profile" view both 480p60
-t "  is passed on" launched 'camera:=true camera_profile:=480p60$'
-t "view: only the LiDAR" view lidar
-t "  the camera stays off" launched 'lidar:=true camera:=false'
-echo 'component_container -r __ns:=/camera' >"$ROOT/ps"
-t "view: the camera already runs" fails view
-t "  and says so" said 'already runs'
-t "view: that does not stop the LiDAR alone" view lidar
-echo '/opt/ros/jazzy/lib/foxglove_bridge/foxglove_bridge --ros-args' >"$ROOT/ps"
-t "view: a bridge already runs" fails view lidar
-rm "$ROOT/ps"
-mv "$ROOT/lidar_at" "$ROOT/lidar_off"
-t "view: no LiDAR, shows the camera" view
-t "  camera only" launched 'lidar:=false camera:=true'
-mv "$ROOT/lidar_off" "$ROOT/lidar_at"
-touch "$ROOT/hang"
-rm -f "$ROOT/stopped" "$ROOT/launched"
-setsid bash "$src/sensors_view.sh" >/dev/null 2>&1 &
-for _ in {1..50}; do [ -e "$ROOT/launched" ] && break; sleep 0.1; done
-kill -HUP -- "-$!"
-wait "$!" || true
-t "view: a closed connection stops the drivers" test -e "$ROOT/stopped"
-rm "$ROOT/hang"
-t "view: refuses another word" fails view 'x; reboot'
-touch "$ROOT/no_daemon"
-t "view: Docker refuses" fails view
-t "  its own message is shown" said 'permission denied'
-rm "$ROOT/no_daemon"
-
 home=$ROOT/home
 car=$home/f1tenth
 mkdir -p "$home/f1tenth_polimi" "$ROOT/images"
@@ -297,10 +249,10 @@ sync() {
 config() { [ "$(cat "$car/config/car/body.yaml")" = "$1" ]; }
 backups() { [ "$(find "$car" -maxdepth 1 -name 'config.*' | wc -l)" = "$1" ]; }
 echo ZENOH_LAPTOP_LINK=192.168.50.1 >"$home/f1tenth_polimi/.env"
-mkdir -p "$home/jetson"; touch "$home/jetson/update.sh" "$home/jetson/mine"
+mkdir -p "$home/jetson"; touch "$home/jetson/update.sh" "$home/jetson/sensors_view.sh" "$home/jetson/mine"
 t "sync: the first time" sync c1
 t "  the scripts are there" test -e "$home/jetson/deploy.sh" -a -e "$home/Makefile" -a -e "$car/docker-compose.yaml"
-t "  the old script is gone, other files are not" test ! -e "$home/jetson/update.sh" -a -e "$home/jetson/mine"
+t "  the old scripts are gone, other files are not" test ! -e "$home/jetson/update.sh" -a ! -e "$home/jetson/sensors_view.sh" -a -e "$home/jetson/mine"
 t "  the config is there" config c1
 t "  nothing to save" backups 0
 t "  the old clone's .env is kept" grep -q 192.168.50.1 "$car/.env"
@@ -311,6 +263,7 @@ echo tuned >"$car/config/car/body.yaml"
 t "sync: config edited on the car" sync c2
 t "  the laptop's is there" config c2
 t "  a file it does not have is gone" fails ls "$car/config/old.yaml"
+t "  how to use it is said" said 'make jet-start'
 t "  the edit is saved" grep -qx tuned "$car"/config.*/car/body.yaml
 t "  and shown" said '^-tuned'
 t "  it is the same folder: a running container sees it" test "$(stat -c %i "$car/config")" = "$folder"
@@ -324,7 +277,8 @@ image() { echo "$2|$1|$3" >"$ROOT/images/$1"; }
 deploy() { : >"$ROOT/log"; HOME=$home bash "$src/deploy.sh" "$@" >"$ROOT/out" 2>&1; }
 idle=$'tail -f /dev/null\n/usr/bin/python3 /opt/ros/jazzy/bin/ros2 run rmw_zenoh_cpp rmw_zenohd\n/bin/bash\n[python3] <defunct>'
 echo "$idle" >"$ROOT/ps"
-echo ubuntu:22.04 >"$ROOT/runs"
+echo ubuntu:22.04 >"$ROOT/runs"; echo abc >"$ROOT/jet_id"
+printf '#!/bin/bash\n' >"$bin/sleep"; chmod +x "$bin/sleep"   # the fake containers need no time
 t "deploy: no image on the car" fails deploy $a1
 t "  says how to send it" said 'make jet-push SHA=a1a1a1a'
 image $a1 '2026-12-01 10:00' 'first | one'
@@ -337,6 +291,7 @@ rm "$ROOT/no_router" "$home/f1tenth_polimi/docker-compose.yaml"
 echo "$idle" >"$ROOT/ps"
 t "deploy: the full sha" deploy $a1
 t "  it runs" logged "^up $a1$"
+t "  and its bringup, after it" test "$(tail -n 1 "$ROOT/log")" = "bringup $a1"
 t "deploy: the start of a sha" deploy b2b2b2b
 t "  it runs" logged "^up $b2$"
 t "  .env names one image" test "$(grep -c '^SHA=' "$car/.env")" = 1
@@ -370,6 +325,27 @@ t "deploy: a router that starts, then stops, is a failure" fails deploy $a1
 t "  for that reason" said 'no Zenoh router'
 t "  the way back is the image before" said 'make jet-deploy SHA=b2b2b2b'
 rm "$ROOT/dying_router"
+echo "$idle" >"$ROOT/ps"; echo "f1tenth_car:$b2" >"$ROOT/runs"
+touch "$ROOT/no_bringup"
+t "deploy: an image whose bringup does not run is a failure" fails deploy $a1
+t "  its log is shown" said 'has no colour_gain'
+t "  the way back too" said 'make jet-deploy SHA=b2b2b2b'
+t "  it does not say that the car runs it" fails said 'the car runs'
+rm "$ROOT/no_bringup"
+
+start() { : >"$ROOT/log"; HOME=$home bash "$src/start.sh" >"$ROOT/out" 2>&1; }
+t "start" start
+t "  a new bringup on the same image" logged "^bringup $a1$"
+t "  the shell and the router go on" fails logged '^up'
+touch "$ROOT/dying_bringup"
+t "start: a bringup that starts, then stops, is a failure" fails start
+t "  its log is shown" said 'has no colour_gain'
+rm "$ROOT/dying_bringup"
+cp "$car/.env" "$ROOT/env"; sed -i '/^SHA=/d' "$car/.env"
+t "start: before the first jet-deploy" fails start
+t "  and says so" said 'no image chosen yet'
+mv "$ROOT/env" "$car/.env"
+
 touch "$ROOT/crashes"
 t "deploy: replaces a container that keeps crashing" deploy $b2
 rm "$ROOT/jet_id"
@@ -377,6 +353,8 @@ touch "$ROOT/no_daemon"
 t "deploy: Docker refuses" fails deploy $a1
 t "  its own message is shown" said 'permission denied'
 rm "$ROOT/no_daemon" "$car/docker-compose.yaml"
+t "start: before the first jet-sync" fails start
+t "  and says so" said 'make jet-sync'
 t "deploy: before the first jet-sync" fails deploy $a1
 t "  and says so" said 'make jet-sync'
 

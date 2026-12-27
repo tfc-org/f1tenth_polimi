@@ -1,4 +1,4 @@
-# LiDAR mount, base_link -> laser. Shared by the simulator (polimi_sim) and, later, the car bringup.
+# LiDAR mount, base_link -> laser. Shared by the simulator (polimi_sim) and the car (car.launch.py).
 # [MEASURE] on the car. Initial values are f1tenth_stack's bringup defaults (0.27 0.0 0.11).
 base_link_to_laser:
   x: 0.27     # m, forward

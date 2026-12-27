@@ -90,7 +90,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
       0.0/scan/{\code{/scan}, frame \code{laser}}/built,
      -1.1/odom/{\code{/odom}, TF \code{odom}\arrowto\code{base\_link}}/built,
      -2.2/cam/{\code{/camera/color/image\_raw},\\\code{camera\_info}}/built,
-     -3.3/imu/{\code{/camera/gyro\_accel/sample}}/plan,
+     -3.3/imu/{\code{/camera/gyro\_accel/sample}}/built,
      -4.4/stf/{static TF \code{base\_link}\arrowto\\\code{laser}, \code{camera\_link}}/built,
      -5.5/joy/{\code{/joy} (deadman, e-stop)}/built,
      -6.6/tel/{\code{/teleop\_key} (keyboard, 90)}/built,
@@ -99,13 +99,13 @@ The stack is a black box: it talks to the car and to the simulator through the s
   }
 
   \node[carn] (cscan) at (2.4,0.0)  {\code{orbbec\_camera}, SL450};
-  \node[carn] (codom) at (2.4,-1.1) {\code{vesc\_to\_odom}};
+  \node[carn, plan] (codom) at (2.4,-1.1) {\code{vesc\_to\_odom}};
   \node[carn] (ccam)  at (2.4,-2.2) {\code{orbbec\_camera}, 335L};
-  \node[carn, plan] (cimu) at (2.4,-3.3) {\code{orbbec\_camera}, IMU};
-  \node[carn, plan] (cstf) at (2.4,-4.4) {\code{car.launch.py}};
+  \node[carn] (cimu) at (2.4,-3.3) {\code{orbbec\_camera}, IMU};
+  \node[carn] (cstf) at (2.4,-4.4) {\code{car.launch.py}};
   \node[carn] (cjoy)  at (2.4,-5.5) {\code{joy\_node}};
   \node[carn] (ctel)  at (2.4,-6.6) {none by default};
-  \node[carn] (cack)  at (2.4,-7.7) {\code{ackermann\_to\_vesc}\\\arrowto\ VESC};
+  \node[carn, plan] (cack)  at (2.4,-7.7) {\code{ackermann\_to\_vesc}\\\arrowto\ VESC};
 
   \node[simn] (sscan) at (14.8,0.0)  {\code{lidar\_model}};
   \node[simn] (sodom) at (14.8,-1.1) {\code{odom\_model}};
@@ -116,13 +116,13 @@ The stack is a black box: it talks to the car and to the simulator through the s
   \node[simn] (stel)  at (14.8,-6.6) {\code{teleop\_bridge}};
   \node[simn] (sack)  at (14.8,-7.7) {\code{actuation\_model}};
 
-  \foreach \n/\s in {scan/built, odom/built, cam/plan, imu/plan, stf/plan, joy/built, tel/built} {
+  \foreach \n/\s in {scan/built, odom/plan, cam/built, imu/built, stf/built, joy/built, tel/built} {
     \draw[http, \s] (c\n.east) -- (p\n.west);
   }
   \foreach \n/\s in {scan/built, odom/built, cam/built, imu/plan, stf/built, joy/built, tel/built} {
     \draw[http, \s] (s\n.west) -- (p\n.east);
   }
-  \draw[http] (pack.west) -- (cack.east);
+  \draw[http, plan] (pack.west) -- (cack.east);
   \draw[http] (pack.east) -- (sack.west);
 
   % simulator only: truth and control, never read by the stack

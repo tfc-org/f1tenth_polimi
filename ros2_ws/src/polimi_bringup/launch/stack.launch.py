@@ -22,6 +22,6 @@ def _setup(context: LaunchContext) -> list[LaunchDescriptionEntity]:
 
 def generate_launch_description() -> LaunchDescription:
     return LaunchDescription([
-        DeclareLaunchArgument('hw', description='sim: the simulator fork; car: the car (comes with car bringup).'),
+        DeclareLaunchArgument('hw', description='sim: the simulator fork; car: the car.'),
         OpaqueFunction(function=_setup),
     ])

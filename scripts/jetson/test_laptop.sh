@@ -64,6 +64,7 @@ git -C "$T/hub/f1tenth_system" submodule --quiet add "$T/hub/vesc" vesc; commit 
 hub=$T/hub/ours
 mkdir -p "$hub/docker/ros" "$hub/scripts"
 cp -R "$src" "$hub/scripts/jetson"
+cp -R "$src/../sim" "$hub/scripts/sim"
 cp "$src/../../Makefile" "$hub"
 echo 'FROM x' >"$hub/docker/ros/Dockerfile"
 git -C "$hub" submodule --quiet add "$T/hub/f1tenth_system" ros2_ws/src/f1tenth_system
@@ -149,4 +150,12 @@ t "make: build, push and deploy without SHA" make -s jet-build jet-push jet-depl
 t "  build it" built "$fourth"
 t "  push it" logged "docker tag .* f1tenth_car:$fourth"
 t "  deploy it" logged "deploy.sh \"$fourth\""
+
+: >"$T/log"
+t "make: start and stop" make -s jet-start jet-stop >"$T/out" 2>&1
+t "  act on the bringup only" logged 'docker compose stop bringup'
+view() { : >"$T/log"; FOXGLOVE=0 FOXGLOVE_PORT=48765 make -s jet-view >"$T/out" 2>&1; }
+t "make: view" view
+t "  only opens the tunnel" logged '-L localhost:48765:127.0.0.1:8765'
+t "  starts and stops nothing" fails logged 'docker'
 echo "all passed"

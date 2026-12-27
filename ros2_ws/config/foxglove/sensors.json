@@ -5,7 +5,7 @@
         "perspective": false,
         "distance": 12,
         "phi": 0,
-        "thetaOffset": -90,
+        "thetaOffset": 90,
         "targetOffset": [
           0,
           0,
@@ -27,7 +27,7 @@
         "far": 5000
       },
       "followMode": "follow-pose",
-      "followTf": "lidar_lidar_frame",
+      "followTf": "base_link",
       "scene": {
         "transforms": {
           "visible": false
@@ -59,7 +59,7 @@
         }
       },
       "topics": {
-        "/lidar/scan/points": {
+        "/scan": {
           "visible": true,
           "colorField": "range",
           "colorMode": "colormap",
