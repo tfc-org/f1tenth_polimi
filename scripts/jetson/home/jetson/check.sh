@@ -56,7 +56,7 @@ else info "LiDAR network" "ready, no answer from $lidar_ip: LiDAR off or not con
 
 free=$(df --output=avail -BG / | tail -n 1 | tr -dc 0-9)
 if [ "$free" -ge 20 ]; then ok "Disk" "$free GB free"
-else fail "Disk" "$free GB free, the image and its build need about 20"; fi
+else fail "Disk" "$free GB free, want 20, for the car's images and recordings"; fi
 
 # Offline is a normal state for the car, so never a FAIL.
 if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then

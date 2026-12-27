@@ -20,6 +20,7 @@
 x-build: &build
   context: .
   dockerfile: docker/ros/Dockerfile
+  target: dev
   pull: false
 
 x-user-args: &user-args
@@ -63,7 +64,7 @@ services:
       - RESOLUTION=${NOVNC_RESOLUTION:-1920x1080x24}
       - VNC_PASSWORD=${VNC_PASSWORD:-}
       - NOVNC_BIND=${NOVNC_BIND:-127.0.0.1}
-    # 127.0.0.1 = only this computer. On the car set NOVNC_BIND=0.0.0.0 and a VNC_PASSWORD: without one it refuses to start.
+    # 127.0.0.1 = only this computer. NOVNC_BIND=0.0.0.0 needs a VNC_PASSWORD: without one it refuses to start.
     ports:
       - "${NOVNC_BIND:-127.0.0.1}:${NOVNC_PORT:-8080}:8080"
     volumes:
@@ -124,7 +125,9 @@ services:
       - install_jazzy_x86:/home/${USER}/ws/install
       - log_jazzy_x86:/home/${USER}/ws/log
 
-  # Jetson Orin Nano on the car: JetPack 7.2.2 host (Ubuntu 24.04), ros:jazzy
+  # The car itself runs a finished image (make jet-build), with scripts/jetson/home/f1tenth/docker-compose.yaml.
+  # This one runs the same workspace from a clone.
+  # Jetson Orin Nano: JetPack 7.2.2 host (Ubuntu 24.04), ros:jazzy
   # container (arm64), no simulator. GPU through the NVIDIA Container Toolkit,
   # set up at car bringup.
   jet:

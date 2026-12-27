@@ -10,7 +10,7 @@ Pick the service for your machine. `arm` is used in the examples; replace it wit
 |---|---|---|---|
 | `arm` | Apple Silicon Mac | yes | ports: `8765` (Foxglove), `8770/udp` (gamepad, `make joy`) |
 | `x86` | Linux / Windows PC | yes | ports: `8765` (Foxglove), `8770/udp` (gamepad, `make joy`) |
-| `jet` | Orin Nano on the car | no | host; Zenoh router on `127.0.0.1` (+ `ZENOH_LAPTOP_LINK`) |
+| `jet` | Orin Nano. The car runs [its own finished image](#car-bringup-jet) | no | host; Zenoh router on `127.0.0.1` (+ `ZENOH_LAPTOP_LINK`) |
 | `novnc` | Optional browser display for RViz (profile `gui`) | – | port `8080` |
 
 - One image per target, built from `docker/ros/Dockerfile` on `ros:jazzy` (Ubuntu 24.04, Python 3.12). The distro is the build argument `ROS_DISTRO`; images are tagged `f1tenth_polimi:jazzy_<service>`.
@@ -73,6 +73,8 @@ What to do after a change, from cheapest to most expensive:
 | `docker-compose.yaml` | `docker compose up -d arm` (recreates, no rebuild) |
 | a `package.xml` dependency, `Dockerfile`, `GYM_REF` | rebuild (below) |
 
+On the car, every change goes through [a new image](jetson.md#update-the-car).
+
 A `package.xml` needs a rebuild because rosdep runs at build time. Bump `GYM_REF` on purpose, never follow the branch. The bridge is the submodule `ros2_ws/src/f1tenth_gym_ros`, built by `cb`: bumping its pointer needs no rebuild unless its `package.xml` changes.
 
 ### OpenCV and NumPy
@@ -103,18 +105,19 @@ docker compose up -d --force-recreate arm  # use the new image
 
 ## Car bringup (`jet`)
 
-Connecting to the Jetson and setting it up comes first: [Jetson](jetson.md). Its `make setup` installs Docker with the NVIDIA runtime.
+Connecting to the Jetson and setting it up comes first: [Jetson](jetson.md). Its `make setup` installs Docker with the NVIDIA runtime. Then, on the laptop, `make jet-sync jet-build jet-push jet-deploy` [builds the car's image and starts it](jetson.md#update-the-car).
+
+The car's image is the target `car` of the same Dockerfile: the `dev` image without the simulator, plus our code already built. Its compose file is [`scripts/jetson/home/f1tenth/docker-compose.yaml`](../../scripts/jetson/home/f1tenth/docker-compose.yaml), in `~/f1tenth` on the Jetson. **The commands below run in that folder.** There is no code to edit and no `cb` in this container, and no noVNC on the car: use Foxglove.
 
 The car is not built yet, so this has not run on hardware. It starts the drivers: VESC, joystick teleop, the command mux and the static transform to the LiDAR.
 
 ```bash
-docker compose build jet
-docker compose up -d jet
+cd ~/f1tenth
 docker compose exec jet bash
 ros2 launch f1tenth_stack no_lidar_bringup_launch.py
 ```
 
-**After a reboot** `jet` starts again by itself, unless you stopped it (`docker compose stop jet`). It starts only the Zenoh router: no drivers, so nothing moves the car. A container made before `restart:` was in `docker-compose.yaml` needs `docker compose up -d jet` once.
+**After a reboot** `jet` starts again by itself, unless you stopped it (`docker compose stop jet`). It starts only the Zenoh router: no drivers, so nothing moves the car.
 
 **Who can reach the car's ROS graph.** `jet` uses host networking, and Zenoh ignores `ROS_DOMAIN_ID`, so a router listening on every interface would let anyone on the car's Wi-Fi publish `/drive`. The router therefore listens on `127.0.0.1:7447` only, and the car's nodes connect to it there.
 
@@ -162,7 +165,7 @@ make jet-view PROFILE=480p60     # another camera size and rate, see below
 
 It starts the drivers and `foxglove_bridge` in the `jet` container, forwards the port over SSH and opens Foxglove. `Ctrl+C`, or closing the terminal, stops all of it within about 10 s; the `jet` container stays on. No motor driver and no stack: nothing moves the car.
 
-- **First time, Jetson:** `make jet-sync` on the laptop [updates its code and builds it](jetson.md#update-the-code), with `jet` running. No image rebuild.
+- **First time, Jetson:** [update the car](jetson.md#update-the-car), so that its image has the launch file.
 - **First time, Foxglove:** **Layouts → Import from file** → `ros2_ws/config/foxglove/sensors.json`.
 
 | Panel | Topic | Notes |
@@ -230,7 +233,7 @@ docker compose --profile gui up -d novnc   # then http://localhost:8080
 docker compose rm -sf novnc                # stop and remove
 ```
 
-Set in `.env` (see `.env.example`): `NOVNC_PORT` (default `8080`), `NOVNC_RESOLUTION`, `NOVNC_BIND` (default `127.0.0.1`, this computer only) and `VNC_PASSWORD`. On the car, `NOVNC_BIND=0.0.0.0` reaches it over WiFi, and then a `VNC_PASSWORD` is required: without one noVNC refuses to start. VNC uses only the first 8 characters of the password.
+Set in `.env` (see `.env.example`): `NOVNC_PORT` (default `8080`), `NOVNC_RESOLUTION`, `NOVNC_BIND` (default `127.0.0.1`, this computer only) and `VNC_PASSWORD`. `NOVNC_BIND=0.0.0.0` opens it to the network, and then a `VNC_PASSWORD` is required: without one noVNC refuses to start. VNC uses only the first 8 characters of the password.
 
 ## Cleanup
 

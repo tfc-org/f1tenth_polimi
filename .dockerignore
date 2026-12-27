@@ -1,5 +1,8 @@
-# The dev image only needs its own Dockerfile bits and the package manifests.
+# The images need their own Dockerfile bits, the code and the maps.
 *
 !docker/ros/
 !ros2_ws/src/
+!ros2_ws/maps/
+**/__pycache__
+**/.DS_Store
 ros2_ws/src/**/.git

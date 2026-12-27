@@ -15,7 +15,7 @@ die() { echo "jet-view: $*" >&2; exit 1; }
 case $want in both | lidar | camera) ;; *) die "SENSORS must be both, lidar or camera, not '$want'" ;; esac
 
 container=$(docker ps -q --filter label=com.docker.compose.service=jet | head -n 1)
-[ -n "$container" ] || die "the jet container is not running. On the Jetson, in the repo: docker compose up -d jet"
+[ -n "$container" ] || die "the jet container is not running. On the laptop: make jet-deploy"
 
 if [ "$want" != camera ]; then
     if lidar_answers "$lidar_ip"; then lidar=true
@@ -36,7 +36,7 @@ if docker exec "$container" pgrep -f "$running" >/dev/null; then
 fi
 
 docker exec "$container" bash -c 'test -e ~/ws/install/polimi_bringup/share/polimi_bringup/launch/sensors_view.launch.py' ||
-    die "sensors_view.launch.py is not built. On the laptop: make jet-sync"
+    die "sensors_view.launch.py is not in the image the car runs. On the laptop: make jet-build, jet-push, jet-deploy"
 
 # docker exec leaves its programs running when the terminal closes or the SSH connection ends.
 stop() { docker exec "$container" pkill -INT -f 'bin/ros2 launch polimi_bringup sensors_view.launch.py' >/dev/null 2>&1 || true; }

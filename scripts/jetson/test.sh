@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests setup.sh, usb.sh, lidar.sh, sensors_view.sh, update.sh, apt.sh and check.sh on a fake Jetson, and flash.sh on a fake PC. Needs GNU tools: on a Mac, run it in a container from the repo root:
+# Tests setup.sh, usb.sh, lidar.sh, sensors_view.sh, sync.sh, deploy.sh, apt.sh and check.sh on a fake Jetson, and flash.sh on a fake PC. Needs GNU tools: on a Mac, run it in a container from the repo root:
 #   docker run --rm -v "$PWD/scripts/jetson:/t:ro" ubuntu:22.04 bash /t/test.sh
 set -euo pipefail
 
@@ -72,32 +72,29 @@ cat >"$bin/python3" <<'S'
 [ "$1 $2 $4" = "lidar_ip.py --ip --set" ] && [ "$3" = "$(cat "$ROOT/lidar_at")" ] && [ ! -e "$ROOT/refuses" ] || exit 1
 echo "$5" >"$ROOT/lidar_at"
 S
-# The jet container: its processes are in $ROOT/ps, its built launch file is $ROOT/built. Like the real one: exec on no container fails.
+# The jet container: its processes are in $ROOT/ps, its built launch file is $ROOT/built. The images on the car are
+# files in $ROOT/images, holding "built|sha|title". Like the real one: exec on no container or on one that keeps restarting fails.
 cat >"$bin/docker" <<'S'
 #!/bin/bash
+im=$ROOT/images
+router=$'/sbin/docker-init -- bash -c x\ntail -f /dev/null\n/opt/ros/jazzy/lib/rmw_zenoh_cpp/rmw_zenohd'
 case "$*" in
+"image ls --format {{.Tag}} f1tenth_car") [ ! -e "$ROOT/no_daemon" ] || { echo "permission denied" >&2; exit 1; }; ls "$im" ;;
+"image inspect -f "*) cat "$im/${5#f1tenth_car:}" ;;
+"inspect -f {{.Config.Image}} abc") cat "$ROOT/runs" ;;
+"compose up -d --force-recreate jet") [ -e docker-compose.yaml ] || exit 1; rm -f "$ROOT/crashes"
+    sed -n 's/^SHA=/up /p' .env >>"$ROOT/log"; sed -n 's/^SHA=/f1tenth_car:/p' .env >"$ROOT/runs"
+    if [ -e "$ROOT/no_router" ]; then echo x; else echo "$router"; fi >"$ROOT/ps" ;;
+"exec abc ps -eo args=") [ ! -e "$ROOT/crashes" ] || { echo "Container abc is restarting" >&2; exit 1; }; echo "ps -eo args="; cat "$ROOT/ps" ;;
+"exec abc bash -c pgrep -f lib/rmw_zenoh_cpp/rmw_zenohd "*) grep -q rmw_zenohd "$ROOT/ps" || exit 1; [ ! -e "$ROOT/dying_router" ] || echo x >"$ROOT/ps" ;;
+"exec abc cat /tmp/zenohd.log") echo "zenoh_router: must be an IPv4 address" ;;
+"ps -q --filter label=com.docker.compose.service=jet --filter status=running") [ -e "$ROOT/crashes" ] || cat "$ROOT/jet_id" 2>/dev/null; exit 0 ;;
 "ps -q --filter label=com.docker.compose.service=jet") [ ! -e "$ROOT/no_daemon" ] || { echo "permission denied" >&2; exit 1; }; cat "$ROOT/jet_id" 2>/dev/null; exit 0 ;;
 "exec abc pgrep -f "*) grep -qE -- "${*: -1}" "$ROOT/ps" 2>/dev/null ;;
 "exec abc bash -c test -e "*sensors_view.launch.py) [ -e "$ROOT/built" ] ;;
 "exec -it abc bash -c "*) echo "${*: -1}" >"$ROOT/launched"; [ ! -e "$ROOT/hang" ] || sleep 20 ;;
-"exec abc bash -c source /etc/bashrc_polimi && cb") [ ! -e "$ROOT/broken" ] || exit 1; touch "$ROOT/cb_ran" ;;
 "exec abc pkill -INT -f "*) touch "$ROOT/stopped" ;;
 *) echo "Error: No such container" >&2; exit 1 ;;
-esac
-S
-# A clone at commit "old"; pull moves it to "new". Like the real one: pull fails on edited files, and changes nothing then.
-cat >"$bin/git" <<'S'
-#!/bin/bash
-echo "git $*" >>"$ROOT/log"
-case "$*" in
-"symbolic-ref --short -q HEAD") cat "$ROOT/branch" ;;
-"rev-parse HEAD") cat "$ROOT/commit" ;;
-"pull --ff-only --no-recurse-submodules origin main") [ ! -e "$ROOT/edited" ] || { echo "error: Your local changes would be overwritten: $(cat "$ROOT/edited")" >&2; exit 1; }; echo new >"$ROOT/commit" ;;
-"submodule update --recursive -- "*) ;;
-"diff --quiet old HEAD -- "*) [ ! -e "$ROOT/docker_changed" ] ;;
-"diff --quiet new HEAD -- "*) ;;
-"log -1 --format="*) cat "$ROOT/commit" ;;
-*) echo "git stub: $*" >&2; exit 2 ;;
 esac
 S
 cat >"$bin/uname" <<'S'
@@ -248,10 +245,10 @@ view() { rm -f "$ROOT/launched"; bash "$src/sensors_view.sh" "$@" >"$ROOT/out" 2
 launched() { grep -q -- "$1" "$ROOT/launched"; }
 usb_dev=$ROOT/sys/bus/usb/devices/2-1
 t "view: no container" fails view
-t "  says how to start it" said 'docker compose up -d jet'
+t "  says how to start it" said 'make jet-deploy'
 echo abc >"$ROOT/jet_id"
 t "view: the launch file is not built" fails view
-t "  and says so" said 'make jet-sync'
+t "  and says so" said 'make jet-build'
 touch "$ROOT/built"
 t "view: no camera, shows the LiDAR" view
 t "  and warns" said 'no Orbbec camera'
@@ -289,34 +286,95 @@ t "view: Docker refuses" fails view
 t "  its own message is shown" said 'permission denied'
 rm "$ROOT/no_daemon"
 
-update() { rm -f "$ROOT/cb_ran"; HOME=$ROOT/home bash "$src/update.sh" >"$ROOT/out" 2>&1; }
-at() { [ "$(cat "$ROOT/commit")" = "$1" ]; }
-echo main >"$ROOT/branch"; echo old >"$ROOT/commit"
-t "update: no clone is not a failure" update
-t "  and says so" said 'only the scripts were copied'
-mkdir -p "$ROOT/home/f1tenth_polimi/.git"
-echo docker.md >"$ROOT/edited"
-t "update: edited files stop it" fails update
-t "  git's list and the way out are shown" said 'overwritten: docker.md'
-t "  not built" fails ls "$ROOT/cb_ran"
-rm "$ROOT/edited"
-echo other >"$ROOT/branch"
-t "update: another branch stops it" fails update
-t "  the code did not move" at old
-echo main >"$ROOT/branch"
-touch "$ROOT/docker_changed"
-t "update" update
-t "  the code moved" at new
-t "  it is built" test -e "$ROOT/cb_ran"
-t "  changed Docker files are announced" said 'Docker files changed'
-t "update again" update
-t "  still builds: the last build may have failed" test -e "$ROOT/cb_ran"
-t "  no Docker news" fails said 'Docker files changed'
-touch "$ROOT/broken"
-t "update: a failed build is a failure" fails update
-rm "$ROOT/broken" "$ROOT/jet_id"
-t "update: no container" fails update
-t "  says how to start it" said 'docker compose up -d jet'
+home=$ROOT/home
+car=$home/f1tenth
+mkdir -p "$home/f1tenth_polimi" "$ROOT/images"
+# What the laptop does first: the files arrive in ~/.jet-sync.
+sync() {
+    rm -rf "$home/.jet-sync"; cp -R "$src/.." "$home/.jet-sync"; mkdir -p "$home/.jet-sync/config/car"; echo "$1" >"$home/.jet-sync/config/car/body.yaml"
+    HOME=$home bash "$home/.jet-sync/jetson/sync.sh" >"$ROOT/out" 2>&1
+}
+config() { [ "$(cat "$car/config/car/body.yaml")" = "$1" ]; }
+backups() { [ "$(find "$car" -maxdepth 1 -name 'config.*' | wc -l)" = "$1" ]; }
+echo ZENOH_LAPTOP_LINK=192.168.50.1 >"$home/f1tenth_polimi/.env"
+mkdir -p "$home/jetson"; touch "$home/jetson/update.sh" "$home/jetson/mine"
+t "sync: the first time" sync c1
+t "  the scripts are there" test -e "$home/jetson/deploy.sh" -a -e "$home/Makefile" -a -e "$car/docker-compose.yaml"
+t "  the old script is gone, other files are not" test ! -e "$home/jetson/update.sh" -a -e "$home/jetson/mine"
+t "  the config is there" config c1
+t "  nothing to save" backups 0
+t "  the old clone's .env is kept" grep -q 192.168.50.1 "$car/.env"
+folder=$(stat -c %i "$car/config")
+echo mine >>"$car/.env"
+echo gone >"$car/config/old.yaml"
+echo tuned >"$car/config/car/body.yaml"
+t "sync: config edited on the car" sync c2
+t "  the laptop's is there" config c2
+t "  a file it does not have is gone" fails ls "$car/config/old.yaml"
+t "  the edit is saved" grep -qx tuned "$car"/config.*/car/body.yaml
+t "  and shown" said '^-tuned'
+t "  it is the same folder: a running container sees it" test "$(stat -c %i "$car/config")" = "$folder"
+t "  .env is left alone" grep -qx mine "$car/.env"
+t "sync: the same config again" sync c2
+t "  saves nothing" backups 1
+t "  leaves nothing behind" fails ls "$home/.jet-sync"
+
+a1=a1a1a1a100000000000000000000000000000000 b2=b2b2b2b200000000000000000000000000000000 b3=b2b2ffff00000000000000000000000000000000
+image() { echo "$2|$1|$3" >"$ROOT/images/$1"; }
+deploy() { : >"$ROOT/log"; HOME=$home bash "$src/deploy.sh" "$@" >"$ROOT/out" 2>&1; }
+idle=$'tail -f /dev/null\n/usr/bin/python3 /opt/ros/jazzy/bin/ros2 run rmw_zenoh_cpp rmw_zenohd\n/bin/bash\n[python3] <defunct>'
+echo "$idle" >"$ROOT/ps"
+echo ubuntu:22.04 >"$ROOT/runs"
+t "deploy: no image on the car" fails deploy $a1
+t "  says how to send it" said 'make jet-push SHA=a1a1a1a'
+image $a1 '2026-12-01 10:00' 'first | one'
+image $b2 '2026-12-02 10:00' second
+touch "$ROOT/no_router" "$home/f1tenth_polimi/docker-compose.yaml"
+t "deploy: the first image fails" fails deploy $a1
+t "  its log is shown" said 'must be an IPv4 address'
+t "  the way back is the old clone" said 'cd ~/f1tenth_polimi && docker compose up -d jet'
+rm "$ROOT/no_router" "$home/f1tenth_polimi/docker-compose.yaml"
+echo "$idle" >"$ROOT/ps"
+t "deploy: the full sha" deploy $a1
+t "  it runs" logged "^up $a1$"
+t "deploy: the start of a sha" deploy b2b2b2b
+t "  it runs" logged "^up $b2$"
+t "  .env names one image" test "$(grep -c '^SHA=' "$car/.env")" = 1
+t "  the list has dates and titles, newest first" test "$(grep -A2 '^  SHA' "$ROOT/out" | tr -s ' ' | tail -n 2)" = ' b2b2b2b 2026-12-02 10:00 second <- running
+ a1a1a1a 2026-12-01 10:00 first | one'
+t "deploy: not on the car" fails deploy cccccccccc
+t "  lists what is" said 'b2b2b2b  2026-12-02 10:00  second   <- running'
+t "  nothing restarts" fails logged up
+image $b3 '2026-12-03 10:00' third
+t "deploy: two images start with it" fails deploy b2b2
+t "  and says so" said 'more than one'
+rm "$ROOT/images/$b3"
+t "deploy: refuses another word" fails deploy 'x; reboot'
+t "  and says so" said 'SHA must be a commit'
+t "deploy: refuses nothing" fails deploy ''
+t "  and says so" said 'SHA must be a commit'
+
+echo 'python3 my_node.py' >>"$ROOT/ps"
+t "deploy: a program in the container stops it" fails deploy $a1
+t "  its name is shown" said '^python3 my_node.py'
+t "  only its name" fails said rmw_zenohd
+t "  nothing restarts" fails logged up
+t "  .env still names the other image" grep -qx "SHA=$b2" "$car/.env"
+echo "$idle" >"$ROOT/ps"
+touch "$ROOT/dying_router"
+t "deploy: a router that starts, then stops, is a failure" fails deploy $a1
+t "  for that reason" said 'no Zenoh router'
+t "  the way back is the image before" said 'make jet-deploy SHA=b2b2b2b'
+rm "$ROOT/dying_router"
+touch "$ROOT/crashes"
+t "deploy: replaces a container that keeps crashing" deploy $b2
+rm "$ROOT/jet_id"
+touch "$ROOT/no_daemon"
+t "deploy: Docker refuses" fails deploy $a1
+t "  its own message is shown" said 'permission denied'
+rm "$ROOT/no_daemon" "$car/docker-compose.yaml"
+t "deploy: before the first jet-sync" fails deploy $a1
+t "  and says so" said 'make jet-sync'
 
 docker_gone
 t "check: no Docker" check_says 'FAIL.*Docker  '
