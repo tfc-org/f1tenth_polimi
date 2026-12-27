@@ -114,7 +114,7 @@ Two containers run on it, from the same image. Both start by themselves after a 
 | Container | Runs | Restarted by |
 |---|---|---|
 | `jet` | The Zenoh router, by which the nodes find each other, and a place for a shell: `docker compose exec jet bash` | `make jet-deploy` |
-| `bringup` | Everything the car runs: `ros2 launch polimi_bringup stack.launch.py hw:=car` | `make jet-start`, `make jet-deploy`, and Docker if the launch ends |
+| `bringup` | Everything the car runs: `ros2 launch polimi_bringup stack.launch.py hw:=car` | `make jet-start`, `make jet-deploy`, and Docker if the whole launch ends |
 
 **What the bringup starts today:** the LiDAR, the camera with its IMU, the mounts' transforms, the gamepad chain, the command mux, and a view-only Foxglove bridge ([list](../../ros2_ws/src/polimi_bringup/README.md#start)). **No motor driver yet:** nothing can move the car. The VESC, `/odom`, SLAM, localization and the controller join with the real car.
 
@@ -125,7 +125,7 @@ Two containers run on it, from the same image. Both start by themselves after a 
 | `make jet-view` | [Shows what it publishes](#see-the-car-make-jet-view) |
 
 - **A missing sensor does not stop the others:** without a LiDAR or a camera the rest runs, and the driver keeps looking for it.
-- **A program that crashes restarts all of them:** the launch ends, naming it in the log (`process has died`), and Docker starts the container again within seconds.
+- **A program that crashes** starts again alone after 2 s, the others go on. Not the LiDAR and camera drivers, whose launch files cannot do it: they stay down until `make jet-start`. The log says `process has died`.
 - **A wrong config stops all of it:** a missing file, an unknown camera setting, a mount value that is not a number, or a tilted LiDAR (its roll and pitch must be 0). `make jet-start` then shows the log. Docker keeps trying, so a corrected file is picked up.
 - **Log:** `docker compose logs -f bringup`, in `~/f1tenth` on the Jetson.
 - **To run a driver by hand**, `make jet-stop` first: two drivers cannot share a sensor.

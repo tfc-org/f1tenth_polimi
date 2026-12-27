@@ -8,15 +8,15 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch_ros.actions import Node
 
-from polimi_bringup.selection import JOY_SHAPER, JOY_TELEOP, JOY_TELEOP_CONFIG, JOY_TELEOP_REMAPS, MUX
+from polimi_bringup.selection import JOY_SHAPER, JOY_TELEOP, JOY_TELEOP_CONFIG, JOY_TELEOP_REMAPS, MUX, RESPAWN
 
 
 def generate_launch_description() -> LaunchDescription:
     config = os.path.join(get_package_share_directory('polimi_bringup'), 'config')
     package, path = JOY_TELEOP_CONFIG
     return LaunchDescription([
-        Node(**MUX, parameters=[os.path.join(config, 'mux.yaml')], output='screen'),
-        Node(**JOY_SHAPER, parameters=[os.path.join(config, 'joy_shaper.yaml')], output='screen'),
+        Node(**MUX, parameters=[os.path.join(config, 'mux.yaml')], output='screen', **RESPAWN),
+        Node(**JOY_SHAPER, parameters=[os.path.join(config, 'joy_shaper.yaml')], output='screen', **RESPAWN),
         Node(**JOY_TELEOP, parameters=[os.path.join(get_package_share_directory(package), path)],
-             remappings=JOY_TELEOP_REMAPS, output='screen'),
+             remappings=JOY_TELEOP_REMAPS, output='screen', **RESPAWN),
     ])

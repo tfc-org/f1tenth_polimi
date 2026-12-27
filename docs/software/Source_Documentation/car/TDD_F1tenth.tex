@@ -227,7 +227,7 @@ One entry point, \code{stack.launch.py}, with \code{hw:=car} or \code{hw:=sim}. 
     \item the logic: SLAM or localization, line detection, controller, as asked.
   \end{itemize}
 \end{itemize}
-On the car the launch runs in its own container, \code{bringup}, from boot; \code{make jet-start} and \code{make jet-stop} act on it. If any program ends, the launch ends and Docker starts the container again; a missing sensor does not end its driver. The Zenoh router is in the container \code{jet} and goes on when the bringup restarts. The simulator starts with \code{simcar}, a shortcut for \code{hw:=sim}.
+On the car the launch runs in its own container, \code{bringup}, from boot; \code{make jet-start} and \code{make jet-stop} act on it. A node that crashes starts again alone after 2\,s, except the two Orbbec drivers, whose launch files cannot do it. The Zenoh router is in the container \code{jet} and goes on when the bringup restarts. The simulator starts with \code{simcar}, a shortcut for \code{hw:=sim}.
 
 \subsection{Design Decisions}
 \begin{tabularx}{\textwidth}{@{}L{1.4cm} L{4.2cm} Y@{}}

@@ -1,6 +1,8 @@
 """What the launch files start, as plain data: tested on the host, where ROS is not installed."""
 from __future__ import annotations
 
+# A program of ours that crashes starts again alone; the Orbbec drivers' launch files have no such option.
+RESPAWN: dict[str, object] = {'respawn': True, 'respawn_delay': 2.0}
 MUX: dict[str, str] = {'package': 'ackermann_mux', 'executable': 'ackermann_mux', 'name': 'ackermann_mux'}
 HARDWARE: dict[str, str] = {'car': 'car.launch.py', 'sim': 'sim.launch.py'}
 # Keyboard and Foxglove teleop enter the mux below the gamepad, which owns /teleop as on the car.
