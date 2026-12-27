@@ -73,7 +73,7 @@ Future teams & A platform to extend: clear interfaces, setup and design decision
 \subsubsection{Legend}
 \begin{itemize}
   \item \textbf{Phase:} \code{V1} base platform; \code{V2} advanced topic; \code{Ref} reference only (summer school exercises, \tbd[OI-12], and the advanced option not chosen).
-  \item \textbf{Src:} \code{S} the project scope (\code{docs/scope.md} at \code{425ee04}, folded here); \code{H} the hardware studies (\code{TDD\_F1tenth}, Hardware Selection); \code{B} master BOM; \code{D} a decided open item; \code{C} the car bringup notes (folded into \code{TDD\_F1tenth}).
+  \item \textbf{Src:} \code{S} the project scope (\code{docs/scope.md} at \code{425ee04}, folded here); \code{H} the hardware studies (\code{TDD\_F1tenth}, Hardware Selection); \code{B} master BOM; \code{D} a decided open item, or a decision of the team (the operating modes and the live view, 27 Dec 2026); \code{C} the car bringup notes (folded into \code{TDD\_F1tenth}).
   \item \textbf{IDs:} \code{FR-<DOM>-nnn} functional, \code{NFR-<CAT>-nnn} non-functional, \code{C-nnn} constraint, \code{A-nnn} assumption.
 \end{itemize}
 
@@ -139,7 +139,7 @@ A-003 & Tape colour and width are not defined yet. \tbd & S \\
 \toprule
 \hd{Role} & \hd{Description} & \hd{Responsibilities} \\
 \midrule
-Operator & The person next to the car, holding the joystick & Starts and stops runs, holds the deadman, takes over, presses the emergency stop \\
+Operator & The person next to the car, holding the joystick & Chooses the mode, starts and stops runs, holds the deadman, takes over, presses the emergency stop \\
 Developer & Team member or student writing stack code & Tries every change in the simulator first, then on the car \\
 Maintainer & Our team, later another team & Builds the images, keeps the forks in sync, records design decisions \\
 \bottomrule
@@ -149,8 +149,8 @@ Maintainer & Our team, later another team & Builds the images, keeps the forks i
 \begin{takeaway}
 \textbf{UC-001 --- Map the room}\\
 \textbf{Actor:} Operator\\
-\textbf{Precondition:} car in the room, stack running, joystick connected\\
-\textbf{Main flow:} 1.~Operator drives the car around the room by joystick; 2.~SLAM builds the room map; 3.~Operator saves the map\\
+\textbf{Precondition:} car in the room, stack running, joystick connected, car in IDLE\\
+\textbf{Main flow:} 1.~Operator chooses MAPPING; 2.~drives the car around the room by joystick; 3.~SLAM builds the room map, shown live on a laptop; 4.~Operator saves the map\\
 \textbf{Postcondition:} a saved map of the room (not of the track)
 \end{takeaway}
 
@@ -158,7 +158,7 @@ Maintainer & Our team, later another team & Builds the images, keeps the forks i
 \textbf{UC-002 --- Drive laps on the track centre seen by the camera}\\
 \textbf{Actor:} Operator\\
 \textbf{Precondition:} car on the track, stack running\\
-\textbf{Main flow:} 1.~Operator holds the deadman; 2.~line detection publishes the track centre as a path in the car frame; 3.~the path follower drives along it\\
+\textbf{Main flow:} 1.~Operator chooses SELF-DRIVE and holds the deadman; 2.~line detection publishes the track centre as a path in the car frame; 3.~the path follower drives along it\\
 \textbf{Postcondition:} full laps without leaving the lines; releasing the deadman stops the car
 \end{takeaway}
 
@@ -166,7 +166,7 @@ Maintainer & Our team, later another team & Builds the images, keeps the forks i
 \textbf{UC-003 --- Drive laps on a path in the map}\\
 \textbf{Actor:} Operator\\
 \textbf{Precondition:} saved room map, a saved path in map coordinates \tbd[OI-03]\\
-\textbf{Main flow:} 1.~Operator gives the initial pose; 2.~localization tracks the car in the map; 3.~the path is published once; 4.~the path follower drives along it\\
+\textbf{Main flow:} 1.~Operator gives the initial pose; 2.~localization tracks the car in the map; 3.~the path is published once; 4.~Operator chooses SELF-DRIVE and holds the deadman; 5.~the path follower drives along it\\
 \textbf{Postcondition:} full laps without leaving the lines
 \end{takeaway}
 
@@ -174,7 +174,7 @@ Maintainer & Our team, later another team & Builds the images, keeps the forks i
 \textbf{UC-004 --- Stop or take over}\\
 \textbf{Actor:} Operator\\
 \textbf{Precondition:} the autonomy is driving\\
-\textbf{Main flow:} the Operator presses the emergency stop, releases the deadman, or drives with the joystick; or an obstacle appears in front of the car\\
+\textbf{Main flow:} the Operator presses the emergency stop or the IDLE button, releases the deadman, or drives with the joystick; or the joystick is lost; or an obstacle appears in front of the car\\
 \textbf{Postcondition:} the car stops or follows the joystick, whatever the autonomy sends
 \end{takeaway}
 
@@ -239,12 +239,47 @@ FR-PTH-009 & The controller shall publish its lateral error, heading error and l
 \bottomrule
 \end{tabularx}
 
+\paragraph{Operating modes (MOD)}
+The operator chooses what the car may do. More modes may join later.
+
+\begin{tabularx}{\textwidth}{@{}L{2.4cm} L{5.2cm} Y@{}}
+\toprule
+\hd{Mode} & \hd{Who drives} & \hd{What runs} \\
+\midrule
+IDLE & Nobody: the car stands still & Sensors and the live view \\
+DRIVE & The operator, with the joystick & No autonomy \\
+MAPPING & The operator, with the joystick; later also the car by itself (FR-MOD-006) & SLAM builds the room map \\
+SELF-DRIVE & The autonomy; the joystick overrides it & Localization or line detection, and the controller \\
+\bottomrule
+\end{tabularx}
+
+\begin{tabularx}{\textwidth}{Q}
+\reqhead
+FR-MOD-001 & The car shall always be in exactly one mode: IDLE, DRIVE, MAPPING or SELF-DRIVE. It shall start in IDLE. & V1 & D \\
+FR-MOD-002 & One joystick button shall change the mode in a circle: IDLE, DRIVE, MAPPING, SELF-DRIVE, IDLE. It shall work only while the car stands still. Button \tbd[OI-14]. & V1 & D \\
+FR-MOD-003 & A second button shall go to IDLE from any mode, at any time, and stop the car. Button \tbd[OI-14]. & V1 & D \\
+FR-MOD-004 & In IDLE no command shall move the car. In DRIVE and MAPPING the autonomy shall not drive, except as in FR-MOD-006. & V1 & D \\
+FR-MOD-005 & Entering MAPPING shall start SLAM. Saving the map shall be a separate action of the operator. & V1 & D \\
+FR-MOD-006 & Later, the car shall be able to explore and map the room by itself in MAPPING, under the same safety rules as SELF-DRIVE. The operator can still drive by hand: the joystick overrides the exploration (FR-SAF-001). & \tbd & D \\
+FR-MOD-007 & An emergency stop, or the loss of the joystick, shall stop the car and set IDLE, in every mode. The car shall move again only after the operator chooses a mode. & V1 & D \\
+FR-MOD-008 & The stack shall publish the current mode, so that it can be displayed and recorded. & V1 & D \\
+\bottomrule
+\end{tabularx}
+
+\paragraph{Live view (VIW)}
+\begin{tabularx}{\textwidth}{Q}
+\reqhead
+FR-VIW-001 & A laptop shall be able to show the running car live: laser scan, camera image, IMU, the map while SLAM builds it, the car's pose, the path it follows and the mode. & V1 & D \\
+FR-VIW-002 & The live view shall only show: it shall not send commands to the car, and opening or closing it shall not start or stop anything on the car. & V1 & D \\
+\bottomrule
+\end{tabularx}
+
 \paragraph{Safety (SAF)}
 \begin{tabularx}{\textwidth}{Q}
 \reqhead
 FR-SAF-001 & A person with the joystick shall always be able to override the autonomy: the joystick has priority over \code{/drive}. & V1 & S \\
 FR-SAF-002 & An emergency stop shall stop the car whatever is driving. Mechanism \tbd[OI-09]. & V1 & S \\
-FR-SAF-003 & The autonomy shall drive only while the operator holds the deadman; releasing it shall stop the car. Mechanism \tbd[OI-09]. & V1 & S, C \\
+FR-SAF-003 & The autonomy shall drive only in SELF-DRIVE (or FR-MOD-006) and while the operator holds the deadman; releasing it shall stop the car. A setting may turn the deadman off; it shall be on by default. With it off, the other stops still apply: the IDLE button, the emergency stop, the loss of the joystick, AEB. Mechanism \tbd[OI-09]. & V1 & S, C, D \\
 FR-SAF-004 & Automatic emergency braking (AEB) shall stop the autonomy's commands when the time to collision computed from the LiDAR falls under a threshold. A person on the joystick keeps control and can drive the car away. & V1 & S \\
 FR-SAF-005 & Each command input shall time out: a source that stops sending loses control of the car. & V1 & C \\
 \bottomrule
@@ -254,7 +289,7 @@ FR-SAF-005 & Each command input shall time out: a source that stops sending lose
 \begin{tabularx}{\textwidth}{Q}
 \reqhead
 FR-SIM-001 & The simulator shall stand in for the car with the same topics, frames and launch, so the stack cannot tell which one it runs on. & V1 & S, C \\
-FR-SIM-002 & Every safety feature (FR-SAF-001 to 004) shall work in the simulator as on the car. & V1 & S \\
+FR-SIM-002 & Every safety feature (FR-SAF-001 to 004) and the operating modes (FR-MOD) shall work in the simulator as on the car. & V1 & S \\
 FR-SIM-003 & The stack shall never read the simulator's ground truth; it is for debugging and scoring only. & V1 & S \\
 \bottomrule
 \end{tabularx}
@@ -311,7 +346,7 @@ NFR-PER-005 & Command timeout & 0.2\,s per mux input & Today's \code{ackermann\_
 
 \subsubsection{Safety}
 \begin{itemize}
-  \item \textbf{NFR-SAF-001:} a person can always stop or take over the car, on the car and in the simulator (FR-SAF-001 to 005, FR-SIM-002).
+  \item \textbf{NFR-SAF-001:} a person can always stop or take over the car, on the car and in the simulator (FR-SAF-001 to 005, FR-MOD-003, FR-MOD-007, FR-SIM-002).
   \item \textbf{NFR-SAF-002:} each safety feature is tested on the car (AC-V1-04) before autonomous laps on the car.
 \end{itemize}
 
@@ -352,7 +387,7 @@ Drivers & FR-DRV \\
 Mapping, localization & FR-MAP, FR-LOC \\
 Line detection & FR-LIN \\
 Path following & FR-PTH \\
-Mux and safety & FR-SAF \\
+Mux, modes and safety & FR-SAF, FR-MOD \\
 Simulator & FR-SIM \\
 Advanced topic & FR-ADV \\
 \bottomrule
@@ -379,7 +414,7 @@ Every function runs in the simulator first, then on the car. The acceptance belo
 AC-V1-01 & The car maps the room and localizes in the map (OI-07). & FR-MAP, FR-LOC \\
 AC-V1-02 & With the PID it drives full laps of the taped track without leaving the lines at up to the V1 top speed (NFR-PER-001), on the track centre seen by the camera, on the car and in the simulator. & FR-LIN, FR-PTH, FR-SIM, NFR-PER-001 \\
 AC-V1-03 & The same, on a path drawn in the map. & FR-PTH-008, FR-LOC \\
-AC-V1-04 & Tested on the car: pressing the emergency stop, releasing the deadman, taking over with the joystick and an obstacle in front each stop the car or hand it to the person. & FR-SAF \\
+AC-V1-04 & Tested on the car: pressing the emergency stop or the IDLE button, releasing the deadman, losing the joystick, taking over with the joystick and an obstacle in front each stop the car or hand it to the person. After a reboot the car is in IDLE. & FR-SAF, FR-MOD \\
 AC-V1-05 & With the camera (and so its IMU) unplugged, before the start and while driving, the car still localizes in the map. & FR-LOC-004 \\
 AC-V2-A & Option A (not chosen, reference only): the car laps faster on the optimized line than on the centre line without leaving the lines, measured as lap times and line crossings over several laps. & FR-ADV-001 to 003 \\
 AC-V2-B & Option B: the fused pose is more accurate and more robust than LiDAR-only localization, measured against a ground truth (the simulator, or marks on the floor) at increasing speeds. & FR-ADV-011 to 013 \\
@@ -443,9 +478,10 @@ OI-03 & [DECIDE] Where the path drawn in the map comes from. The tape is not in 
 OI-05 & [DECIDE] Form of the PID. A PID on the lateral error alone oscillates as speed rises. & Lateral and heading error with a look-ahead point (Stanley-like); Pure Pursuit as the drop-in for higher speed. & FR-PTH-001 \\
 OI-06 & [DECIDE] Line detection method. & (a) Image space: colour threshold, bird's-eye view, sliding windows, polynomial fit (the classic exercise 2). (b) Floor points: segment the tape, project the pixels onto the floor, fit and track the lines in \code{odom} (also feeds tape mapping, OI-03). (c) A learned segmentation, only if thresholds fail on the real floor; it can run on the Orin's GPU (C-024). Hard cases for all: hairpins with three or four lines in view, one line in view, glare. First data: bags of the real tape from the camera. & FR-LIN-001 \\
 OI-07 & [DECIDE] Localization node. & \code{nav2\_amcl} (named by the scope; in the image with DEC-02 of the TDD), \code{slam\_toolbox} in localization mode, or MIT \code{particle\_filter} if AMCL is too slow at speed. Risks: a symmetric rectangular room (always give the initial pose), people around the track, furniture moved after mapping. & FR-LOC-001 \\
-OI-09 & [VERIFY] Safety with \code{ackermann\_mux} locks. & Emergency stop: a latched lock above the joystick. Autonomy deadman: a lock with a timeout between \code{/drive} and the joystick, released while RB is held. Today the gate is indirect: while no button is pressed, \code{joy\_teleop} sends zero speed on \code{/teleop}, which outranks \code{/drive}. Any button except LB (manual drive) lets \code{/drive} through, not only RB, and so does a joystick that goes silent, once \code{/teleop} times out (0.2\,s). AEB: an input between \code{/drive} and the joystick that brakes under a time-to-collision threshold, so a person can still drive the car away. Timeout: on a silent input the mux could hand over to a zero-speed input, so the car stops at once rather than after the VESC timeout (NFR-PER-005). Lock behaviour, read in the mux source (13 Dec 2026), to confirm in the simulator: a lock masks the inputs below its priority while its message is true or, with a timeout set, while it is silent; with no timeout, a dead lock publisher leaves the last state. A lock sends no stop command: with every input masked the mux publishes nothing, and the car keeps its last command until the VESC timeout. & FR-SAF-002, 003 \\
+OI-09 & [VERIFY] Safety with \code{ackermann\_mux} locks. & Emergency stop: a latched lock above the joystick. Autonomy deadman: a lock with a timeout between \code{/drive} and the joystick, released while RB is held. Today the gate is indirect: while no button is pressed, \code{joy\_teleop} sends zero speed on \code{/teleop}, which outranks \code{/drive}. Any button except LB (manual drive) lets \code{/drive} through, not only RB, and so does a joystick that goes silent, once \code{/teleop} times out (0.2\,s). AEB: an input between \code{/drive} and the joystick that brakes under a time-to-collision threshold, so a person can still drive the car away. Timeout: on a silent input the mux could hand over to a zero-speed input, so the car stops at once rather than after the VESC timeout (NFR-PER-005). Lock behaviour, read in the mux source (13 Dec 2026), to confirm in the simulator: a lock masks the inputs below its priority while its message is true or, with a timeout set, while it is silent; with no timeout, a dead lock publisher leaves the last state. A lock sends no stop command: with every input masked the mux publishes nothing, and the car keeps its last command until the VESC timeout. The mode decides which locks are open: this mechanism also serves FR-MOD-004 and FR-MOD-007. & FR-SAF-002, 003, FR-MOD \\
 OI-11 & [DECIDE] Off-track report from the stack's own estimate (optional). On the car, leaving the lines is judged by the people watching; there is no external tracking. & A node that compares the car's footprint at the stack's pose (map or odom) with the tape lines (tape map or detected lines) and reports when it believes the car is off the track. It only reports, never stops the car, and shows what the stack believes, not the truth. & FR-OFF-001 \\
 OI-12 & [DECIDE] Exercises in the simulator: reference or required. & Suggested (user, 21 Oct 2026): reference only, not required in the simulator or the base platform; the simulator covers what the base platform's acceptance needs. & \cref{sec:exercises} \\
+OI-14 & [DECIDE] Joystick buttons for the mode circle, for IDLE and for the deadman. & Taken today: the triggers, the left stick, RB (emergency stop), Start (clears it), the D-pad (limits). Free: LB and the right stick. The face buttons let \code{/drive} through today, which ends with OI-09. RB cannot be both the emergency stop and the deadman that OI-09 describes. & FR-MOD-002, 003, FR-SAF-003 \\
 \bottomrule
 \end{tabularx}
 \end{small}
