@@ -16,6 +16,8 @@ Every command goes through the stack's mux (`polimi_bringup/config/mux.yaml`). T
 - The gamepad beats the keyboard; both beat autonomy.
 - On the car the keyboard has no source by default (keyboard teleop over the laptop link); in the simulator it is `make teleop` or the Foxglove panel ([Keyboard and Foxglove](#keyboard-and-foxglove)).
 
+**Operating modes are planned, not built:** IDLE at start, then DRIVE, MAPPING and SELF-DRIVE, changed with a button (`RASD_F1tenth`, FR-MOD). Until then nothing below depends on a mode.
+
 ## Gamepad
 
 Game style, like most driving games. `joy_shaper` turns `/joy` into `joy_teleop`'s layout ([`joy_shaper.yaml`](../../ros2_ws/src/polimi_bringup/config/joy_shaper.yaml)); the car's `joy_teleop.yaml` is unchanged. On the car `joy_node` publishes `/joy`; in the simulator `make joy` sends it from the host ([Drive (gamepad)](simulator.md#drive-gamepad)).

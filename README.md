@@ -93,7 +93,7 @@ Requirements and design are LaTeX documents, built from `docs/` with `make build
 
 | Document | Contents |
 |---|---|
-| [RASD_F1tenth](docs/software/PDF_Documentation/car/.RASD_F1tenth.latest.pdf) | Environment (room, taped track), what the car must do, acceptance, summer school exercises, open items |
+| [RASD_F1tenth](docs/software/PDF_Documentation/car/.RASD_F1tenth.latest.pdf) | Environment (room, taped track), what the car must do, operating modes, acceptance, summer school exercises, open items |
 | [TDD_F1tenth](docs/software/PDF_Documentation/car/.TDD_F1tenth.latest.pdf) | Stack layers, car interface, deployment, design decisions, hardware selection (LiDAR, camera, chassis) |
 | [TDD_Gym](docs/software/PDF_Documentation/sim/.TDD_Gym.latest.pdf) | The simulator: gym, model nodes and their parameters, sim vs car, known limits |
 

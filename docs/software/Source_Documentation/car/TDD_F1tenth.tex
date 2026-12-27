@@ -114,6 +114,7 @@ EKF (\code{robot\_localization}) & Fused \code{odom}, on wheel odometry alone wh
 \code{joy\_shaper} & Joystick input (DEC-14), game style: RT forward, LT brake and reverse, left stick steering, a pressed trigger enables, RB latched stop, Start clears; D-pad speed and steering limits & \code{/joy} \arrowto\ \code{/joy\_shaped} \\
 \code{joy\_teleop} & Joystick (FR-DRV-002), the car's \code{joy\_teleop.yaml} & \code{/joy\_shaped} \arrowto\ \code{/teleop} \\
 \code{polimi\_safety} & AEB (FR-SAF-004) & \code{/scan}, \code{/odom} \arrowto\ mux input \\
+mode node \planned & The operating mode (FR-MOD): IDLE, DRIVE, MAPPING, SELF-DRIVE; starts in IDLE. Its design is open; buttons RASD OI-14 & \code{/joy} \arrowto\ the mode, the mux locks (OI-09) \\
 \code{polimi\_bringup} & The car interface (README), launches, our configs & \code{stack.launch.py hw:=car|sim} \\
 \multicolumn{3}{@{}l}{\textit{Hardware, car}} \\
 \code{vesc\_driver}, \code{vesc\_ackermann} & Motor, servo, odometry (FR-DRV-001) & \code{/ackermann\_cmd} \arrowto\ VESC; VESC \arrowto\ \code{/odom} \\
@@ -434,6 +435,9 @@ TF \code{base\_link}\arrowto\code{laser}, \code{camera\_link} & static TF & \cod
 \code{FR-LOC-004} & EKF, AMCL (DEC-15) & AC-V1-05: start without the IMU, then stop it while driving; in the simulator first \\
 \code{FR-LIN-001}, \code{002} & \code{polimi\_lines} & recorded camera data; AC-V1-02 \\
 \code{FR-PTH-001} to \code{009} & \code{polimi\_control} & unit tests on the error and window search; error topics while driving; AC-V1-02, 03 \\
+\code{FR-MOD-001} to \code{005}, \code{007}, \code{008} & mode node \planned, mux locks & AC-V1-04; every mode change, and the loss of the joystick in every mode, in the simulator first \\
+\code{FR-MOD-006} & \tbd: exploration, later & \tbd \\
+\code{FR-VIW-001}, \code{002} & \code{foxglove\_bridge} in \code{car.launch.py}, \code{make jet-view} & each topic shown in Foxglove as its node is built; the bridge accepts no publishing (unit test) \\
 \code{FR-SAF-001} to \code{005} & \code{ackermann\_mux}, \code{mux.yaml}, \code{polimi\_safety} & AC-V1-04, in the simulator first \\
 \code{FR-SIM-001} to \code{003} & car interface, \code{hw:=sim} & \code{ros2 topic info} on both sides; AC-V1-02 \\
 \code{FR-DOC-001} & runbooks, RASD, TDD & review by someone outside the team \\
@@ -444,10 +448,10 @@ TF \code{base\_link}\arrowto\code{laser}, \code{camera\_link} & static TF & \cod
 \code{NFR-VAR-003} & \code{polimi\_lines} & \tbd[OI-06], once floor and tape are known \\
 \code{NFR-PER-001} & logic, controller & laps at 3\,m/s (AC-V1-02) \\
 \code{NFR-PER-002} & \code{orbbec\_camera} LiDAR & bench: \code{ros2 topic hz /scan} \\
-\code{NFR-PER-003} & \code{orbbec\_camera} camera & bench: \code{ros2 topic hz} on the image, $\geq$ 30\,fps; 60\,fps once 1280\x720 at 60 in YUYV is verified \\
+\code{NFR-PER-003} & \code{orbbec\_camera} camera & bench: \code{ros2 topic hz} on the image, $\geq$ 30\,fps. 60\,Hz measured at 848\x480 YUYV (24 Dec 2026); the camera has no YUYV at 1280\x720 and 60\,Hz \\
 \code{NFR-PER-004} & \code{orbbec\_camera}, \code{vesc\_driver} & \tbd: method defined with the car's measurement session \\
 \code{NFR-PER-005} & \code{mux.yaml}, VESC & stop sending \code{/drive}: the mux drops it after 0.2\,s and the VESC timeout stops the motor (0.5\,s in the simulator, the VESC app value on the car) [VERIFY] \\
-\code{NFR-SAF-001} & mux, locks, AEB & AC-V1-04, in the simulator and on the car \\
+\code{NFR-SAF-001} & mux, locks, modes, AEB & AC-V1-04, in the simulator and on the car \\
 \code{NFR-SAF-002} & test plan & AC-V1-04 passed on the car before autonomous laps \\
 \code{NFR-MNT-001}, \code{002} & development standards (DEC-12) & PR review \\
 \code{FR-OFF-001} & \tbd[OI-11] & optional \\
@@ -477,7 +481,7 @@ Python & system Python of the image; \code{uv} on the host & house rule \\
 \begin{enumerate}
   \item \textbf{Jazzy migration} (\cref{sec:migration}): Jazzy images, the JAX gym, the simulator fork as a submodule. Done (9 Nov 2026).
   \item \textbf{\code{polimi\_bringup}:} done (11 Dec 2026). The car interface README, \code{stack.launch.py}, \code{sim.launch.py}, \code{common.launch.py}, our \code{mux.yaml}; \code{simcar} calls \code{hw:=sim}; with DEC-08 the mux leaves the simulator fork. It starts with the simulator's own names (\code{TDD\_Gym} DEC-10), done: truth under \code{sim\_world}, the gym's map and reset input on \code{/sim/map} and \code{/sim/initialpose}, so \code{/map}, \code{map} and \code{/initialpose} are free for SLAM and AMCL.
-  \item \textbf{Safety:} OI-09 locks and AEB, tested in the simulator on \code{/joy} from a gamepad on the host (T-01, built 18 Dec 2026).
+  \item \textbf{Safety:} OI-09 locks, the operating modes (FR-MOD) and AEB, before the VESC joins \code{car.launch.py}, tested in the simulator on \code{/joy} from a gamepad on the host (T-01, built 18 Dec 2026).
   \item \textbf{Camera on the bench}, before the car is built: the 335L with \code{orbbec\_camera}, its topic names (T-02) and profiles (\code{TDD\_Gym} S-06), the tape and floor chosen (RASD A-002, A-003; \code{TDD\_Gym} S-04), the first bags of the real tape, each with the stand's camera pose in \code{/tf\_static} (\code{TDD\_Gym}).
   \item \textbf{Simulator camera} (\code{TDD\_Gym}): the drawn camera, for AC-V1-02 in the simulator: done (26 Nov 2026), ahead of the bag replay, which waits for the bench bags. The room world with a taped track and \code{track\_monitor} came first, after the \code{/sim} names: done.
   \item \textbf{Logic:} mapping and localization (AMCL on \code{/odom} first, then the EKF with the IMU, OI-08), line detection (on replayed camera bags of the real tape and on the drawn camera, \code{TDD\_Gym}), path following (PID and Pure Pursuit, error topics), as the base platform needs.
