@@ -122,10 +122,11 @@ Two containers run on it, from the same image. Both start by themselves after a 
 |---|---|
 | `make jet-start` | Starts the bringup again on the same image. After a config change, or after `jet-stop` |
 | `make jet-stop` | Stops it, also after a reboot, until `jet-start` or `jet-deploy`. `jet` goes on |
+| `make jet-status` | [Says what works](#is-everything-running-make-jet-status), in about 6 s. Changes nothing |
 | `make jet-view` | [Shows what it publishes](#see-the-car-make-jet-view) |
 
 - **A missing sensor does not stop the others:** without a LiDAR or a camera the rest runs, and the driver keeps looking for it.
-- **A program that crashes** starts again alone after 2 s, the others go on. Not the LiDAR and camera drivers, whose launch files cannot do it: they stay down until `make jet-start`. The log says `process has died`.
+- **A program that crashes** starts again alone after 2 s, the others go on. Not the LiDAR and camera drivers, whose launch files cannot do it: they stay down until `make jet-start`. The log says `process has died`, and `make jet-status` names what is missing.
 - **A wrong config stops all of it:** a missing file, an unknown camera setting, a mount value that is not a number, or a tilted LiDAR (its roll and pitch must be 0). `make jet-start` then shows the log. Docker keeps trying, so a corrected file is picked up.
 - **Log:** `docker compose logs -f bringup`, in `~/f1tenth` on the Jetson.
 - **To run a driver by hand**, `make jet-stop` first: two drivers cannot share a sensor.
@@ -165,6 +166,26 @@ The LiDAR's address is [set once](jetson.md#the-lidars-address), with `make lida
 
 By hand, the scan is on `/lidar/scan/points` in frame `lidar_lidar_frame`, which the driver does not publish. `car.launch.py` gives it the stack's names, `/scan` and `laser`, and turns the frame by 180°, since the sensor counts its angles from the cable (`TDD_F1tenth` T-03).
 
+### Is everything running (`make jet-status`)
+
+It listens to the running car for 5 s and prints one line for each part. It exits with an error if one says `FAIL`.
+
+```text
+  OK    Mux            running
+  OK    Gamepad nodes  running
+  FAIL  Gamepad        no data on /joy: is it on?
+  OK    LiDAR          scans at 40 Hz
+  FAIL  Camera         no images: check its power and cable, then make jet-start
+  OK    IMU            samples at 200 Hz
+  OK    Mounts         laser, camera_link
+  OK    Foxglove       port 8765
+```
+
+- **It checks the data, not only the programs:** a driver runs also with its sensor unplugged.
+- **LiDAR and camera** also fail below 80% of their set rate: 40 Hz, and `color_fps` in the camera's settings. The IMU fails only without data.
+- `make jet-start` and `make jet-deploy` do not run it: they only check that the launch and the Foxglove bridge are up.
+- The Jetson itself (USB, Docker, disk) is `make check`, [on the Jetson](jetson.md#every-day).
+
 ### See the car (`make jet-view`)
 
 On the laptop, with the Jetson connected ([Jetson](jetson.md)) and the bringup running:
@@ -190,7 +211,7 @@ It forwards the bridge's port over SSH and opens Foxglove. It starts and stops n
 | What happens | Do |
 |---|---|
 | `The bringup does not run on the car` | `make jet-start`. It shows the log if it fails |
-| A panel stays empty | Check that sensor's power and cable, then the [log](#car-bringup-jet) |
+| A panel stays empty | `make jet-status` says why |
 | `Port 8765 is taken` | The simulator has it: `make stop`, or `FOXGLOVE_PORT=8766 make jet-view` |
 
 **Not checked on the car yet** (27 December 2026): the new bringup with the real sensors, the laser panel with the front up, and that a driver finds a sensor powered after the start.

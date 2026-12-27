@@ -33,7 +33,7 @@ SIM_truth = start.real.sh $(MAP) debug_map_to_odom:=truth $(ARGS)
 SIM_ideal = start.ideal.sh $(MAP) $(ARGS)
 
 .PHONY: help env setup sim shell teleop joy reset stop stop-volumes pose-rate scan-compare \
-	jet-ssh jet-key jet-forget jet-sync jet-build jet-push jet-deploy jet-start jet-stop jet-clock jet-serial jet-view
+	jet-ssh jet-key jet-forget jet-sync jet-build jet-push jet-deploy jet-start jet-stop jet-status jet-clock jet-serial jet-view
 
 help: ## Show this help
 	@printf "\n\033[1mF1tenth PoliMI\033[0m\n\n"
@@ -132,6 +132,10 @@ jet-start: ## Start the car's drivers again on the same image: after a config ch
 
 jet-stop: ## Stop the car's drivers, until jet-start or jet-deploy, also after a reboot
 	@$(JET_SSH) $(JET_HOST) 'cd f1tenth && docker compose stop bringup'
+
+jet-status: ## Show what works on the running car: nodes, gamepad, sensors and their rates. Changes nothing
+	@$(JET_SSH) $(JET_HOST) 'cd f1tenth && docker compose ps -q --status running bringup | grep -q . || { echo "The bringup does not run on the car. First: make jet-start" >&2; exit 1; }; \
+		docker compose exec -T bringup bash -c "source /etc/bashrc_polimi && exec ros2 run polimi_bringup car_status"'
 
 jet-clock: ## Set the Jetson's clock from this computer (it can restart in 1970 without internet)
 	$(JET_SSH) -t $(JET_HOST) "sudo date -s @$$(date +%s)"

@@ -227,7 +227,7 @@ One entry point, \code{stack.launch.py}, with \code{hw:=car} or \code{hw:=sim}. 
     \item the logic: SLAM or localization, line detection, controller, as asked.
   \end{itemize}
 \end{itemize}
-On the car the launch runs in its own container, \code{bringup}, from boot; \code{make jet-start} and \code{make jet-stop} act on it. A node that crashes starts again alone after 2\,s, except the two Orbbec drivers, whose launch files cannot do it. The Zenoh router is in the container \code{jet} and goes on when the bringup restarts. The simulator starts with \code{simcar}, a shortcut for \code{hw:=sim}.
+On the car the launch runs in its own container, \code{bringup}, from boot; \code{make jet-start} and \code{make jet-stop} act on it. A node that crashes starts again alone after 2\,s, except the two Orbbec drivers, whose launch files cannot do it. \code{make jet-status} says what works: nodes, gamepad, sensors with their rates, mount TF. The Zenoh router is in the container \code{jet} and goes on when the bringup restarts. The simulator starts with \code{simcar}, a shortcut for \code{hw:=sim}.
 
 \subsection{Design Decisions}
 \begin{tabularx}{\textwidth}{@{}L{1.4cm} L{4.2cm} Y@{}}
@@ -426,7 +426,7 @@ TF \code{base\_link}\arrowto\code{laser}, \code{camera\_link} & static TF & \cod
 \endhead
 \code{FR-DRV-001} & \code{vesc\_driver}, \code{vesc\_ackermann} & bench: \code{ros2 topic echo /odom} while driving by joystick \\
 \code{FR-DRV-002} & \code{joy}, \code{joy\_teleop} & bench: \code{/teleop} only while a trigger is pressed; RB holds speed 0 until Start \\
-\code{FR-DRV-003} & \code{orbbec\_camera} & bench: rates of \code{/scan}, image, IMU \\
+\code{FR-DRV-003} & \code{orbbec\_camera} & \code{make jet-status}: rates of \code{/scan}, image, IMU \\
 \code{FR-DRV-004} & \code{car.launch.py} (DEC-09) & \code{tf2\_echo base\_link laser} matches \code{laser\_mount.yaml}, its yaw minus \code{front\_deg} (T-03) \\
 \code{FR-DRV-005} & calibration runbook in \code{docs/software/} & the procedure run on the car; its result in \code{camera\_mount.yaml} \\
 \code{FR-MAP-001}, \code{002} & \code{slam\_toolbox} & AC-V1-01 \\
