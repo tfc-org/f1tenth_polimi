@@ -14,7 +14,10 @@ Connect the Jetson's USB-C port to the laptop and power the Jetson with its own 
 | `make jet-key` | Logs in with an SSH key from now on, instead of the password |
 | `make jet-forget` | Forgets the Jetson's saved SSH identity. Only after a flash, or for a new Jetson |
 | `make jet-clock` | Sets the Jetson's clock. Without internet it can restart in 1970, and `apt` and `git` then fail |
-| `make jet-sync` | [Updates the Jetson](#update-the-code): its scripts, its clone of the repo, the build. It overwrites `~/Makefile` there: edit it in the repo |
+| `make jet-sync` | [Copies files](#update-the-car): the scripts, the compose file and `config/`. It overwrites `~/Makefile` there: edit it in the repo |
+| `make jet-build` | [Builds the car's image](#update-the-car) of one commit, on the laptop. The Jetson can be off |
+| `make jet-push` | Copies that image to the Jetson. Starts nothing |
+| `make jet-deploy` | Runs an image that is on the Jetson. An older one: that is how to go back |
 | `make jet-view` | Shows the LiDAR and the camera in Foxglove, until `Ctrl+C`: [Docker](docker.md#see-the-sensors-make-jet-view) |
 | `make jet-serial` | Logs in over the USB serial port, when SSH does not work |
 
@@ -53,22 +56,60 @@ On the Jetson, from its home:
 - On a phone hotspot, read the size before answering `apt`.
 - **To upgrade, use `make setup`, not `apt upgrade`:** an upgrade can replace NVIDIA's kernel, boot and USB files, and `make setup` puts the USB fixes back before the reboot.
 
-### Update the code
+### Update the car
 
-`make jet-sync`, on the laptop, in this order:
+The car runs a finished image with our code already built inside. There is no repo, no git and no build on the Jetson. Each command, on the laptop, does one thing:
 
-1. Copies [`scripts/jetson/home/`](../../scripts/jetson/home) from the laptop's checkout to the Jetson's home.
-2. Brings `~/f1tenth_polimi` on the Jetson to GitHub's `main`, with its submodules, through the laptop's internet. Work that is not merged does not get there.
-3. Builds the workspace in the `jet` container (`cb`). It says so if the Docker files changed: [Rebuild](docker.md#rebuild).
+| Command | Does | Without `SHA` |
+|---|---|---|
+| `make jet-sync` | Copies [`scripts/jetson/home/`](../../scripts/jetson/home) and `ros2_ws/config` from the laptop's folder, as they are, committed or not | – |
+| `make jet-build SHA=<commit>` | Builds that commit's image in the laptop's Docker | GitHub's latest `main` |
+| `make jet-push SHA=<commit>` | Copies it to the Jetson's Docker, only the parts it lacks | The `main` this laptop last saw |
+| `make jet-deploy SHA=<commit>` | Runs it, if it is on the Jetson, and lists the images there | The `main` this laptop last saw |
+
+After a merge, all of it:
+
+```bash
+make jet-sync jet-build jet-push jet-deploy
+```
+
+- **`SHA`** is a commit, or the start of one. On a branch: commit, then `make jet-build SHA=$(git rev-parse HEAD)`. The commit does not have to be pushed, but its `f1tenth_system` commit does.
+- **To go back**, or to see what is on the car: `make jet-deploy SHA=<older commit>`. With one that is not there it changes nothing and shows the list:
+
+  ```text
+    SHA      BUILT             COMMIT
+    c075f55  2026-12-27 11:58  feat(jetson): the car runs a finished image   <- running
+  ```
+
+- **Only `jet-build` asks GitHub**, so the other two mean the same `main` as the build before them, and work offline (the first `jet-push` on a laptop downloads a small registry image). `jet-build` needs internet for the drivers.
+- **`config/` belongs to no commit:** going back does not change it.
+- **Size:** the first image is about 770 MB. After that, a code edit sends about 4 MB, a changed `package.xml` or `Dockerfile` from about 100 MB up to the whole image.
+- **Old images are never deleted.** On the Jetson: `docker rmi f1tenth_car:<full sha>` (`docker image ls f1tenth_car`). The same on the laptop.
+
+In `~/f1tenth` on the Jetson:
+
+| Path | What it is |
+|---|---|
+| `docker-compose.yaml` | How the container runs. Edit it in the repo |
+| `config/` | `ros2_ws/config`. Can be edited there, to tune: nodes read it when they start. `jet-sync` replaces it, but first saves an edited one as `config.<date>` and shows the difference |
+| `runs/` | What the nodes record. Never touched |
+| `.env` | `SHA`, the image to run, set by `jet-deploy`; `ZENOH_LAPTOP_LINK` and `ROS_DOMAIN_ID`, set by hand. The first `jet-sync` copies it from `~/f1tenth_polimi`, if that has one |
+
+`docker compose up -d` in that folder runs the same image as the last `jet-deploy`, without its checks. After a reboot the container starts by itself.
 
 | Case | What it does |
 |---|---|
-| No clone in `~/f1tenth_polimi`, as on a new Jetson | Copies the scripts and says so. To clone, in `make jet-ssh`: `git clone https://github.com/tfc-org/f1tenth_polimi.git`, then `cd f1tenth_polimi && git submodule update --init --recursive` |
-| Files edited on the Jetson that `main` also changes | Stops before changing the code and lists them. `git stash -u` there puts them aside |
-| The clone is on another branch | Stops, code not updated |
-| The `jet` container is not running | Updates the code, does not build, and says how to start it |
+| `jet-build`: the commit is from before the car had an image (27 December 2026) | Stops: it has none to build |
+| `jet-build`: the code does not build | Stops. The car is not involved |
+| `jet-push`: the image is not built, or the connection drops | Stops. What the car runs does not change |
+| `jet-push`: the Jetson's user is not `jetson`, 1000, 1000 | Stops: the image is built for that one |
+| `jet-deploy`: something runs in the container (a driver, a node, a recording) | Stops and names it. The restart would kill it |
+| `jet-deploy`: the container does not start, or has no Zenoh router | Stops, shows why and how to go back. A wrong `ZENOH_LAPTOP_LINK` in `.env` does this |
 
-**Never save a GitHub login on the Jetson:** the team shares its user, which has `sudo`. None is needed, because our repos are public. Only `docs/Latex_Templates` is private: a plain `git pull` may ask for a login because of it. Press `Ctrl+C` and use `make jet-sync`.
+- **Intel or AMD laptop:** the build is emulated and slow (not tested).
+- **The clone we used before**, `~/f1tenth_polimi` on the Jetson: the new container takes the place of its container. It is not deleted. Save its `ros2_ws/runs` first if you need them, then remove it by hand. Until then, `docker compose up -d jet` in it goes back to the old way.
+- **Never save a GitHub login on the Jetson:** the team shares its user, which has `sudo`.
+- Tested on 27 December 2026 against a stand-in Jetson (Ubuntu 24.04 with its own Docker, over SSH), not yet on the car.
 
 ## The USB fixes
 
@@ -137,9 +178,10 @@ The whole path from an empty Jetson to one that is ready for the `jet` image. Ev
 | Step | Where | Command | Does |
 |---|---|---|---|
 | 1 | x86 PC with Ubuntu | `bash scripts/jetson/flash.sh` | Installs JetPack 7.2.1 and creates the user `jetson` |
-| 2 | Same PC | `make jet-key`, `make jet-clock`, `make jet-sync`, `make jet-ssh` | Logs in with a key, sets the clock, copies the scripts (no clone there yet), shares the internet |
+| 2 | Same PC | `make jet-key`, `make jet-clock`, `make jet-sync`, `make jet-ssh` | Logs in with a key, sets the clock, copies the scripts, shares the internet |
 | 3 | Jetson | `make setup`, `sudo reboot` | Upgrades all packages (this brings JetPack 7.2.2) and installs the USB fixes |
 | 4 | Jetson, in a new `make jet-ssh` | `make setup` again | Installs Docker with the NVIDIA runtime, sets the [LiDAR's address](#the-lidars-address), then runs `make check` |
+| 5 | Laptop | `make jet-build jet-push jet-deploy` | Builds the car's image and [starts it](#update-the-car) |
 
 **What was tested:** each step was done by hand on our Jetson between 22 and 24 December 2026, and the scripts repeat those commands. `make setup` also ran on our Jetson, but only as a repeat, after everything was in place, and before it had the LiDAR step. `make lidar` ran on it too, with the LiDAR already at its address. `flash.sh`, a first `make setup` and moving a new LiDAR with `make lidar` ran only against fake machines (see [Changing the scripts](#changing-the-scripts)): the next flash is their first real one.
 
@@ -220,7 +262,7 @@ What [`setup.sh`](../../scripts/jetson/home/jetson/setup.sh) does, in this order
 
 - If you answer `n`, or something fails, it stops and says so. Nothing after that point is done.
 - On a Jetson that is already set up, it upgrades what is new and changes nothing else.
-- Not included: `nvidia-jetpack` (CUDA) and the `jet` image. Run `make setup` before you install `nvidia-jetpack`, so that the block is in place.
+- Not included: `nvidia-jetpack` (CUDA) and [the car's image](#update-the-car). Run `make setup` before you install `nvidia-jetpack`, so that the block is in place.
 
 ### Why `docker.io`, and NVIDIA's installer blocked
 
@@ -235,7 +277,7 @@ We use Ubuntu's `docker.io`, not Docker's own `docker-ce`: it needs no extra pac
 
 ## Changing the scripts
 
-`scripts/jetson/test.sh` runs `setup.sh`, `usb.sh`, `lidar.sh`, `sensors_view.sh`, `update.sh`, `apt.sh` and `check.sh` against a fake Jetson, and `flash.sh` against a fake PC. On a Mac, from the repo root:
+`scripts/jetson/test.sh` runs `setup.sh`, `usb.sh`, `lidar.sh`, `sensors_view.sh`, `sync.sh`, `deploy.sh`, `apt.sh` and `check.sh` against a fake Jetson, and `flash.sh` against a fake PC. On a Mac, from the repo root:
 
 ```bash
 docker run --rm -v "$PWD/scripts/jetson:/t:ro" ubuntu:22.04 bash /t/test.sh
@@ -247,4 +289,10 @@ docker run --rm -v "$PWD/scripts/jetson:/t:ro" ubuntu:22.04 bash /t/test.sh
 uv run --no-project --with pytest python -m pytest scripts/jetson/test_lidar_ip.py -q
 ```
 
-They do not cover the udev rule, the service, real packages or a real flash. After changing a script, `make jet-sync`, then `make setup` and `make check` on the Jetson; after changing the rule or the service, also `sudo reboot` in between.
+`build.sh` and `push.sh`, with real git repos and a fake Docker and SSH:
+
+```bash
+bash scripts/jetson/test_laptop.sh
+```
+
+They do not cover the udev rule, the service, real packages, a real flash, a real image build or its transfer. After changing a script, `make jet-sync`, then `make setup` and `make check` on the Jetson; after changing the rule or the service, also `sudo reboot` in between.

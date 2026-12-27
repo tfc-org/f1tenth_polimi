@@ -4,10 +4,18 @@
 #   arm, x86  WITH_SIM=1  -> + f1tenth_gym (pip); the bridge and polimi_sim build in the workspace
 #   jet       WITH_SIM=0  -> drivers and autonomy only, no simulator on the car
 #
-# ros2_ws/src is bind-mounted at run time; it is copied here only so rosdep can
-# read the package.xml files. Rebuild the image when a package.xml changes.
+# Two targets:
+#   dev  ros2_ws/src is bind-mounted at run time; rebuild when a package.xml changes
+#   car  dev without the simulator, plus our code already built. Only make jet-build builds it: from a checkout
+#        without the simulator's submodule
 ARG ROS_DISTRO=jazzy
-FROM ros:${ROS_DISTRO}
+
+# Copied from here, the slow rosdep step below runs again only when one of these files changes, not at every edit.
+FROM ros:${ROS_DISTRO} AS manifests
+COPY ros2_ws/src /src
+RUN find /src -type f ! -name package.xml ! -name '*_IGNORE' -delete && find /src -type d -empty -delete
+
+FROM ros:${ROS_DISTRO} AS dev
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV DEBIAN_FRONTEND=noninteractive
@@ -66,11 +74,11 @@ RUN if id -u ubuntu >/dev/null 2>&1; then userdel -r ubuntu; fi \
     && useradd -m -s /bin/bash -u ${UID} -g ${GID} -G sudo,dialout,plugdev ${USER} \
     && echo "${USER} ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/${USER}
 
-# System deps of everything in ros2_ws/src. Kept last: any change under
-# ros2_ws/src re-runs this step, and nothing expensive should sit after it.
+# System deps of everything in ros2_ws/src. Kept last: a changed package.xml
+# re-runs this step, and nothing expensive should sit after it.
 # f1tenth_stack depends on drivers we don't use (Hokuyo, SICK, rosbridge).
 ARG ROSDEP_SKIP="urg_node sick_scan_xd rosbridge_server"
-COPY ros2_ws/src /tmp/src
+COPY --from=manifests /src /tmp/src
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     if [ "${WITH_SIM}" = "1" ]; then sim=/tmp/src/f1tenth_gym_ros/polimi_sim; else rm -rf /tmp/src/f1tenth_gym_ros; sim=; fi \
@@ -91,3 +99,18 @@ RUN echo "source /etc/bashrc_polimi" >> /home/${USER}/.bashrc
 USER ${USER}
 WORKDIR /home/${USER}/ws
 CMD ["/bin/bash"]
+
+FROM dev AS car-build
+ARG UID
+ARG GID
+COPY --chown=${UID}:${GID} ros2_ws/src src
+RUN source /opt/ros/${ROS_DISTRO}/setup.bash && colcon build --base-paths src
+
+FROM dev AS car
+ARG USER
+ARG UID
+ARG GID
+ENV USER=${USER}
+COPY docker/ros/zenoh_router.sh /etc/zenoh_router.sh
+COPY --chown=${UID}:${GID} ros2_ws/maps maps
+COPY --from=car-build --chown=${UID}:${GID} /home/${USER}/ws/install install

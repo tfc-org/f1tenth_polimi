@@ -1,0 +1,32 @@
+# The car's container, in ~/f1tenth on the Jetson. Edit it in the repo (scripts/jetson/home/f1tenth) and send it with: make jet-sync
+# The image holds our code, already built: nothing is built here. make jet-deploy sets SHA in .env and starts it.
+name: f1tenth_polimi   # the project of the old clone too, so this container takes the place of the clone's
+
+services:
+  jet:
+    image: f1tenth_car:${SHA:?no image chosen yet, run make jet-deploy on the laptop}
+    pull_policy: never
+    init: true
+    restart: unless-stopped
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    privileged: true
+    # Starts the zenoh router in the background, then keeps the container alive.
+    command: >
+      bash -c "source /opt/ros/$$ROS_DISTRO/setup.bash &&
+      (/etc/zenoh_router.sh > /tmp/zenohd.log 2>&1 &) ;
+      exec tail -f /dev/null"
+    environment:
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-48}
+      RMW_IMPLEMENTATION: rmw_zenoh_cpp
+      RCUTILS_COLORIZED_OUTPUT: "1"
+      # The router listens on loopback, plus the laptop link when ZENOH_LAPTOP_LINK is set in .env;
+      # the nodes reach it on 127.0.0.1.
+      ZENOH_ROUTER_LOCAL: "1"
+      ZENOH_LAPTOP_LINK: ${ZENOH_LAPTOP_LINK:-}
+      ZENOH_CONFIG_OVERRIDE: connect/endpoints=["tcp/127.0.0.1:7447"]
+    volumes:
+      - ./config:/home/${USER}/ws/config
+      - ./runs:/home/${USER}/ws/runs
+      - /dev:/dev
