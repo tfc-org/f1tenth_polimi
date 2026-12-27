@@ -40,7 +40,8 @@ nothing_runs() {
     [ -z "$programs" ] || die "these programs run in the car's container. Stop them first, nothing was changed:"$'\n'"$programs"
 }
 
-router_up() { docker exec "$1" bash -c 'pgrep -f lib/rmw_zenoh_cpp/rmw_zenohd && exec 3<>/dev/tcp/127.0.0.1/7447' >/dev/null 2>&1; }
+# [l]: without it pgrep finds this bash.
+router_up() { docker exec "$1" bash -c 'pgrep -f "[l]ib/rmw_zenoh_cpp/rmw_zenohd" && exec 3<>/dev/tcp/127.0.0.1/7447' >/dev/null 2>&1; }
 
 [[ $want =~ ^[0-9a-f]{4,40}$ ]] || die "SHA must be a commit, not '$want'"
 cd "$HOME/f1tenth" 2>/dev/null && [ -e docker-compose.yaml ] || die "no ~/f1tenth/docker-compose.yaml on the car. First: make jet-sync"

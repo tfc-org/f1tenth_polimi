@@ -99,6 +99,8 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ARG USER
 WORKDIR /home/${USER}/ws
 COPY --from=manifests /src src
+# Not installed here: a change of the list must run this step again too, or our code meets newer libraries on the car.
+ARG SHARED_PACKAGES
 # The compilers stay in this stage. /run-deps: the apt packages our package.xml files need to run, for the next one.
 # Skipped: the drivers we don't use (Hokuyo, SICK, rosbridge) and the window toolkit of mouse_teleop.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \

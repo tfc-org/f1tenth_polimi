@@ -86,7 +86,7 @@ case "$*" in
     sed -n 's/^SHA=/up /p' .env >>"$ROOT/log"; sed -n 's/^SHA=/f1tenth_car:/p' .env >"$ROOT/runs"
     if [ -e "$ROOT/no_router" ]; then echo x; else echo "$router"; fi >"$ROOT/ps" ;;
 "exec abc ps -eo args=") [ ! -e "$ROOT/crashes" ] || { echo "Container abc is restarting" >&2; exit 1; }; echo "ps -eo args="; cat "$ROOT/ps" ;;
-"exec abc bash -c pgrep -f lib/rmw_zenoh_cpp/rmw_zenohd "*) grep -q rmw_zenohd "$ROOT/ps" || exit 1; [ ! -e "$ROOT/dying_router" ] || echo x >"$ROOT/ps" ;;
+"exec abc bash -c pgrep -f \"[l]ib/rmw_zenoh_cpp/rmw_zenohd\" "*) grep -q rmw_zenohd "$ROOT/ps" || exit 1; [ ! -e "$ROOT/dying_router" ] || echo x >"$ROOT/ps" ;;
 "exec abc cat /tmp/zenohd.log") echo "zenoh_router: must be an IPv4 address" ;;
 "ps -q --filter label=com.docker.compose.service=jet --filter status=running") [ -e "$ROOT/crashes" ] || cat "$ROOT/jet_id" 2>/dev/null; exit 0 ;;
 "ps -q --filter label=com.docker.compose.service=jet") [ ! -e "$ROOT/no_daemon" ] || { echo "permission denied" >&2; exit 1; }; cat "$ROOT/jet_id" 2>/dev/null; exit 0 ;;
