@@ -150,3 +150,9 @@ def test_sim_without_polimi_sim_says_where_it_runs(monkeypatch: pytest.MonkeyPat
     _fake_ament_index(monkeypatch, missing)
     with pytest.raises(RuntimeError, match='hw:=sim needs polimi_sim: the simulator runs in the arm and x86 images'):
         sim_car_launch_file()
+
+
+@pytest.mark.parametrize('launch_file', ['common.launch.py', 'car.launch.py'])
+def test_every_node_of_ours_starts_again_after_a_crash(launch_file: str) -> None:
+    text = (LAUNCH_DIR / launch_file).read_text()
+    assert text.count(' Node(') == text.count('**RESPAWN)') > 0
