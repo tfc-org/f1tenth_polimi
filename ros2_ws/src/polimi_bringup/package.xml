@@ -11,11 +11,10 @@
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>f1tenth_stack</exec_depend>
   <exec_depend>foxglove_bridge</exec_depend>
-  <exec_depend>joy</exec_depend>
   <exec_depend>joy_teleop</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
-  <exec_depend>orbbec_camera</exec_depend>
+  <exec_depend>polimi_car</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
   <exec_depend>rcl_interfaces</exec_depend>
   <exec_depend>rclpy</exec_depend>

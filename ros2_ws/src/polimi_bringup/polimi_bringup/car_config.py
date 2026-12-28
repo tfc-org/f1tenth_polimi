@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import math
 import os
-from collections.abc import Iterable
 from typing import Any
 
 import yaml
@@ -27,13 +26,10 @@ def _load(config_dir: str, name: str) -> dict[str, Any]:
     return content
 
 
-def camera_driver_file(config_dir: str, known: Iterable[str]) -> str:
-    """The camera driver's file. Its launch file ignores a name it does not know, so a typo has to stop here."""
-    unknown = sorted(set(_load(config_dir, CAMERA_DRIVER)) - set(known))
-    path = os.path.join(config_dir, CAMERA_DRIVER)
-    if unknown:
-        raise RuntimeError(f'{path}: the camera driver has no {", ".join(unknown)}')
-    return path
+def camera_driver_file(config_dir: str) -> str:
+    """The camera driver's file. polimi_car checks the names in it."""
+    _load(config_dir, CAMERA_DRIVER)   # a missing one stops here, with a message that says how to send it
+    return os.path.join(config_dir, CAMERA_DRIVER)
 
 
 def camera_fps(config_dir: str) -> float | None:
