@@ -1,6 +1,8 @@
 """How joy_shaper turns /joy into /joy_shaped: plain functions, tested on the host, where ROS is not installed."""
 from __future__ import annotations
 
+from typing import Any
+
 # A trigger counts as released below this much travel: arming, and the enable threshold's floor.
 RELEASED = 0.05
 
@@ -39,7 +41,7 @@ def next_estop(latched: bool, estop: bool, reset: bool) -> bool:
     return latched and not reset
 
 
-def drive(axes: list[float], buttons: list[int], p: dict, max_speed: float, max_steer: float,
+def drive(axes: list[float], buttons: list[int], p: dict[str, Any], max_speed: float, max_steer: float,
           estop: bool, armed: tuple[bool, bool]) -> tuple[list[float], list[int]]:
     """/joy in game layout to /joy_shaped in joy_teleop's layout.
 

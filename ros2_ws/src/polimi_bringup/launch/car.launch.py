@@ -3,9 +3,10 @@ Foxglove bridge for make jet-view. The VESC (motor, steering, /odom) joins when 
 from __future__ import annotations
 
 import os
+from collections.abc import Sequence
 
 from ament_index_python.packages import get_package_share_directory
-from launch import LaunchContext, LaunchDescription
+from launch import Action, LaunchContext, LaunchDescription
 from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, OpaqueFunction
 from launch.launch_description_entity import LaunchDescriptionEntity
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -20,12 +21,12 @@ def _driver(name: str) -> PythonLaunchDescriptionSource:
     return PythonLaunchDescriptionSource(os.path.join(get_package_share_directory('orbbec_camera'), 'launch', name))
 
 
-def _alone(*actions: LaunchDescriptionEntity) -> GroupAction:
+def _alone(*actions: Action) -> GroupAction:
     """Not forwarded: both drivers' files declare the same argument names, and the second would keep the first one's values."""
     return GroupAction(list(actions), scoped=True, forwarding=False)
 
 
-def _setup(context: LaunchContext) -> list[LaunchDescriptionEntity]:
+def _setup(context: LaunchContext) -> Sequence[LaunchDescriptionEntity]:
     config_dir = os.path.expanduser(LaunchConfiguration('config_dir').perform(context))
     lidar, camera = _driver('lidar.launch.py'), _driver('gemini_330_series.launch.py')
     known = [argument.name for argument in camera.get_launch_description(context).get_launch_arguments()]

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Sequence
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchContext, LaunchDescription
@@ -13,7 +14,7 @@ from launch.substitutions import LaunchConfiguration
 from polimi_bringup.selection import hardware_launch
 
 
-def _setup(context: LaunchContext) -> list[LaunchDescriptionEntity]:
+def _setup(context: LaunchContext) -> Sequence[LaunchDescriptionEntity]:
     hardware = hardware_launch(LaunchConfiguration('hw').perform(context))
     launch_dir = os.path.join(get_package_share_directory('polimi_bringup'), 'launch')
     return [IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(launch_dir, name)))
