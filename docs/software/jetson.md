@@ -28,8 +28,8 @@ On the Jetson, from its home:
 
 | Command | Does |
 |---|---|
-| `make check` | Shows USB, clock, system, Docker, gamepad access, LiDAR, disk and internet as `OK` or `FAIL`. Changes nothing |
-| `make setup` | Everything a Jetson needs: [upgrade, gamepad access, USB fixes, Docker, LiDAR address](#3-and-4-set-up). Safe to repeat, also to upgrade later |
+| `make check` | Shows USB, clock, system, Docker, gamepad, LiDAR, disk and internet as `OK` or `FAIL`. Changes nothing |
+| `make setup` | Everything a Jetson needs: [upgrade, gamepad, USB fixes, Docker, LiDAR address](#3-and-4-set-up). Safe to repeat, also to upgrade later |
 | `make usb` | Only the [USB fixes](#the-usb-fixes), without internet. Then `sudo reboot` |
 | `make lidar` | Only the [LiDAR's fixed address](#the-lidars-address), on both sides. Without internet |
 | `make update` | Refreshes `apt`'s package lists. Upgrades nothing |
@@ -155,11 +155,13 @@ To read the LiDAR's model, serial, firmware and address, with the driver stopped
 
 ## The gamepad
 
-Plug in the dongle and switch the pad on. Ours, an 8BitDo Ultimate 2C, needs no driver to be installed: the kernel's `xpad` takes it, and `lsusb` shows `2dc8:310a` (`2dc8:301c`, named `IDLE`, while the pad is off).
+Plug in the dongle and switch the pad on. Ours, an 8BitDo Ultimate 2C, needs no driver to be installed, only the two fixes below: the kernel's `xpad` takes it, and `lsusb` shows `2dc8:310a` (`2dc8:301c`, named `IDLE`, while the pad is off).
 
-- **Why a rule:** Linux gives input devices to the group `input` only. The car's container runs as `jetson`, which is not in it, so `joy_node` found no gamepad. `make setup` installs [`99-gamepad.rules`](../../scripts/jetson/home/jetson/99-gamepad.rules), which gives gamepads to `plugdev`, a group `jetson` has in the image. Keyboards and mice stay closed.
-- **After the rule's first install:** `make jet-start`, on the laptop.
-- **To check:** `make check` says `OK Gamepad access`, and `make jet-status`, with the pad on, `OK Gamepad`.
+- **Access:** Linux gives input devices to the group `input` only. The car's container runs as `jetson`, which is not in it, so `joy_node` found no gamepad. `make setup` installs [`99-gamepad.rules`](../../scripts/jetson/home/jetson/99-gamepad.rules), which gives gamepads to `plugdev`, a group `jetson` has in the image. Keyboards and mice stay closed.
+- **Buttons:** the dongle sends no buttons or sticks until the computer sends it the Xbox 360 "player LED" command. NVIDIA builds `xpad` without `CONFIG_JOYSTICK_XPAD_LEDS`, so it never does. The same rule runs [`gamepad_wake.py`](../../scripts/jetson/home/jetson/gamepad_wake.py), which sends it each time the pad switches on (also at boot). `make setup` installs it as root's copy in `/usr/local/sbin`. The driver is reconnected for a moment, so the pad appears twice in `dmesg`.
+- **Another gamepad:** the buttons fix is for `2dc8:310a` only. Access works for any.
+- **After the first install:** `make jet-start`, on the laptop.
+- **To check:** `make check` says `OK Gamepad access` and `OK Gamepad buttons`, and `make jet-status`, with the pad on, `OK Gamepad`. That last one only means the pad is connected, not that its buttons arrive: `ros2 topic echo /joy` shows them.
 - What the buttons do: [Driving](driving.md#gamepad).
 
 ## Ports and power
@@ -189,6 +191,7 @@ The numbers are from NVIDIA's [carrier board specification](https://developer.nv
 | `docker: command not found`, after it worked | NVIDIA's installer [removed it](#why-dockerio-and-nvidias-installer-blocked): `make setup` |
 | `LiDAR network` in `make check` has no answer | Is the LiDAR powered, and its cable in? [Its LED](../../hardware/electronics/lidar_sl450.md#led) shows a missing network link. A new LiDAR: `make lidar` |
 | `make jet-status` says `FAIL Gamepad` with the pad on | [Gamepad](#the-gamepad): `make check`, then `make setup` if it says `FAIL Gamepad access` |
+| `OK Gamepad`, but the buttons do nothing | [Its dongle](#the-gamepad) was not woken: `make check`, then `make setup` if it says `FAIL Gamepad buttons`. Otherwise `journalctl -b -u systemd-udevd` shows why the script failed |
 | `make check` says `FAIL Reboot` | An update or a USB fix waits for it: `sudo reboot` |
 | The password is refused | Boot with a DisplayPort screen, or flash again |
 
@@ -275,7 +278,7 @@ What [`setup.sh`](../../scripts/jetson/home/jetson/setup.sh) does, in this order
 | Checks the clock | Stops if it is 1970 | Downloads fail with a wrong date |
 | Moves into `tmux` | Installs it if missing | The upgrade can cut the SSH session. Run `make setup` again to get back to it |
 | Blocks NVIDIA's Docker installer | A drop-in for `nv-install-docker.service` | It [removes our Docker](#why-dockerio-and-nvidias-installer-blocked). Before the upgrade, which can start it |
-| Opens the gamepad to the car's container | A udev rule, see [the gamepad](#the-gamepad) | Before the upgrade, so it is in place also offline or if you answer `n` |
+| Opens the gamepad to the car's container and wakes its buttons | A udev rule and a script, see [the gamepad](#the-gamepad) | Before the upgrade, so it is in place also offline or if you answer `n` |
 | Upgrades all packages | Shows the size and asks; downloads everything, then installs. Keeps config files changed by hand. Stops if NVIDIA's system packages would be removed | The install does not need the internet, which goes through the USB link it may cut |
 | USB fixes | `make usb`, see [below](#the-usb-fixes) | After the upgrade, because the upgrade resets them |
 | Stops for a reboot | Only if a new kernel or a changed fix waits for one | The upgrade deletes the running kernel's modules, and Docker needs them |
@@ -317,4 +320,4 @@ uv run --no-project --with pytest python -m pytest scripts/jetson/test_lidar_ip.
 bash scripts/jetson/test_laptop.sh
 ```
 
-They do not cover the udev rules themselves, the service, real packages, a real flash, a real image build or its transfer. After changing a script, `make jet-sync`, then `make setup` and `make check` on the Jetson; after changing the USB rule or the service, also `sudo reboot` in between.
+They do not cover the udev rules and `gamepad_wake.py` themselves, the service, real packages, a real flash, a real image build or its transfer. After changing a script, `make jet-sync`, then `make setup` and `make check` on the Jetson; after changing the USB rule or the service, also `sudo reboot` in between.

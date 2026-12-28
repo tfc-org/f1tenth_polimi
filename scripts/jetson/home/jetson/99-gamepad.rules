@@ -1,3 +1,5 @@
 # The car's container runs as jetson, which may not open input devices. Its image has jetson in plugdev, group 46 on every Ubuntu.
 # Only gamepads: with the group "input" the container could also read keyboards.
 SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_JOYSTICK}=="1", GROUP="plugdev", MODE="0660"
+# Our 8BitDo sends no buttons until it is woken, at each switch-on. Only "add" of the USB device: the script reconnects the driver, and those events must not run it again.
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="2dc8", ATTR{idProduct}=="310a", RUN+="/usr/local/sbin/gamepad_wake.py $devnode"

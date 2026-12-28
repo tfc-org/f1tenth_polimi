@@ -36,10 +36,13 @@ fi
 install -D -m 644 nv-install-docker.conf "$ROOT/etc/systemd/system/nv-install-docker.service.d/f1tenth.conf"
 systemctl daemon-reload
 
-# Also before the upgrade, so it goes in offline too. The trigger applies it to a gamepad that is already connected.
+# Also before the upgrade, so it goes in offline too. The triggers apply it to a gamepad that is already connected.
+# A root-owned copy: udev runs it as root, and jetson can edit the one here.
+install -D -m 755 gamepad_wake.py "$ROOT/usr/local/sbin/gamepad_wake.py"
 install -D -m 644 99-gamepad.rules "$ROOT/etc/udev/rules.d/99-gamepad.rules"
 udevadm control --reload-rules
 udevadm trigger --property-match=ID_INPUT_JOYSTICK=1
+udevadm trigger --action=add --subsystem-match=usb --attr-match=idVendor=2dc8 --attr-match=idProduct=310a
 
 step "1/4 Upgrade all packages"
 bash apt.sh update

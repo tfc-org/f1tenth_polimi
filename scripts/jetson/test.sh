@@ -149,6 +149,10 @@ cat >"$bin/udevadm" <<'S'
 case "$*" in
 "control --reload-rules") [ -e "$ROOT/etc/udev/rules.d/99-gamepad.rules" ] && touch "$ROOT/rules_loaded" ;;
 "trigger --property-match=ID_INPUT_JOYSTICK=1") [ ! -e "$ROOT/rules_loaded" ] || touch "$ROOT/gamepad_open" ;;
+# Like the real one: it runs what the rule names, and only if that is there and executable.
+"trigger --action=add --subsystem-match=usb --attr-match=idVendor=2dc8 --attr-match=idProduct=310a")
+    run=$(sed -n 's/.*RUN+="\([^ ]*\) \$devnode"$/\1/p' "$ROOT/etc/udev/rules.d/99-gamepad.rules")
+    [ ! -e "$ROOT/rules_loaded" ] || [ ! -x "$ROOT/${run:-none}" ] || touch "$ROOT/gamepad_woken" ;;
 *) exit 1 ;;
 esac
 S
@@ -168,7 +172,8 @@ net=$ROOT/sys/class/net/enP8p1s0
 lidar() { bash "$src/lidar.sh" >"$ROOT/out" 2>&1; }
 docker_done() { touch "$ROOT/docker" "$ROOT/in_group"; nvidia-ctk; }
 gamepad=$ROOT/etc/udev/rules.d/99-gamepad.rules
-gamepad_done() { install -D -m 644 "$src/99-gamepad.rules" "$gamepad"; }
+wake=$ROOT/usr/local/sbin/gamepad_wake.py
+gamepad_done() { install -D -m 644 "$src/99-gamepad.rules" "$gamepad"; install -D -m 755 "$src/gamepad_wake.py" "$wake"; }
 docker_gone() { rm -rf "$ROOT/docker" "$ROOT/in_group" "$ROOT/etc/docker"; }
 setup() { SUDO_USER=jetson bash "$src/setup.sh" >"$ROOT/out" 2>&1; }
 said() { grep -q -- "$1" "$ROOT/out"; }
@@ -230,6 +235,12 @@ echo old >"$gamepad"
 t "check: the gamepad's rule is an old one" check_says 'FAIL.*Gamepad access'
 gamepad_done
 t "check: the gamepad's rule is there" check_says 'OK.*Gamepad access'
+t "check: the script that wakes it is there" check_says 'OK.*Gamepad buttons'
+echo old >"$wake"
+t "check: the script that wakes it is an old one" check_says 'FAIL.*Gamepad buttons'
+rm "$wake"
+t "check: the script that wakes it is missing" check_says 'FAIL.*Gamepad buttons'
+gamepad_done
 
 t "check: no LiDAR is not a failure" check_says '^  --.*LiDAR network'
 rm "$ROOT/con_lidar"
@@ -394,12 +405,13 @@ t "setup stops if NVIDIA drops the config lines" fails usb setup
 # A freshly flashed Jetson: stock config, old kernel, no Docker, an upgrade with a new kernel waiting.
 echo "$stock" >"$conf"
 reboot
-rm -f "$ROOT/con_lidar" "$ROOT/lidar_at" "$gamepad"
+rm -f "$ROOT/con_lidar" "$ROOT/lidar_at" "$gamepad" "$wake"
 touch "$ROOT/new_kernel" "$ROOT/offline"
 t "make setup: offline, stops" fails setup
 t "  at the list refresh" logged Error-Mode=any
 t "  before upgrading" fails logged dist-upgrade
 t "  a gamepad already connected is open to the container" test -e "$ROOT/gamepad_open"
+t "  and woken" test -e "$ROOT/gamepad_woken"
 rm "$ROOT/offline"
 echo 'Remv nvidia-l4t-core [39.2.1]' >"$ROOT/simulated"
 setup || true
