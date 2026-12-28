@@ -4,16 +4,16 @@ import pytest
 
 from polimi_bringup.joy_shaping import arm, drive, next_estop, pressed, steer, step_limit
 
-P = {'speed_axis': 1, 'steer_axis': 2, 'enable_button': 6, 'speed_scale': 5.0, 'throttle_axis': 4, 'brake_axis': 5,
+P = {'speed_axis': 1, 'steer_axis': 2, 'enable_button': 6, 'speed_scale': 5.0, 'throttle_axis': 5, 'brake_axis': 2,
      'steer_source_axis': 0, 'enable_threshold': 0.05, 'max_reverse': 1.0, 'steer_deadzone': 0.05, 'steer_expo': 0.6}
-REST = [0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0]   # sticks centred, both triggers released (+1), D-pad idle
+REST = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0]   # sticks centred, both triggers released (+1), D-pad idle
 ARMED = (True, True)
 
 
 def pad(left_x: float = 0.0, rt: float = 0.0, lt: float = 0.0) -> list[float]:
     """Axes with the triggers given as travel, 0 released to 1 fully pressed."""
     axes = list(REST)
-    axes[0], axes[4], axes[5] = left_x, 1.0 - 2.0 * rt, 1.0 - 2.0 * lt
+    axes[0], axes[5], axes[2] = left_x, 1.0 - 2.0 * rt, 1.0 - 2.0 * lt
     return axes
 
 
@@ -79,7 +79,7 @@ def test_lt_reverses_up_to_max_reverse_and_enables() -> None:
 
 
 def test_released_triggers_disable_and_stop() -> None:
-    axes, buttons = run(pad(left_x=1.0, rt=0.04), buttons=[0] * 6 + [1] + [0] * 9)   # LB held: no longer the enable
+    axes, buttons = run(pad(left_x=1.0, rt=0.04), buttons=[0] * 6 + [1] + [0] * 9)   # "-" held: not the enable
     assert buttons[6] == 0
     assert sum(buttons) == 0   # joy_teleop's default command: speed 0
 
@@ -88,7 +88,7 @@ def test_left_stick_steers_within_max_steer_and_the_right_stick_does_nothing() -
     axes, _ = run(pad(left_x=1.0, rt=1.0), max_steer=0.8)
     assert axes[2] == pytest.approx(0.8)
     right_stick = pad(rt=1.0)
-    right_stick[2], right_stick[3] = 1.0, 1.0
+    right_stick[3], right_stick[4] = 1.0, 1.0
     axes, _ = run(right_stick)
     assert axes[2] == 0.0 and speed(axes) == pytest.approx(2.5)
 

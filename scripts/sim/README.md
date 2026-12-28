@@ -32,7 +32,7 @@ The root `Makefile` runs the same scripts: `make` lists the commands and the var
 | `FOXGLOVE_PORT` | `sim` | The Foxglove port, the same on the host and in the container. | `8765` |
 | `FOXGLOVE` | `sim` | `1` opens Foxglove in the browser at start, `0` does not. | `1` |
 | `JOY_PORT` | `sim`, `joy` | The gamepad's UDP port, the same on the host and in the container. | `8770` |
-| `JOY_ARGS` | `joy` | `--show` prints the pad's axes and buttons; `--axes` / `--buttons` put them in the car's order. The speed limit and steering feel are not here: `joy_shaper`, the same on the car. | none |
+| `JOY_ARGS` | `joy` | `--show` prints the pad's own axes and buttons; `--axes` / `--buttons` put another pad's in the car's order. The 8BitDo Ultimate 2C on macOS needs neither. The speed limit and steering feel are not here: `joy_shaper`, the same on the car. | none |
 
 `make` prints the same list with the values in use.
 
@@ -64,4 +64,4 @@ The start scripts open Foxglove in the browser, already pointed at `ws://localho
 - `FOXGLOVE=0 bash scripts/sim/start.real.sh` (or `make sim FOXGLOVE=0`) starts without opening the browser, e.g. when the tab is already open.
 - Service: `arm` on Apple Silicon, `x86` elsewhere, from `.utils/service.sh` (the Makefile uses it too). Override with `SERVICE=x86 bash scripts/sim/start.real.sh`.
 - `.utils/` holds the helpers the scripts share (`common.sh`, `start_mask.sh`, `service.sh`); don't run them directly. It also holds the migration's gate checks, `pose_rate.py` (distinct poses per second on `/ego_racecar/odom`) and `scan_compare.py` (`/scan` against `/sim/scan_unused` beam by beam, fails above a 1 cm median); run them with `make pose-rate` and `make scan-compare` while the simulator runs.
-- `joy_bridge.py`'s tests run on the host, no ROS needed: `uv run --no-project --with pytest python -m pytest scripts/sim/test_joy_bridge.py -q`.
+- `joy_bridge.py`'s tests run on the host, no ROS needed: `uv run --no-project --with pytest --with pyyaml python -m pytest scripts/sim/test_joy_bridge.py -q`.

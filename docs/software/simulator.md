@@ -123,7 +123,7 @@ make sim          # terminal 1
 make joy          # terminal 2, on the host: pair the pad first (Bluetooth or its USB dongle)
 ```
 
-- `make joy` runs `scripts/sim/joy_bridge.py` with `uv` (it fetches `pygame-ce` the first time). It sends 20 times a second, like `joy_node`'s `autorepeat_rate`, in `joy_node`'s form: axes with the sign flipped (up and left positive), the 0.01 deadzone, each hat as two axes.
+- `make joy` runs `scripts/sim/joy_bridge.py` with `uv` (it fetches `pygame-ce` the first time). It sends 20 times a second, like `joy_node`'s `autorepeat_rate`, in `joy_node`'s form: axes with the sign flipped (up and left positive), the 0.01 deadzone, each hat as two axes, and on macOS the pad's numbers converted to the Jetson's ([numbers](driving.md#button-and-axis-numbers)).
 - `make joy` keeps reading while Foxglove or another window has the focus (`SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS`).
 - On macOS `make joy` turns off SDL's Game Controller backend (`SDL_JOYSTICK_MFI=0`): it takes the pad but never reports it to a terminal program, so SDL saw no pad. SDL then reads it through IOKit: an 8BitDo Ultimate 2C over Bluetooth shows 6 axes, 16 buttons and 1 hat.
 - A datagram that is not what `joy_bridge.py` sends (not JSON, axes outside [-1, 1], buttons not 0 / 1, more than 64 entries) is dropped with a warning; nothing is published for it. Rounding just past ±1 (within 1e-6) is clamped, not dropped.

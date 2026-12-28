@@ -16,7 +16,7 @@ from polimi_bringup.joy_shaping import arm, drive, next_estop, step_limit
 
 PARAMETERS = (
     ('speed_axis', 1), ('steer_axis', 2), ('enable_button', 6), ('speed_scale', 5.0),
-    ('throttle_axis', 4), ('brake_axis', 5), ('steer_source_axis', 0), ('estop_button', 7), ('reset_button', 11),
+    ('throttle_axis', 5), ('brake_axis', 2), ('steer_source_axis', 0), ('estop_button', 5), ('reset_button', 7),
     ('dpad_axis', 7), ('dpad_x_axis', 6), ('enable_threshold', 0.05),
     ('max_speed', 2.5), ('speed_step', 0.5), ('max_reverse', 1.0),
     ('max_steer', 1.0), ('steer_step', 0.1), ('steer_deadzone', 0.05), ('steer_expo', 0.6),
