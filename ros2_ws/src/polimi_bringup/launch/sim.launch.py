@@ -3,6 +3,8 @@ the stack's mux, and joy_udp, the stand-in for the car's joy_node: /joy from a g
 passes through."""
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from launch import LaunchContext, LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
 from launch.launch_description_entity import LaunchDescriptionEntity
@@ -14,7 +16,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 from polimi_bringup.selection import JOY_PORT, JOY_UDP, SIM_CAR_ARGUMENTS, sim_car_launch_file
 
 
-def _setup(context: LaunchContext) -> list[LaunchDescriptionEntity]:
+def _setup(context: LaunchContext) -> Sequence[LaunchDescriptionEntity]:
     joy_port = ParameterValue(EnvironmentVariable('JOY_PORT', default_value=JOY_PORT), value_type=int)
     return [
         IncludeLaunchDescription(

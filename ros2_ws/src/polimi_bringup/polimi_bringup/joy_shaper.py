@@ -42,10 +42,11 @@ class JoyShaper(Node):
             f"D-pad up / down +-{self._p('speed_step')} m/s, right / left +-{self._p('steer_step'):.0%}")
 
     def _p(self, name: str) -> bool | int | float:
-        return self.get_parameter(name).value
+        value: bool | int | float = self.get_parameter(name).value
+        return value
 
     def _check(self, params: list[Parameter]) -> SetParametersResult:
-        values = {p.name: p.value for p in params}
+        values: dict[str, bool | int | float] = {p.name: p.value for p in params}
 
         def now(name: str) -> bool | int | float:
             return values.get(name, self._p(name))
@@ -68,11 +69,11 @@ class JoyShaper(Node):
         axes, buttons = list(joy.axes), list(joy.buttons)
 
         def axis(param: str, rest: float) -> float:
-            index = self._p(param)
+            index = int(self._p(param))
             return axes[index] if 0 <= index < len(axes) else rest
 
         def button(param: str) -> bool:
-            index = self._p(param)
+            index = int(self._p(param))
             return 0 <= index < len(buttons) and buttons[index] == 1
 
         estop = next_estop(self._estop, button('estop_button'), button('reset_button'))

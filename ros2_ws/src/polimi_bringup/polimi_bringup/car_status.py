@@ -5,6 +5,7 @@ import os
 import socket
 import sys
 import time
+from collections.abc import Callable
 
 import rclpy
 from rclpy.node import Node
@@ -13,7 +14,7 @@ from sensor_msgs.msg import CameraInfo, Imu, Joy, LaserScan
 from tf2_msgs.msg import TFMessage
 
 from polimi_bringup.car_config import camera_fps
-from polimi_bringup.selection import FOXGLOVE_VIEW
+from polimi_bringup.selection import FOXGLOVE_ADDRESS
 from polimi_bringup.status import CAMERA, IMU, JOY, SCAN, report
 
 LISTEN_S = 5.0
@@ -25,10 +26,14 @@ TOPICS = {SCAN: LaserScan, CAMERA: CameraInfo, IMU: Imu, JOY: Joy}
 
 def _bridge_answers() -> bool:
     try:
-        with socket.create_connection((FOXGLOVE_VIEW['address'], FOXGLOVE_VIEW['port']), timeout=1.0):
+        with socket.create_connection(FOXGLOVE_ADDRESS, timeout=1.0):
             return True
     except OSError:
         return False
+
+
+def _note_time(seen: list[float]) -> Callable[[bytes], None]:
+    return lambda _: seen.append(time.monotonic())
 
 
 def main() -> None:
@@ -36,10 +41,14 @@ def main() -> None:
     node = Node('car_status')
     arrivals: dict[str, list[float]] = {topic: [] for topic in TOPICS}
     frames: set[str] = set()
+
+    def add_frames(msg: TFMessage) -> None:
+        frames.update(t.child_frame_id for t in msg.transforms)
+
     for topic, kind in TOPICS.items():
-        node.create_subscription(kind, topic, lambda _, seen=arrivals[topic]: seen.append(time.monotonic()),
+        node.create_subscription(kind, topic, _note_time(arrivals[topic]),
                                  QoSProfile(depth=50, reliability=ReliabilityPolicy.BEST_EFFORT), raw=True)
-    node.create_subscription(TFMessage, '/tf_static', lambda msg: frames.update(t.child_frame_id for t in msg.transforms),
+    node.create_subscription(TFMessage, '/tf_static', add_frames,
                              QoSProfile(depth=100, durability=DurabilityPolicy.TRANSIENT_LOCAL))
     end = time.monotonic() + LISTEN_S
     while time.monotonic() < end:
