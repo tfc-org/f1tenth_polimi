@@ -73,3 +73,5 @@ The launch files' choices are plain data in `polimi_bringup/selection.py`, so th
 ```bash
 cd ros2_ws/src/polimi_bringup && python3 -m pytest test -q
 ```
+
+Style and types: `make lint`, from the repo root ([Docker](../../../docs/software/docker.md#check-the-python-code-make-lint)).

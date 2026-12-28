@@ -77,6 +77,15 @@ On the car, every change goes through [a new image](jetson.md#update-the-car).
 
 A `package.xml` needs a rebuild because rosdep runs at build time. Bump `GYM_REF` on purpose, never follow the branch. The bridge is the submodule `ros2_ws/src/f1tenth_gym_ros`, built by `cb`: bumping its pointer needs no rebuild unless its `package.xml` changes.
 
+### Check the Python code (`make lint`)
+
+`make lint` checks style with `ruff` and types with `mypy`, in a container of its own that goes away at the end. It changes nothing, and fails if either finds something. The rules are in each package's `pyproject.toml`.
+
+- **`mypy` has to run in the image:** on the host it cannot see the ROS packages, so it misses real mistakes and reports false ones.
+- **`ruff` checks `polimi_bringup` and `polimi_sim`, `mypy` only `polimi_bringup`.** `polimi_sim` is in the simulator's own repo and has 37 `mypy` reports, nearly all about missing type hints in `rclpy` (28 December 2026).
+- **`This image has no mypy yet`:** the image is from before 28 December 2026. Rebuild it: `docker compose build arm` (`x86` on a PC).
+- The versions are pinned in the Dockerfile. Raise them on purpose: a new version finds new errors in old code.
+
 ### OpenCV and NumPy
 
 The image holds two copies of each. Apt's (`/usr/lib/python3/dist-packages`) come with `cv_bridge`, which `compressed_image_transport` and `orbbec_camera` need. The simulator's pip copies (`/usr/local/lib/python3.12/dist-packages`) come with the gym and are first on Python's path. Rules:

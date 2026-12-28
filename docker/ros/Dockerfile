@@ -82,6 +82,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         --skip-keys "${ROSDEP_SKIP}" \
     && rm -rf /tmp/src
 
+# make lint. Here, not on the host: mypy has to see the ROS packages. Pinned: a new version finds new errors in old code.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip3 install --ignore-installed mypy==2.5.0 types-PyYAML==6.0.12.20261226 ruff==0.17.8
+
 # build/install/log are named volumes: a new, empty volume takes the ownership
 # of the image directory it is mounted on, so these must exist and be the user's.
 RUN mkdir -p /home/${USER}/ws/build /home/${USER}/ws/install /home/${USER}/ws/log \
