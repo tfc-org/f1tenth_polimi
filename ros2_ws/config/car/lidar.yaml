@@ -1,0 +1,5 @@
+# What the car's LiDAR (Orbbec Pulsar SL450) runs with. The simulator reads the rate and the front.
+# After an edit: make jet-sync jet-start.
+address: 192.168.213.100  # make lidar, on the Jetson, gave it this one
+rate_hz: 40               # 15, 20, 25, 30 or 40
+front_deg: 180.0          # the angle it calls its front: it counts from its cable, so /scan runs from 45 to 315

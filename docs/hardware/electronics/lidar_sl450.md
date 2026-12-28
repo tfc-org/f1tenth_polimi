@@ -64,7 +64,7 @@ Measured on the bench on 24 December 2026, with `orbbec_camera` 2.10.7 and firmw
 | `range_min`, `range_max` | 0.05 m, 30 m |
 
 - **Skip every range at or below `range_min`.** Otherwise a lost beam looks like an obstacle touching the car. Whether something closer than 5 cm also gives `0.0` is not checked.
-- The simulator does the same: `front_deg` and `no_return_value` in [`sl450.yaml`](../../../ros2_ws/config/lidar/sl450.yaml).
+- The car and the simulator both take the front's angle (`front_deg`) and the rate from [`car/lidar.yaml`](../../../ros2_ws/config/car/lidar.yaml); the car takes the address from there too. The simulator's `0.0` for no echo is `no_return_value` in [`sim/lidar/sl450.yaml`](../../../ros2_ws/config/sim/lidar/sl450.yaml).
 - `time_increment` is 18.5 µs, but 72 kHz means 13.9 µs: the driver seems to spread the 270° over a whole turn. It matters only to code that corrects a scan for the car's motion.
 
 ## Mounting

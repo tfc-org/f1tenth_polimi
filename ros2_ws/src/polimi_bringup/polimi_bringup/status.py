@@ -3,8 +3,6 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping
 
-from polimi_bringup.selection import LIDAR_ARGUMENTS
-
 SCAN, CAMERA, IMU, JOY = '/scan', '/camera/color/camera_info', '/camera/gyro_accel/sample', '/joy'
 # Below this part of the expected rate it is a fault, not jitter.
 SLOW = 0.8
@@ -28,13 +26,13 @@ def _sensor(name: str, driver: str, nodes: Collection[str], rate: float, expecte
 
 
 def report(nodes: Collection[str], rates: Mapping[str, float], frames: Collection[str], bridge: bool,
-           camera_fps: float | None) -> list[Line]:
+           lidar_rate: float, camera_fps: float | None) -> list[Line]:
     no_frames = sorted({'laser', 'camera_link'} - set(frames))
     return [
         _nodes('Mux', ['/ackermann_mux'], nodes),
         _nodes('Gamepad nodes', ['/joy', '/joy_remap', '/joy_shaper', '/joy_teleop'], nodes),
-        (rates[JOY] > 0, 'Gamepad', 'connected' if rates[JOY] else 'no data on /joy: is it on, and has it a file in config/gamepads?'),
-        _sensor('LiDAR', '/lidar/lidar', nodes, rates[SCAN], float(LIDAR_ARGUMENTS['lidar_rate']), 'scans'),
+        (rates[JOY] > 0, 'Gamepad', 'connected' if rates[JOY] else 'no data on /joy: is it on, and has it a file in config/car/gamepads?'),
+        _sensor('LiDAR', '/lidar/lidar', nodes, rates[SCAN], lidar_rate, 'scans'),
         _sensor('Camera', '/camera/camera', nodes, rates[CAMERA], camera_fps, 'images'),
         _sensor('IMU', '/camera/camera', nodes, rates[IMU], None, 'samples'),
         (not no_frames, 'Mounts', f'no transform to {", ".join(no_frames)}' if no_frames else 'laser, camera_link'),

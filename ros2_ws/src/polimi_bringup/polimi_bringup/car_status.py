@@ -13,7 +13,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import CameraInfo, Imu, Joy, LaserScan
 from tf2_msgs.msg import TFMessage
 
-from polimi_bringup.car_config import camera_fps
+from polimi_bringup.car_config import camera_fps, lidar_rate
 from polimi_bringup.selection import FOXGLOVE_ADDRESS
 from polimi_bringup.status import CAMERA, IMU, JOY, SCAN, report
 
@@ -55,7 +55,8 @@ def main() -> None:
         rclpy.spin_once(node, timeout_sec=0.1)
     rates = {topic: sum(t > end - COUNT_S for t in seen) / COUNT_S for topic, seen in arrivals.items()}
     nodes = [f'{space.rstrip("/")}/{name}' for name, space in node.get_node_names_and_namespaces()]
-    lines = report(nodes, rates, frames, _bridge_answers(), camera_fps(os.path.expanduser('~/ws/config')))
+    config_dir = os.path.expanduser('~/ws/config')
+    lines = report(nodes, rates, frames, _bridge_answers(), lidar_rate(config_dir), camera_fps(config_dir))
     for good, name, text in lines:
         print(f'  \033[32mOK\033[0m    {name:<14} {text}' if good else f'  \033[31mFAIL\033[0m  {name:<14} {text}')
     sys.exit(0 if all(good for good, _, _ in lines) else 1)

@@ -1,0 +1,24 @@
+# The camera's lens, for each image size. Read by the simulator; the real driver publishes the camera's own values.
+# Factory calibration of our Gemini 335L, serial CP28563000MC, firmware 1.4.60, from /camera/color/camera_info:
+# 1280x720 on 24 Dec 2026 (orbbec_camera 2.10.7), 848x480 on 28 Dec 2026. A new size: read it there and add it here.
+# The driver says rational_polynomial with 8 coefficients. The last three (k4 k5 k6) are 0, which makes it
+# plumb_bob with the first five.
+sizes:
+  848x480:
+    fx: 407.3939514160156
+    fy: 407.5741882324219
+    cx: 423.4251403808594
+    cy: 241.2235107421875
+    d: [-0.030989721417427063, 0.03336581960320473, -0.00030470130150206387, 9.094558481592685e-05, -0.011191187426447868]
+  1280x720:
+    fx: 611.0878295898438
+    fy: 611.3582153320312
+    cx: 639.134521484375
+    cy: 361.83343505859375
+    d: [-0.030989721417427063, 0.03336581960320473, -0.00030470130150206387, 9.094558481592685e-05, -0.011191187426447868]
+# camera_link -> colour sensor (camera_link at the depth / left IR origin, x forward, y left, z up).
+# The driver's TF gives y = -0.024 (3 decimals); -0.02375 is the datasheet's. Its rotation, about 0.2 deg, is not drawn.
+color_in_camera_link:
+  x: 0.0
+  y: -0.02375
+  z: 0.0

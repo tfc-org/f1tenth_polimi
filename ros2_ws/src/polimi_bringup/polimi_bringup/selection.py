@@ -32,8 +32,6 @@ JOY_SHAPER: NodeId = {'package': 'polimi_bringup', 'executable': 'joy_shaper', '
 JOY_TELEOP: NodeId = {'package': 'joy_teleop', 'executable': 'joy_teleop', 'name': 'joy_teleop'}
 JOY_TELEOP_REMAPS = [('joy', 'joy_shaped')]
 JOY_TELEOP_CONFIG = ('f1tenth_stack', 'config/joy_teleop.yaml')
-# For polimi_car's hardware.launch.py. make lidar (scripts/jetson) gave the LiDAR this address.
-LIDAR_ARGUMENTS: dict[str, str] = {'lidar_ip': '192.168.213.100', 'lidar_rate': '40'}
 # View only: loopback, and no publishing from Foxglove. Every topic, so a new one (the map, a path) needs no change here,
 # but not the raw images: one is about 70 MB/s. Their compressed twins are offered.
 FOXGLOVE_ADDRESS = ('127.0.0.1', 8765)

@@ -9,11 +9,11 @@ import yaml
 
 from polimi_bringup.gamepads import load_gamepads, load_reference
 
-CAMERA_DRIVER = 'camera/gemini_335l_driver.yaml'
+CAMERA_DRIVER = 'car/camera.yaml'
 LASER_MOUNT = 'car/laser_mount.yaml'
 CAMERA_MOUNT = 'car/camera_mount.yaml'
-LIDAR = 'lidar/sl450.yaml'
-GAMEPADS = 'gamepads'
+LIDAR = 'car/lidar.yaml'
+GAMEPADS = 'car/gamepads'
 MOUNT_KEYS = ('x', 'y', 'z', 'roll', 'pitch', 'yaw')
 
 
@@ -44,6 +44,26 @@ def gamepads_folder(config_dir: str, reference: str) -> str:
     return folder
 
 
+def _lidar(config_dir: str) -> tuple[str, float, float]:
+    lidar = _load(config_dir, LIDAR)
+    try:
+        return str(lidar['address']), float(lidar['rate_hz']), float(lidar['front_deg'])
+    except KeyError as ex:
+        raise RuntimeError(f'{os.path.join(config_dir, LIDAR)} has no {ex.args[0]}') from ex
+    except (TypeError, ValueError) as ex:
+        raise RuntimeError(f'{os.path.join(config_dir, LIDAR)}: {ex}') from ex
+
+
+def lidar_arguments(config_dir: str) -> dict[str, str]:
+    """For polimi_car's hardware.launch.py. 40.0 in the file goes out as 40, the way the driver writes its rates."""
+    address, rate, _ = _lidar(config_dir)
+    return {'lidar_ip': address, 'lidar_rate': f'{rate:g}'}
+
+
+def lidar_rate(config_dir: str) -> float:
+    return _lidar(config_dir)[1]
+
+
 def camera_fps(config_dir: str) -> float | None:
     fps = _load(config_dir, CAMERA_DRIVER).get('color_fps')
     return float(fps) if fps else None
@@ -67,8 +87,7 @@ def laser_tf_arguments(config_dir: str) -> list[str]:
     if mount.get('roll') or mount.get('pitch'):
         # Tilted after the turn by front_deg, it would tilt the wrong way; SLAM needs a level scan anyway.
         raise RuntimeError(f'{os.path.join(config_dir, LASER_MOUNT)}: the LiDAR must be level, roll and pitch 0')
-    front = float(_load(config_dir, LIDAR)['/**']['ros__parameters']['front_deg'])
-    return _mount_arguments(config_dir, LASER_MOUNT, 'base_link_to_laser', 'laser', math.radians(front))
+    return _mount_arguments(config_dir, LASER_MOUNT, 'base_link_to_laser', 'laser', math.radians(_lidar(config_dir)[2]))
 
 
 def camera_tf_arguments(config_dir: str) -> list[str]:

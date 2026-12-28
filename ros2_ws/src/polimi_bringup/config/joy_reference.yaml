@@ -1,5 +1,5 @@
 # What each number in /joy means, for every gamepad: how the Jetson numbers our 8BitDo Ultimate 2C on its 2.4 GHz dongle
-# (28 Dec 2026). Not a pad's file: those are in ros2_ws/config/gamepads, and are converted to this.
+# (28 Dec 2026). Not a pad's file: those are in ros2_ws/config/car/gamepads, and are converted to this.
 axes:
   left_x: 0       # left stick, left / right
   left_y: 1       # left stick, up / down

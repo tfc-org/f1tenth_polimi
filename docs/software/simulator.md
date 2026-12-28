@@ -26,30 +26,41 @@ docker compose exec arm bash -c "source /etc/bashrc_polimi && simcar levine idea
 ```
 
 - From the host, the same in one line each: `bash scripts/sim/start.real.sh`, `start.ideal.sh`, `start.teleop.sh`, `reset.sh`, `stop.sh` (see [scripts/sim](../../scripts/sim/README.md)), or `make sim`, `make sim MODE=truth` (scan on the map), `make sim MODE=ideal`, `make teleop`, `make reset`, `make stop`, `make shell` from the root `Makefile`. Per-checkout defaults go in `local.mk` (see `local.mk.example`).
-- `simcar [map] [launch args]` is a shell function from `docker/ros/bashrc_polimi`. `map` is a file name in `maps/` (ours or the defaults, below). It runs `ros2 launch polimi_bringup stack.launch.py hw:=sim` with `config_dir:=~/ws/config`; the rest passes through to `polimi_sim`'s `sim_car.launch.py`.
+- `simcar [map] [launch args]` is a shell function from `docker/ros/bashrc_polimi`. `map` is a file name in `sim/maps/` (ours or the defaults, below). It runs `ros2 launch polimi_bringup stack.launch.py hw:=sim` with `config_dir:=~/ws/config`; the rest passes through to `polimi_sim`'s `sim_car.launch.py`.
 - The car only moves when commanded (teleop or `/drive`).
 - Stop: `Ctrl-C`.
 
 ## Configs
 
-Each file comes from `ros2_ws/config/` (our car's measured files, bind-mounted: no rebuild) if it is there, otherwise from polimi_sim's labelled defaults in `ros2_ws/src/f1tenth_gym_ros/polimi_sim/config/defaults/` (stock f1tenth and datasheet values). The launch logs where each one came from, and warns for each file we don't have. Today `ros2_ws/config/` holds `car/laser_mount.yaml`, `car/body.yaml`, `car/camera_mount.yaml`, `lidar/sl450.yaml`, `camera/gemini_335l.yaml` and the generated `maps/demo_room.yaml`; everything else is a default. The files are chosen independently and merged at launch (see `TDD_Gym`).
+`ros2_ws/config/` has two folders, bind-mounted, so an edit needs no rebuild:
+
+| Folder | Holds | Read by |
+|---|---|---|
+| [`car/`](../../ros2_ws/config/car) | What the car is and what its sensors run with | The car and the simulator |
+| [`sim/`](../../ros2_ws/config/sim) | Only the simulator's settings | The simulator. It is never sent to the car |
+
+A file missing there comes from polimi_sim's labelled defaults, under the same path in `ros2_ws/src/f1tenth_gym_ros/polimi_sim/config/defaults/` (stock f1tenth and datasheet values). The launch logs where each one came from, and warns for each `car/` file we don't have. The files are chosen independently and merged at launch (see `TDD_Gym`).
 
 | File | Holds | Chosen with |
 |---|---|---|
-| `maps/<map>.yaml` | `map_path`, start pose `sx`, `sy`, `stheta` | `simcar <map>` |
-| `lidar/<lidar>.yaml` | The laser: rate, FOV, resolution, angle of its front (`front_deg`), ranges, effects | `lidar:=<lidar>` (default `sl450`) |
-| `car/laser_mount.yaml` | `base_link → laser`: `x 0.27, y 0.0, z 0.11, yaw 0.0, roll 0.0` **[MEASURE]**: where the sensor sits and its front points. The TF's yaw is this yaw minus the laser's `front_deg`. The launch refuses a roll above 0.1 rad | – |
 | `car/body.yaml` | Track width 0.281 m, servo clamp 0.3135 rad left and 0.2634 rad right **[MEASURE]** | – |
-| `camera/<camera>.yaml` | The camera: profile (`720p30`), intrinsics, distortion; drawn on room worlds only | `camera:=<camera>` (default `gemini_335l`, `none` = off), `camera_profile:=` |
+| `car/laser_mount.yaml` | `base_link → laser`: `x 0.27, y 0.0, z 0.11, yaw 0.0, roll 0.0` **[MEASURE]**: where the sensor sits and its front points. The TF's yaw is this yaw minus `front_deg`. The launch refuses a roll above 0.1 rad | – |
+| `car/lidar.yaml` | The LiDAR's rate and the angle of its front (`front_deg`); its address, for the car only | – |
 | `car/camera_mount.yaml` | `base_link → camera_link`: x, y, z, roll, pitch, yaw; a placeholder until the mount is chosen | – |
+| `car/camera.yaml` | The camera's size and rate, 848×480 at 60 Hz; the driver's other settings, for the car only | – |
+| `car/camera_calibration.yaml` | The camera's lens values, for each size | – |
+| `sim/maps/<map>.yaml` | `map_path`, start pose `sx`, `sy`, `stheta` | `simcar <map>` |
+| `sim/lidar/<lidar>.yaml` | The rest of the laser: FOV, resolution, ranges, effects | `lidar:=<lidar>` (default `sl450`) |
+| `sim/camera/<camera>.yaml` | Other camera modes to draw, on room worlds only | `camera_profile:=<mode>`; `camera:=<camera>` for another file (default `gemini_335l`, `none` = off) |
 | `sim/gym.yaml` | Everything else the gym needs: topics, vehicle preset, opponents | – |
-| `actuation_model.yaml`, `odom_model.yaml`, `teleop_bridge.yaml` | The other models | – |
+| `sim/actuation_model.yaml`, `sim/odom_model.yaml`, `sim/teleop_bridge.yaml` | The other models | – |
 
 - Maps: `spielberg` (default; Red Bull Ring, a closed track about 2.2 m wide), `levine` (a corridor loop, start at (-12, 0)), and the room world `demo_room` (below).
 - Start poses `sx`, `sy`, `stheta` are the rear axle (`base_link` on the car).
-- New map: a file with those four keys in `ros2_ws/config/maps/`. `map_path` is absolute, relative to the map file's folder when it starts with `./` or `../`, or else relative to f1tenth_gym_ros's share directory (bundled: `maps/levine`, `maps/levine_obs`, `maps/levine_blocked`, `maps/blank`, `maps/Spielberg`). Any other `gym_bridge` parameter put there overrides `sim/gym.yaml`.
-- New laser: copy `lidar/sl450.yaml` into `ros2_ws/config/lidar/`, then `simcar spielberg lidar:=<name>`. Set `front_deg` to the angle its driver gives for straight ahead (0 for most). This covers any spinning laser; another kind needs its own node in `sim_car.launch.py`.
+- New map: a file with those four keys in `ros2_ws/config/sim/maps/`. `map_path` is absolute, relative to the map file's folder when it starts with `./` or `../`, or else relative to f1tenth_gym_ros's share directory (bundled: `maps/levine`, `maps/levine_obs`, `maps/levine_blocked`, `maps/blank`, `maps/Spielberg`). Any other `gym_bridge` parameter put there overrides `sim/gym.yaml`.
+- New laser: copy `ros2_ws/config/sim/lidar/sl450.yaml` next to it under a new name, then `simcar spielberg lidar:=<name>`. Its rate and front stay our car's, from `car/lidar.yaml`: to try others, change them there without committing. This covers any spinning laser; another kind needs its own node in `sim_car.launch.py`.
 - **SL450's `/scan`, as on the car:** it runs from 45° to 315°, straight ahead is **180°**, and a beam with no echo is **0.0**. Code that reads the ranges must skip values at or below `range_min`.
+- **Another camera mode**, without touching the car's file: `make sim ARGS='camera_profile:=720p30'`. The modes are in [`sim/camera/gemini_335l.yaml`](../../ros2_ws/config/sim/camera/gemini_335l.yaml). A mode uses the car's lens values for its size, or its own if it has them (`fx`, `fy`, `cx`, `cy`, `d`). An unknown mode, or one without lens values, stops the launch and is named.
 - To override a default, copy it to the same path under `ros2_ws/config/` and edit it.
 
 ## Parameters
@@ -135,7 +146,7 @@ A room with furniture and a taped loop on the floor, as the car will run (`TDD_G
 
 - `simcar demo_room` (or `make sim MAP=demo_room`) regenerates the world at every start, so editing the source is the only step. By hand: `ros2 run polimi_sim make_world ~/ws/maps/src/demo_room.yaml` prints the checks, the lap and tape lengths and the start pose.
 - A corner tighter than the car can turn plus 0.2 m (about 1.02 m left, 1.22 m right) or a loop that does not close stops the run with the reason; `--allow-tight` lets a tight corner through with a warning.
-- The generated folder `ros2_ws/maps/<world>/` is git-ignored; `ros2_ws/config/maps/<world>.yaml` is tracked and comes out byte-identical, so `git status` stays clean.
+- The generated folder `ros2_ws/maps/<world>/` is git-ignored; `ros2_ws/config/sim/maps/<world>.yaml` is tracked and comes out byte-identical, so `git status` stays clean.
 - The LiDAR sees the room at laser height: walls, the objects taller than 0.11 m, never the tape. The car collides with every object.
 - Evaluation, from the truth: `/sim/eval/on_track`, `lateral_offset`, `progress`, `lap`, `lap_time`, `collisions`, `/sim/health/physics_rate` (≈ 100) and `odom_rate` (≈ 250); `/sim/truth/tape` draws the tape in Foxglove. Off track means the car's centre is more than 0.69 m from the centre line: all four wheels past a tape.
 - One CSV line per lap (`lap,time_s,valid,max_offset_m,time_off_track_s`) in `ros2_ws/runs/` on the host. A lap with a contact or a reset is `valid: false`.
@@ -145,8 +156,8 @@ A room with furniture and a taped loop on the floor, as the car will run (`TDD_G
 
 On a room world the simulator draws the Gemini 335L colour stream from the world at the true pose (`TDD_Gym`, camera_model): flat-coloured floor, tape, walls and objects, with no noise, blur or delay.
 
-- `/camera/color/image_raw` (`rgb8`, 1280×720, 30 Hz) and `/camera/color/camera_info`, as `orbbec_camera` publishes them; TF `base_link → camera_link → camera_color_optical_frame` from `config/car/camera_mount.yaml` (a placeholder until the mount is chosen) and `config/camera/gemini_335l.yaml`. `camera:=none` switches it off; walled maps (`spielberg`, `levine`) have no camera. **Known issue:** the image has a black edge, 2 to 5 pixels wide, that the real camera does not have: the lens distortion is applied to a drawing no larger than the image. It is about as dark as the tape, so line detection must ignore it.
-- In Foxglove use the preview `/camera/color/image_raw/compressed` (JPEG, 10 Hz, half size, only while something subscribes). **Never open the raw image topic in Foxglove**: it pushes 83 MB/s through `foxglove_bridge`, in the same container as the simulator.
+- `/camera/color/image_raw` (`rgb8`, in the car's mode, now 848×480 at 60 Hz: [Configs](#configs)) and `/camera/color/camera_info`, as `orbbec_camera` publishes them; TF `base_link → camera_link → camera_color_optical_frame` from `config/car/camera_mount.yaml` (a placeholder until the mount is chosen) and `config/car/camera_calibration.yaml`. `camera:=none` switches it off; walled maps (`spielberg`, `levine`) have no camera.
+- In Foxglove use the preview `/camera/color/image_raw/compressed` (JPEG, 10 Hz, half size, only while something subscribes). **Never open the raw image topic in Foxglove**: it pushes 73 MB/s through `foxglove_bridge`, in the same container as the simulator.
 - Give Docker Desktop at least 6 CPUs (Settings → Resources); 10 carried the camera with the physics at 100 Hz.
 - One frame without the simulator: `ros2 run polimi_sim render_frame demo_room --pose 3.0 4.0 0.0 --out ~/ws/runs/frame.png`. `--footprint` prints the floor the camera sees and where the tape lines come into view, for choosing the mount.
 - After its first 60 s, `camera_model` writes how long each frame took (mean, p99, max) to `ros2_ws/runs/benchmarks/` on the host, or to `/tmp` in the container when that folder is not writable.

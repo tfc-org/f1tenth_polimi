@@ -14,7 +14,7 @@ Connect the Jetson's USB-C port to the laptop and power the Jetson with its own 
 | `make jet-key` | Logs in with an SSH key from now on, instead of the password |
 | `make jet-forget` | Forgets the Jetson's saved SSH identity. Only after a flash, or for a new Jetson |
 | `make jet-clock` | Sets the Jetson's clock. Without internet it can restart in 1970, and `apt` and `git` then fail |
-| `make jet-sync` | [Copies files](#update-the-car): the scripts, the compose file and `config/`. It overwrites `~/Makefile` there: edit it in the repo |
+| `make jet-sync` | [Copies files](#update-the-car): the scripts, the compose file and `config/car/`. It overwrites `~/Makefile` there: edit it in the repo |
 | `make jet-build` | [Builds the car's image](#update-the-car) of one commit, on the laptop. The Jetson can be off |
 | `make jet-push` | Copies that image to the Jetson. Starts nothing |
 | `make jet-deploy` | Runs an image that is on the Jetson. An older one: that is how to go back |
@@ -65,7 +65,7 @@ The car runs a finished image with our code already built inside. There is no re
 
 | Command | Does | Without `SHA` |
 |---|---|---|
-| `make jet-sync` | Copies [`scripts/jetson/home/`](../../scripts/jetson/home) and `ros2_ws/config` from the laptop's folder, as they are, committed or not | – |
+| `make jet-sync` | Copies [`scripts/jetson/home/`](../../scripts/jetson/home) and `ros2_ws/config/car` from the laptop's folder, as they are, committed or not. The simulator's files, `ros2_ws/config/sim`, stay on the laptop | – |
 | `make jet-build SHA=<commit>` | Builds that commit's image in the laptop's Docker | GitHub's latest `main` |
 | `make jet-push SHA=<commit>` | Copies it to the Jetson's Docker, only the parts it lacks | The `main` this laptop last saw |
 | `make jet-deploy SHA=<commit>` | Runs it, if it is on the Jetson, and lists the images there | The `main` this laptop last saw |
@@ -78,7 +78,7 @@ git pull
 make jet-sync jet-build jet-push jet-deploy
 ```
 
-After an edit in `ros2_ws/config` only: `make jet-sync jet-start`.
+After an edit in `ros2_ws/config/car` only: `make jet-sync jet-start`.
 
 - **`SHA`** is a commit, or the start of one. On a branch: commit, then `make jet-build SHA=$(git rev-parse HEAD)`. The commit does not have to be pushed, but its `f1tenth_system` commit does.
 - **To go back**, or to see what is on the car: `make jet-deploy SHA=<older commit>`. With one that is not there it changes nothing and shows the list:
@@ -98,7 +98,7 @@ In `~/f1tenth` on the Jetson:
 | Path | What it is |
 |---|---|
 | `docker-compose.yaml` | How the two containers run. Edit it in the repo |
-| `config/` | `ros2_ws/config`. Can be edited there, to tune: nodes read it when they start. `jet-sync` replaces it, but first saves an edited one as `config.<date>` and shows the difference |
+| `config/car/` | `ros2_ws/config/car`. Can be edited there, to tune: nodes read it when they start. `jet-sync` replaces it, but first saves an edited `config/` as `config.<date>` and shows the difference |
 | `runs/` | What the nodes record. Never touched. A shell in the container opens here (`~/ws/runs`), so `ros2 bag record` and a saved map land here |
 | `.env` | `SHA`, the image to run, set by `jet-deploy`; `ZENOH_LAPTOP_LINK` and `ROS_DOMAIN_ID`, set by hand. The first `jet-sync` copies it from `~/f1tenth_polimi`, if that has one |
 
@@ -314,7 +314,7 @@ docker run --rm -v "$PWD/scripts/jetson:/t:ro" ubuntu:22.04 bash /t/test.sh
 uv run --no-project --with pytest python -m pytest scripts/jetson/test_lidar_ip.py -q
 ```
 
-`build.sh`, `push.sh` and `view.sh`, with real git repos and a fake Docker and SSH:
+`build.sh`, `push.sh`, `view.sh` and what `make jet-sync` sends, with real git repos and a fake Docker and SSH:
 
 ```bash
 bash scripts/jetson/test_laptop.sh

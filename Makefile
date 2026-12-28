@@ -120,8 +120,8 @@ jet-key: ## Log in with an SSH key from now on, made if missing [JET_KEY]
 jet-forget: ## Forget the Jetson's saved SSH identity: only after a flash, or for a new Jetson [JET_HOST]
 	ssh-keygen -R $(lastword $(subst @, ,$(JET_HOST)))
 
-jet-sync: ## Copy files to the Jetson: its scripts, ~/Makefile, the compose file and ros2_ws/config. Restarts nothing
-	@COPYFILE_DISABLE=1 tar --no-xattrs --exclude .DS_Store -cf - -C "$(CURDIR)/scripts/jetson/home" Makefile jetson f1tenth -C "$(CURDIR)/ros2_ws" config \
+jet-sync: ## Copy files to the Jetson: its scripts, ~/Makefile, the compose file and ros2_ws/config/car. Restarts nothing
+	@COPYFILE_DISABLE=1 tar --no-xattrs --exclude .DS_Store -cf - -C "$(CURDIR)/scripts/jetson/home" Makefile jetson f1tenth -C "$(CURDIR)/ros2_ws" config/car \
 		| $(JET_SSH) $(JET_HOST) 'rm -rf .jet-sync && mkdir .jet-sync && tar -xf - -C .jet-sync && bash .jet-sync/jetson/sync.sh'
 
 jet-build: ## Build the car's image of one commit, on this computer [SHA, or GitHub's latest main]

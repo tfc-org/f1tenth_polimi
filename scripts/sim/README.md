@@ -25,7 +25,7 @@ The root `Makefile` runs the same scripts: `make` lists the commands and the var
 |---|---|---|---|
 | `SERVICE` | all | The container: `arm` or `x86`. | detected (see Details) |
 | `MODE` | `sim` | `standard`, `truth` or `ideal`, the table above. | `standard` |
-| `MAP` | `sim`, `reset` | A map in `maps/`, e.g. `demo_room`, `levine`. | `spielberg` for `sim`; the running map for `reset` |
+| `MAP` | `sim`, `reset` | A map in `sim/maps/`, e.g. `demo_room`, `levine`. | `spielberg` for `sim`; the running map for `reset` |
 | `ARGS` | `sim` | More launch args, e.g. `'lidar:=sl450'`. They go after the mode's, so they win. | none |
 | `POSE` | `reset` | `'x y yaw'` of the rear axle in `sim_world`, in m, m, rad. Beats `MAP`. | none |
 | `WINDOW` | `pose-rate` | How long to measure, in seconds. | `10` |
@@ -55,7 +55,7 @@ The start scripts open Foxglove in the browser, already pointed at `ws://localho
 
 ## Details
 
-- Map: a file name in `maps/` of `ros2_ws/config/` or, failing that, of polimi_sim's defaults (`ros2_ws/src/f1tenth_gym_ros/polimi_sim/config/defaults/`), default `spielberg`. `bash scripts/sim/start.real.sh levine`.
+- Map: a file name in `sim/maps/` of `ros2_ws/config/` or, failing that, of polimi_sim's defaults (`ros2_ws/src/f1tenth_gym_ros/polimi_sim/config/defaults/`), default `spielberg`. `bash scripts/sim/start.real.sh levine`.
 - Anything after the map goes to the launch: `bash scripts/sim/start.real.sh spielberg debug_map_to_odom:=truth`. `start.ideal.sh` puts it after its own `ideal:=true debug_map_to_odom:=truth`, and ros2 launch keeps the last value of a repeated argument, so yours wins.
 - The start scripts build the workspace first (`cb`): slow the first time, a few seconds afterwards.
 - `Ctrl-C` in a start script stops the simulator only; the container keeps running, so the next start is quick.
