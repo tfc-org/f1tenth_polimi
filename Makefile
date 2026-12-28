@@ -98,8 +98,8 @@ stop-volumes: env ## Stop and delete the build/install/log volumes (next start r
 lint: env ## Check our Python code in the container: style (ruff) and types (mypy). Changes nothing
 	@docker compose run --rm -T --no-deps $(SERVICE) bash -c 'cd ~/ws/src; \
 		command -v mypy >/dev/null || { echo "This image has no mypy yet: docker compose build $(SERVICE)" >&2; exit 1; }; \
-		failed=0; ruff check polimi_bringup f1tenth_gym_ros/polimi_sim || failed=1; \
-		cd polimi_bringup && mypy || failed=1; exit $$failed'
+		failed=0; ruff check polimi_bringup f1tenth_system/polimi_car f1tenth_gym_ros/polimi_sim || failed=1; \
+		for package in polimi_bringup f1tenth_system/polimi_car; do (cd $$package && mypy) || failed=1; done; exit $$failed'
 
 pose-rate: env ## Measure /ego_racecar/odom rate and distinct poses per second [WINDOW s]
 	$(call PY_IN_CONTAINER,$(WINDOW)) < $(SIM)/.utils/pose_rate.py

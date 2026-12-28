@@ -1,4 +1,5 @@
-"""hw:=car: the measured files become the drivers' arguments, a typo stops the launch, Foxglove can look but not drive."""
+"""hw:=car: the measured files become launch arguments, polimi_car takes the ones we give it, Foxglove can look but not drive."""
+import ast
 import json
 import math
 import pathlib
@@ -8,12 +9,13 @@ import pytest
 import yaml
 
 from polimi_bringup.car_config import camera_driver_file, camera_tf_arguments, laser_tf_arguments
-from polimi_bringup.selection import FOXGLOVE_VIEW, JOY_NODE, LIDAR_ARGUMENTS
+from polimi_bringup.selection import FOXGLOVE_VIEW, LIDAR_ARGUMENTS
 
 REPO = pathlib.Path(__file__).parents[4]
 CONFIG = REPO / 'ros2_ws' / 'config'
 JETSON = REPO / 'scripts' / 'jetson' / 'home' / 'jetson' / 'common.sh'
-JOY_TELEOP = pathlib.Path(__file__).parents[2] / 'f1tenth_system' / 'f1tenth_stack' / 'config' / 'joy_teleop.yaml'
+CAR_LAUNCH = pathlib.Path(__file__).parents[1] / 'launch' / 'car.launch.py'
+HARDWARE = pathlib.Path(__file__).parents[2] / 'f1tenth_system' / 'polimi_car' / 'launch' / 'hardware.launch.py'
 repo_only = pytest.mark.skipif(not CONFIG.exists() or not JETSON.exists(), reason='only src is mounted')
 
 
@@ -65,20 +67,13 @@ def test_a_decimal_comma_names_its_file(config: pathlib.Path) -> None:
         laser_tf_arguments(str(config))
 
 
-def test_a_camera_value_the_driver_does_not_know_is_named(config: pathlib.Path) -> None:
-    assert camera_driver_file(str(config), ['color_fps', 'enable_depth']) == str(config / 'camera/gemini_335l_driver.yaml')
-    with pytest.raises(RuntimeError, match='the camera driver has no color_fps'):
-        camera_driver_file(str(config), ['enable_depth'])
-
-
-@pytest.mark.parametrize('text', ['', 'color_fps'])
-def test_a_camera_file_without_values_stops(config: pathlib.Path, text: str) -> None:
-    (config / 'camera/gemini_335l_driver.yaml').write_text(text)
-    with pytest.raises(RuntimeError, match='gemini_335l_driver.yaml is empty'):
-        camera_driver_file(str(config), ['color_fps'])
+def test_the_cameras_file_goes_to_the_hardware_launch(config: pathlib.Path) -> None:
+    assert camera_driver_file(str(config)) == str(config / 'camera/gemini_335l_driver.yaml')
 
 
 def test_a_missing_file_says_how_to_send_it(tmp_path: pathlib.Path) -> None:
+    with pytest.raises(RuntimeError, match='gemini_335l_driver.yaml is missing: make jet-sync'):
+        camera_driver_file(str(tmp_path))
     with pytest.raises(RuntimeError, match='laser_mount.yaml is missing: make jet-sync|sl450.yaml is missing: make jet-sync'):
         laser_tf_arguments(str(tmp_path))
 
@@ -92,13 +87,18 @@ def test_our_own_files_are_complete() -> None:
 
 @repo_only
 def test_the_lidar_is_where_make_lidar_puts_it() -> None:
-    assert f"lidar_ip={LIDAR_ARGUMENTS['net_device_ip']}\n" in JETSON.read_text()
+    assert f"lidar_ip={LIDAR_ARGUMENTS['lidar_ip']}\n" in JETSON.read_text()
 
 
-def test_joy_node_has_the_name_its_file_uses() -> None:
-    if not JOY_TELEOP.exists():
+def test_the_hardware_launch_takes_exactly_what_we_give_it() -> None:
+    # ros2 launch drops an argument the other file does not declare, in silence.
+    if not HARDWARE.exists():
         pytest.skip('f1tenth_system submodule not checked out')
-    assert JOY_NODE['name'] in yaml.safe_load(JOY_TELEOP.read_text())
+    declared = [node.args[0].value for node in ast.walk(ast.parse(HARDWARE.read_text()))
+                if isinstance(node, ast.Call) and getattr(node.func, 'id', None) == 'DeclareLaunchArgument'
+                and isinstance(node.args[0], ast.Constant)]
+    assert sorted(map(str, declared)) == sorted([*LIDAR_ARGUMENTS, 'camera_config'])
+    assert "*LIDAR_ARGUMENTS.items(), ('camera_config'," in CAR_LAUNCH.read_text()
 
 
 def test_foxglove_cannot_publish_and_is_not_on_the_network() -> None:
