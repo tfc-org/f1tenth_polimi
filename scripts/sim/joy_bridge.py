@@ -16,6 +16,11 @@ import time
 DEADZONE = 0.01  # the car's joy_teleop.yaml
 RATE_HZ = 20.0  # the car's autorepeat_rate: joy_teleop publishes once per /joy, so a held stick must keep sending
 
+# The 8BitDo Ultimate 2C as macOS numbers it, in the Jetson's order (listed in polimi_bringup's joy_shaper.yaml).
+# Left out, as the Jetson does not have them: buttons 2 and 5 (L4, R4), 8 and 9 (LT and RT, already axes).
+MACOS_AXES = [0, 1, 5, 2, 3, 4, 6, 7]
+MACOS_BUTTONS = [0, 1, 3, 4, 6, 7, 10, 11, 12, 13, 14]
+
 
 def ros_axis(value: float, deadzone: float = DEADZONE) -> float:
     """joy_node's convertRawAxisValueToROS on SDL's value: sign flipped (up and left positive), smooth deadzone."""
@@ -69,10 +74,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description='Gamepad on this computer to /joy in the simulator.')
     parser.add_argument('--port', type=int, default=int(os.environ.get('JOY_PORT', '8770')),
                         help='UDP port of joy_udp, published by docker-compose (default: JOY_PORT or 8770)')
-    parser.add_argument('--axes', type=indices, default=[],
-                        help="this pad's axis for each of the car's, e.g. 0,1,3,2 (default: as they come)")
-    parser.add_argument('--buttons', type=indices, default=[],
-                        help="this pad's button for each of the car's (default: as they come)")
+    macos = sys.platform == 'darwin'
+    parser.add_argument('--axes', type=indices, default=MACOS_AXES if macos else [],
+                        help="this pad's axis for each of the car's, e.g. 0,1,3,2; empty: as they come "
+                             "(default: the 8BitDo Ultimate 2C's on macOS, as they come elsewhere)")
+    parser.add_argument('--buttons', type=indices, default=MACOS_BUTTONS if macos else [],
+                        help="this pad's button for each of the car's; empty and default: as for --axes")
     parser.add_argument('--show', action='store_true',
                         help='print moved axes and pressed buttons, before --axes / --buttons, to find the mapping')
     args = parser.parse_args()

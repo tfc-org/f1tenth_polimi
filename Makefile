@@ -52,7 +52,7 @@ help: ## Show this help
 		FOXGLOVE_PORT "$(FOXGLOVE_PORT)" "sim, jet-view: Foxglove port on this computer (sim: the same in the container)" \
 		FOXGLOVE "$(FOXGLOVE)" "sim, jet-view: 1 = open Foxglove in the browser at start, 0 = don't" \
 		JOY_PORT "$(JOY_PORT)" "sim, joy: UDP port for the gamepad, the same on the host and in the container" \
-		JOY_ARGS "$(JOY_ARGS)" "joy: e.g. '--show' to see the pad's numbers, '--axes 0,1,3,2 --buttons ...' to match the car" \
+		JOY_ARGS "$(JOY_ARGS)" "joy: e.g. '--show' to see the pad's numbers, '--axes 0,1,3,2 --buttons ...' for another pad" \
 		JET_HOST "$(JET_HOST)" "jet-*: the Jetson, user@address; this default is the USB-C cable" \
 		JET_KEY "$(JET_KEY)" "all jet- commands but jet-build, jet-forget and jet-serial: SSH private key; empty = ssh's own keys, or the password" \
 		JET_PROXY_PORT "$(JET_PROXY_PORT)" "jet-ssh: port on the Jetson that leads to this computer's internet" \

@@ -29,20 +29,30 @@ Game style, like most driving games. `joy_shaper` turns `/joy` into `joy_teleop`
 | **Left stick** left / right | Steering: 0.05 deadzone, expo 0.6 (about 0.12 of the lock at a third of the stick instead of 0.26), up to the steering limit |
 | Release both triggers | Speed 0: the drive enable is off and `joy_teleop` sends its `default` command |
 | **RB** | **Emergency stop**, latched: speed 0 and steering 0 at the gamepad's priority 100, whatever the triggers do. The sim log prints `EMERGENCY STOP` |
-| **Start** (menu) | Clears the emergency stop. Release the triggers before driving again: a trigger held through the reset does nothing |
+| **Start** ("+") | Clears the emergency stop. Release the triggers before driving again: a trigger held through the reset does nothing |
 | **D-pad up / down** | Speed limit ±0.5 m/s per press, 0.5 to 5.0 m/s; the log prints `max speed 3.0 m/s` |
 | **D-pad right / left** | Steering limit ±10% of full lock (0.34 rad) per press, 10% to 100% (start 100%); the log prints `max steer 80% of full lock` |
-| Right stick, LB | Nothing |
+| Right stick, "-", L4, R4 | Nothing |
 
 - Live: `ros2 param set /joy_shaper max_speed 3.0` (also `max_reverse`, `max_steer`, `steer_deadzone`, `steer_expo`; out-of-range values are refused). The car's ceiling is 5.0 m/s (`joy_teleop.yaml`; the VESC's `speed_max` allows about 5.04 m/s).
 - A trigger drives only after it has once been seen released: SDL can report a trigger at half travel before its first event.
 - **The emergency stop is the gamepad's, not the car's:** it holds speed 0 only while the pad keeps sending. Pad lost (or `make joy` stopped): the mux drops the gamepad after 0.2 s, and autonomy (`/drive`) could drive again. The car's latched e-stop is the mux lock of the safety step (`TDD_F1tenth` OI-09, plan step 3).
-- While the pad is connected and no trigger or button is pressed, the pad sends speed 0 at priority 100: the car stays still and neither the keyboard nor autonomy can drive. **Hold a face button (A, B, X, Y)** to let autonomy drive: the car's indirect gate, `TDD_F1tenth` OI-09. Disconnect the pad (in the simulator: stop `make joy`) to drive with the keyboard.
+- While the pad is connected and no trigger or button is pressed, the pad sends speed 0 at priority 100: the car stays still and neither the keyboard nor autonomy can drive. **Hold a face button (A, B, X, Y)** to let autonomy drive: the car's indirect gate, `TDD_F1tenth` OI-09. LB, Start, Home and the stick presses do the same. Disconnect the pad (in the simulator: stop `make joy`) to drive with the keyboard.
 - Pad lost (or `make joy` stopped): nothing is sent, `/joy` stops, the mux drops the input after 0.2 s and the car stops. Nothing repeats the last command.
 
 ### Button and axis numbers
 
-`joy_shaper.yaml` names the pad's numbers (RT axis 4, LT axis 5, left stick axis 0, RB button 7, Start button 11, D-pad axes 6 and 7): they work on the Mac with `make joy` (18 Dec 2026); verify them on the Jetson. SDL on macOS numbers a pad differently from Linux, so a number on the Mac may not be the same on the Jetson. `make joy JOY_ARGS=--show` prints the axes moved and buttons pressed. Then put the pad's numbers in the order the yaml uses, e.g. `JOY_ARGS ?= --axes 0,1,3,2 --buttons 0,1,2,3,4,5,9,7,10` in `local.mk`: slot *i* takes the pad's axis or button at position *i*. The car's own numbers come from `ros2 topic echo /joy` on the Jetson with the same pad.
+The reference is how the Jetson numbers our pad, an 8BitDo Ultimate 2C. [`joy_shaper.yaml`](../../ros2_ws/src/polimi_bringup/config/joy_shaper.yaml) lists every axis and button, and is the only place that does. `/joy` always uses those numbers, on the car and in the simulator.
+
+| Mapping | Says | Where |
+|---|---|---|
+| Driving profile | Which control does what, e.g. forward on RT. Change it here, and it changes on the car and in the simulator | `joy_shaper.yaml` |
+| Pad numbering | How the Mac's numbers become the Jetson's: macOS numbers the same pad differently | `MACOS_AXES` and `MACOS_BUTTONS` in [`joy_bridge.py`](../../scripts/sim/joy_bridge.py) (`make joy`). The car needs none |
+
+- **Forward and brake stay on the triggers.** A stick rests at 0, which reads as a trigger half pressed: the car could drive with the stick centred. Nothing refuses it.
+- **The car gets a changed profile only with a new image:** [`make jet-build`, `jet-push`, `jet-deploy`](jetson.md).
+- **Another pad on the Mac:** see its numbers with `make joy JOY_ARGS="--show --axes= --buttons="`, then give its order in `local.mk`, e.g. `JOY_ARGS ?= --axes 0,1,5,2,3,4,6,7 --buttons 0,1,3,4,6,7,10,11`: slot *i* takes the pad's axis or button at position *i*. `--show` prints the pad's own numbers, before the conversion.
+- **On a Linux computer** `make joy` converts nothing: the numbers should be the Jetson's already (not tested).
 
 ## Keyboard and Foxglove
 
