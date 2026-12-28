@@ -36,6 +36,11 @@ fi
 install -D -m 644 nv-install-docker.conf "$ROOT/etc/systemd/system/nv-install-docker.service.d/f1tenth.conf"
 systemctl daemon-reload
 
+# Also before the upgrade, so it goes in offline too. The trigger applies it to a gamepad that is already connected.
+install -D -m 644 99-gamepad.rules "$ROOT/etc/udev/rules.d/99-gamepad.rules"
+udevadm control --reload-rules
+udevadm trigger --property-match=ID_INPUT_JOYSTICK=1
+
 step "1/4 Upgrade all packages"
 bash apt.sh update
 bash apt.sh upgrade
