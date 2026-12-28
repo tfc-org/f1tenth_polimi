@@ -144,6 +144,14 @@ case $1 in
 -nG) if [ -e "$ROOT/in_group" ]; then echo "jetson sudo docker"; else echo "jetson sudo"; fi ;;
 esac
 S
+cat >"$bin/udevadm" <<'S'
+#!/bin/bash
+case "$*" in
+"control --reload-rules") [ -e "$ROOT/etc/udev/rules.d/99-gamepad.rules" ] && touch "$ROOT/rules_loaded" ;;
+"trigger --property-match=ID_INPUT_JOYSTICK=1") [ ! -e "$ROOT/rules_loaded" ] || touch "$ROOT/gamepad_open" ;;
+*) exit 1 ;;
+esac
+S
 cat >"$bin/nvidia-ctk" <<'S'
 #!/bin/bash
 [ -e "$ROOT/docker" ] || exit 1
@@ -159,6 +167,8 @@ reboot() { basename "$(find "$ROOT"/lib/modules/* -maxdepth 0 | sort -V | tail -
 net=$ROOT/sys/class/net/enP8p1s0
 lidar() { bash "$src/lidar.sh" >"$ROOT/out" 2>&1; }
 docker_done() { touch "$ROOT/docker" "$ROOT/in_group"; nvidia-ctk; }
+gamepad=$ROOT/etc/udev/rules.d/99-gamepad.rules
+gamepad_done() { install -D -m 644 "$src/99-gamepad.rules" "$gamepad"; }
 docker_gone() { rm -rf "$ROOT/docker" "$ROOT/in_group" "$ROOT/etc/docker"; }
 setup() { SUDO_USER=jetson bash "$src/setup.sh" >"$ROOT/out" 2>&1; }
 said() { grep -q -- "$1" "$ROOT/out"; }
@@ -181,6 +191,7 @@ t "setup refuses without the ECM module" fails usb setup
 t "  and leaves the config alone" test "$(cat "$conf")" = "$stock"
 touch "$old/usb_f_ecm"
 docker_done
+gamepad_done
 mkdir -p "$net"; echo 0 >"$net/carrier"
 lidar
 t "check fails before setup" fails check
@@ -212,6 +223,13 @@ t "check: config reset by an update" check_says 'FAIL.*USB network type'
 t "  and setup repairs it" usb setup
 reboot
 t "  so check passes" check
+
+rm "$gamepad"
+t "check: the gamepad's rule is missing" check_says 'FAIL.*Gamepad access'
+echo old >"$gamepad"
+t "check: the gamepad's rule is an old one" check_says 'FAIL.*Gamepad access'
+gamepad_done
+t "check: the gamepad's rule is there" check_says 'OK.*Gamepad access'
 
 t "check: no LiDAR is not a failure" check_says '^  --.*LiDAR network'
 rm "$ROOT/con_lidar"
@@ -376,11 +394,12 @@ t "setup stops if NVIDIA drops the config lines" fails usb setup
 # A freshly flashed Jetson: stock config, old kernel, no Docker, an upgrade with a new kernel waiting.
 echo "$stock" >"$conf"
 reboot
-rm -f "$ROOT/con_lidar" "$ROOT/lidar_at"
+rm -f "$ROOT/con_lidar" "$ROOT/lidar_at" "$gamepad"
 touch "$ROOT/new_kernel" "$ROOT/offline"
 t "make setup: offline, stops" fails setup
 t "  at the list refresh" logged Error-Mode=any
 t "  before upgrading" fails logged dist-upgrade
+t "  a gamepad already connected is open to the container" test -e "$ROOT/gamepad_open"
 rm "$ROOT/offline"
 echo 'Remv nvidia-l4t-core [39.2.1]' >"$ROOT/simulated"
 setup || true
