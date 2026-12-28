@@ -139,7 +139,7 @@ Two problems on JetPack 7.2.1, both fixed by `make usb`, which `make setup` incl
 
 ## The LiDAR's address
 
-`make lidar`, which `make setup` includes ([`lidar.sh`](../../scripts/jetson/home/jetson/lidar.sh)), gives the LiDAR `192.168.213.100` and the Jetson's Ethernet port `192.168.213.10`. Why these: [LiDAR, Network](../../hardware/electronics/lidar_sl450.md#network). Stop the LiDAR's driver first: `make jet-stop`, on the laptop.
+`make lidar`, which `make setup` includes ([`lidar.sh`](../../scripts/jetson/home/jetson/lidar.sh)), gives the LiDAR `192.168.213.100` and the Jetson's Ethernet port `192.168.213.10`. Why these: [LiDAR, Network](../hardware/electronics/lidar_sl450.md#network). Stop the LiDAR's driver first: `make jet-stop`, on the laptop.
 
 | Case | What it does |
 |---|---|
@@ -168,13 +168,13 @@ Plug in the dongle and switch the pad on. Ours, an 8BitDo Ultimate 2C, needs no 
 
 | Port | What to know |
 |---|---|
-| DC jack | 9–20 V, 5.5×2.5 mm plug, centre positive, 3.5 A max on NVIDIA's board. We use 19 V: the kit's own supply, or J7 of the [powerboard](../../hardware/electronics/powerboard.md) on the car |
+| DC jack | 9–20 V, 5.5×2.5 mm plug, centre positive, 3.5 A max on NVIDIA's board. We use 19 V: the kit's own supply, or J7 of the [powerboard](../hardware/electronics/powerboard.md) on the car |
 | USB-C | Data only, always a device. It does not power the Jetson |
 | USB-A (4) | VESC, camera and the gamepad's dongle, one left |
 | Ethernet | One port, for the [LiDAR](#the-lidars-address) |
 | DisplayPort | The only video output, no HDMI: an HDMI screen needs an active DP to HDMI adapter. The BOM's dummy plug only fakes a screen for graphical sessions without one (VNC, RViz) |
 | Two PoE headers, behind the RJ45 and behind the DC jack | Keep them empty. They only receive power, so the Ethernet port puts none on the LiDAR |
-| Wi-Fi card | M.2 Key E. Its antennas are not found yet: [wiring and power, P09](../../hardware/electronics/wiring_issues.md#p09-wi-fi-and-antennas-the-superbat-antennas-do-not-fit) |
+| Wi-Fi card | M.2 Key E. Its antennas are not found yet: [wiring and power, P09](../hardware/electronics/wiring_issues.md#p09-wi-fi-and-antennas-the-superbat-antennas-do-not-fit) |
 
 The numbers are from NVIDIA's [carrier board specification](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/orin_nano/docs/jetson_orin_nano_devkit_carrier_board_specification_sp.pdf) (SP-11324-001 v1.3). Yahboom publishes none for its own carrier, and says it differs mainly by the power button.
 
@@ -189,7 +189,7 @@ The numbers are from NVIDIA's [carrier board specification](https://developer.nv
 | `Could not get lock /var/lib/apt/lists/lock` | Ubuntu's own refresh is retrying offline: `make update` stops it. Never delete the lock file |
 | `docker`: `permission denied` | Log out and in again. If it stays, `make check` |
 | `docker: command not found`, after it worked | NVIDIA's installer [removed it](#why-dockerio-and-nvidias-installer-blocked): `make setup` |
-| `LiDAR network` in `make check` has no answer | Is the LiDAR powered, and its cable in? [Its LED](../../hardware/electronics/lidar_sl450.md#led) shows a missing network link. A new LiDAR: `make lidar` |
+| `LiDAR network` in `make check` has no answer | Is the LiDAR powered, and its cable in? [Its LED](../hardware/electronics/lidar_sl450.md#led) shows a missing network link. A new LiDAR: `make lidar` |
 | `make jet-status` says `FAIL Gamepad` with the pad on | [Gamepad](#the-gamepad): `make check`, then `make setup` if it says `FAIL Gamepad access`. If it says `OK`, `docker compose logs bringup \| grep joy_remap` says why the pad is [ignored](driving.md#button-and-axis-numbers) |
 | `OK Gamepad`, but the buttons do nothing | [Its dongle](#the-gamepad) was not woken: `make check`, then `make setup` if it says `FAIL Gamepad buttons`. Otherwise `journalctl -b -u systemd-udevd` shows why the script failed |
 | `make check` says `FAIL Reboot` | An update or a USB fix waits for it: `sudo reboot` |
