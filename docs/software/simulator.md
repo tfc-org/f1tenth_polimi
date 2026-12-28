@@ -120,7 +120,7 @@ Controls, button numbers and the emergency stop: [Driving](driving.md#gamepad).
 
 ```bash
 make sim          # terminal 1
-make joy          # terminal 2, on the host: pair the pad first (Bluetooth or its USB dongle)
+make joy          # terminal 2, on the host: pair the pad first, over Bluetooth (the dongle's numbers are not checked)
 ```
 
 - `make joy` runs `scripts/sim/joy_bridge.py` with `uv` (it fetches `pygame-ce` the first time). It sends 20 times a second, like `joy_node`'s `autorepeat_rate`, in `joy_node`'s form: axes with the sign flipped (up and left positive), the 0.01 deadzone, each hat as two axes, and on macOS the pad's numbers converted to the Jetson's ([numbers](driving.md#button-and-axis-numbers)).

@@ -51,7 +51,8 @@ The reference is how the Jetson numbers our pad, an 8BitDo Ultimate 2C. [`joy_sh
 
 - **Forward and brake stay on the triggers.** A stick rests at 0, which reads as a trigger half pressed: the car could drive with the stick centred. Nothing refuses it.
 - **The car gets a changed profile only with a new image:** [`make jet-build`, `jet-push`, `jet-deploy`](jetson.md).
-- **Another pad on the Mac:** see its numbers with `make joy JOY_ARGS="--show --axes= --buttons="`, then give its order in `local.mk`, e.g. `JOY_ARGS ?= --axes 0,1,5,2,3,4,6,7 --buttons 0,1,3,4,6,7,10,11`: slot *i* takes the pad's axis or button at position *i*. `--show` prints the pad's own numbers, before the conversion.
+- **Checked connections (28 Dec 2026):** the 2.4 GHz dongle on the Jetson, Bluetooth on the Mac. The other way round may give other numbers: check them first.
+- **Another pad on the Mac, or the dongle:** see its numbers with `make joy JOY_ARGS="--show --axes= --buttons="`, then give its order in `local.mk`, e.g. `JOY_ARGS ?= --axes 0,1,5,2,3,4,6,7 --buttons 0,1,3,4,6,7,10,11`: slot *i* takes the pad's axis or button at position *i*. `--show` prints the pad's own numbers, before the conversion.
 - **On a Linux computer** `make joy` converts nothing: the numbers should be the Jetson's already (not tested).
 
 ## Keyboard and Foxglove

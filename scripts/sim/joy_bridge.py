@@ -16,7 +16,7 @@ import time
 DEADZONE = 0.01  # the car's joy_teleop.yaml
 RATE_HZ = 20.0  # the car's autorepeat_rate: joy_teleop publishes once per /joy, so a held stick must keep sending
 
-# The 8BitDo Ultimate 2C as macOS numbers it, in the Jetson's order (listed in polimi_bringup's joy_shaper.yaml).
+# The 8BitDo Ultimate 2C as macOS numbers it over Bluetooth, in the Jetson's order (listed in polimi_bringup's joy_shaper.yaml).
 # Left out, as the Jetson does not have them: buttons 2 and 5 (L4, R4), 8 and 9 (LT and RT, already axes).
 MACOS_AXES = [0, 1, 5, 2, 3, 4, 6, 7]
 MACOS_BUTTONS = [0, 1, 3, 4, 6, 7, 10, 11, 12, 13, 14]
