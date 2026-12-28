@@ -32,7 +32,7 @@ SIM_standard = start.real.sh $(MAP) $(ARGS)
 SIM_truth = start.real.sh $(MAP) debug_map_to_odom:=truth $(ARGS)
 SIM_ideal = start.ideal.sh $(MAP) $(ARGS)
 
-.PHONY: help env setup sim shell teleop joy reset stop stop-volumes pose-rate scan-compare \
+.PHONY: help env setup sim shell teleop joy reset stop stop-volumes pose-rate scan-compare lint \
 	jet-ssh jet-key jet-forget jet-sync jet-build jet-push jet-deploy jet-start jet-stop jet-status jet-clock jet-serial jet-view
 
 help: ## Show this help
@@ -94,6 +94,12 @@ stop-volumes: env ## Stop and delete the build/install/log volumes (next start r
 	bash $(SIM)/stop.sh --volumes
 
 ##@ Checks
+
+lint: env ## Check our Python code in the container: style (ruff) and types (mypy). Changes nothing
+	@docker compose run --rm -T --no-deps $(SERVICE) bash -c 'cd ~/ws/src; \
+		command -v mypy >/dev/null || { echo "This image has no mypy yet: docker compose build $(SERVICE)" >&2; exit 1; }; \
+		failed=0; ruff check polimi_bringup f1tenth_gym_ros/polimi_sim || failed=1; \
+		cd polimi_bringup && mypy || failed=1; exit $$failed'
 
 pose-rate: env ## Measure /ego_racecar/odom rate and distinct poses per second [WINDOW s]
 	$(call PY_IN_CONTAINER,$(WINDOW)) < $(SIM)/.utils/pose_rate.py
