@@ -52,6 +52,9 @@ else fail "Docker group" "$user is not in it: make setup"; fi
 if cmp -s "$(dirname "$0")/99-gamepad.rules" "$ROOT/etc/udev/rules.d/99-gamepad.rules"; then ok "Gamepad access" "the car's container may read it"
 else fail "Gamepad access" "the car's container may not read it: make setup"; fi
 
+if cmp -s "$(dirname "$0")/gamepad_wake.py" "$ROOT/usr/local/sbin/gamepad_wake.py"; then ok "Gamepad buttons" "woken at each switch-on"
+else fail "Gamepad buttons" "nothing wakes them, so they do nothing: make setup"; fi
+
 if [ "$(nmcli -g ipv4.addresses con show lidar 2>/dev/null)" != "$lidar_jetson_ip/24" ]; then
     fail "LiDAR network" "the Ethernet port has no fixed address: make lidar"
 elif lidar_answers "$lidar_ip"; then ok "LiDAR network" "it answers at $lidar_ip"
