@@ -8,7 +8,7 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from sensor_msgs.msg import Joy
 
-from polimi_bringup.joy_packet import decode
+from polimi_sim_bringup.joy_packet import decode
 
 
 class JoyUdp(Node):

@@ -40,7 +40,7 @@ This document defines how the car's software is built: the layers of the stack, 
 \subsection{Scope}
 \begin{itemize}
   \item \textbf{In scope:} the stack on the car, the car interface (topics and frames), the car's hardware layer, the repositories, the Docker images, the development standards.
-  \item \textbf{Out of scope:} the simulator's internals (the gym, the bridge, \code{polimi\_sim}). Here the simulator appears only as the second implementation of the car interface (\code{hw:=sim}). Its design is in \code{TDD\_Gym}.
+  \item \textbf{Out of scope:} the simulator's internals (the gym, the bridge, \code{polimi\_sim}). Here the simulator appears only as the second implementation of the car interface. Its design is in \code{TDD\_Gym}.
 \end{itemize}
 
 \subsection{References}
@@ -66,7 +66,7 @@ This document defines how the car's software is built: the layers of the stack, 
 \end{takeaway}
 
 \subsection{Component View}
-Three layers. The logic and the common layer are one stack and run unchanged everywhere. The hardware layer is exactly one of two, picked by the launch argument \code{hw:=car} or \code{hw:=sim}.
+Three layers. The logic and the common layer are one stack and run unchanged everywhere. The hardware layer is exactly one of two, picked by the launch file: \code{car.launch.py} or \code{sim.launch.py}.
 
 The seam sits below the mux, at \code{/ackermann\_cmd}, the topic the VESC reads. The RASD requires joystick takeover, the deadman and AEB to work on the car and in the simulator (FR-SIM-002), so the mux and the safety nodes belong to the common layer, not to the hardware.
 
@@ -85,8 +85,8 @@ The seam sits below the mux, at \code{/ackermann\_cmd}, the topic the VESC reads
   \node[svc, text width=2.6cm] (mux) at (7,3.4) {\code{ackermann\_mux}\\priorities, locks};
   \draw[dashed, accent, thick] (-2.2,1.9) -- (13.5,1.9);
   \node[lbl, text=accent, anchor=west] at (9.2,1.9) {car interface};
-  \node[ext, text width=5.2cm] (car) at (2.5,0.6) {\textbf{car} (\code{hw:=car})\\\code{f1tenth\_system}: \code{polimi\_car}, drivers};
-  \node[ext, text width=5.2cm] (sim) at (9.5,0.6) {\textbf{simulator} (\code{hw:=sim})\\gym, bridge, \code{polimi\_sim}};
+  \node[ext, text width=5.2cm] (car) at (2.5,0.6) {\textbf{car} (\code{car.launch.py})\\\code{f1tenth\_system}: \code{polimi\_car}, drivers};
+  \node[ext, text width=5.2cm] (sim) at (9.5,0.6) {\textbf{simulator} (\code{sim.launch.py})\\gym, bridge, \code{polimi\_sim}};
   \draw[http] (pid.south) |- node[lbl, pos=0.75, above] {\code{/drive}} (mux.east);
   \draw[http] (aeb.east) -- node[lbl, above] {brake} (mux.west);
   \draw[http] (mux.south) -- (7,1.4) -| (car.north);
@@ -115,7 +115,7 @@ EKF (\code{robot\_localization}) & Fused \code{odom}, on wheel odometry alone wh
 \code{joy\_teleop} & Joystick (FR-DRV-002), the car's \code{joy\_teleop.yaml} & \code{/joy\_shaped} \arrowto\ \code{/teleop} \\
 \code{polimi\_safety} & AEB (FR-SAF-004) & \code{/scan}, \code{/odom} \arrowto\ mux input \\
 mode node \planned & The operating mode (FR-MOD): IDLE, DRIVE, MAPPING, SELF-DRIVE; starts in IDLE. Its design is open; buttons RASD OI-14 & \code{/joy} \arrowto\ the mode, the mux locks (OI-09) \\
-\code{polimi\_bringup} & The car interface (README), launches, our configs & \code{stack.launch.py hw:=car|sim} \\
+\code{polimi\_bringup} & The car interface (README), the common layer's and the car's launch, our configs & \code{common.launch.py}, \code{car.launch.py} \\
 \multicolumn{3}{@{}l}{\textit{Hardware, car}} \\
 \code{polimi\_car} (fork of \code{f1tenth\_system}) & Starts the car's hardware: \code{orbbec\_camera}, \code{joy\_node}, later the VESC (DEC-06) & \code{hardware.launch.py} \\
 \code{vesc\_driver}, \code{vesc\_ackermann} & Motor, servo, odometry (FR-DRV-001) & \code{/ackermann\_cmd} \arrowto\ VESC; VESC \arrowto\ \code{/odom} \\
@@ -124,7 +124,8 @@ mode node \planned & The operating mode (FR-MOD): IDLE, DRIVE, MAPPING, SELF-DRI
 \code{orbbec\_camera} & SL450 LiDAR, Gemini 335L camera and IMU (FR-DRV-003) & \code{/scan}, image, info, IMU \\
 \multicolumn{3}{@{}l}{\textit{Hardware, simulator} (see \code{TDD\_Gym})} \\
 fork of \code{f1tenth\_gym\_ros} & Serves the same interface & as the car \\
-\code{joy\_udp} (\code{polimi\_bringup}) & \code{joy\_node}'s stand-in: a gamepad on the host, over UDP (T-01) & datagrams from \code{make joy} \arrowto\ \code{/joy} \\
+\code{polimi\_sim\_bringup} & Starts the simulator with the common layer (DEC-04). Not in the car's image & \code{sim.launch.py} \\
+\code{joy\_udp} (\code{polimi\_sim\_bringup}) & \code{joy\_node}'s stand-in: a gamepad on the host, over UDP (T-01) & datagrams from \code{make joy} \arrowto\ \code{/joy} \\
 \bottomrule
 \end{tabularx}
 
@@ -168,9 +169,9 @@ Each topic in the middle column is part of the car interface. The car and the si
     \draw[http] (c\i.east) -- (t\i.west);
     \draw[http] (s\i.west) -- (t\i.east);
   }
-  \node[zlabel=darkgray, anchor=south] at (0,5.0) {car (\code{hw:=car})};
+  \node[zlabel=darkgray, anchor=south] at (0,5.0) {car (\code{car.launch.py})};
   \node[zlabel=accent, anchor=south] at (6,5.0) {car interface};
-  \node[zlabel=darkgray, anchor=south] at (12,5.0) {simulator (\code{hw:=sim})};
+  \node[zlabel=darkgray, anchor=south] at (12,5.0) {simulator (\code{sim.launch.py})};
 \end{tikzpicture}
 \caption{Sensor path. Same topic, same type, same frame, two producers. The mount TF comes from the same measured files on both sides (DEC-09), so the simulator places the LiDAR where the car's TF says it is.}\label{fig:sensors}
 \end{docfigure}
@@ -218,18 +219,20 @@ VESC 6 MkVI & USB, \code{/dev/sensors/vesc} (udev rule \tbd) & \code{vesc\_drive
 Dependencies point one way only: from our repo outwards. Neither fork knows our stack exists (DEC-08).
 
 \subsubsection{Launch}
-One entry point, \code{stack.launch.py}, with \code{hw:=car} or \code{hw:=sim}. It always starts the common layer and the logic asked for, plus exactly one hardware launch. Built for \code{hw:=sim} (11 Dec 2026) and, without the VESC, for \code{hw:=car} (27 Dec 2026).
+Two launch files, one per side, and both include \code{common.launch.py}: the driving stack is one file, so the two sides cannot start different ones (DEC-04). Built for the simulator (11 Dec 2026) and, without the VESC, for the car (27 Dec 2026).
 \begin{itemize}
-  \item \code{stack.launch.py hw:=car|sim}
+  \item \code{common.launch.py} (\code{polimi\_bringup}), on both sides:
   \begin{itemize}
-    \item \code{common.launch.py}: \code{ackermann\_mux} with our \code{mux.yaml}, and the joystick chain \code{joy\_shaper} (our \code{joy\_shaper.yaml}) then the car's \code{joy\_teleop} on \code{/joy\_shaped} (DEC-14); safety joins it in step 3.
-    \item \code{car.launch.py} (\code{hw:=car}): the fork's \code{hardware.launch.py} (\code{polimi\_car}: \code{orbbec\_camera} for the LiDAR and for the camera with its IMU, and \code{joy\_node}, on \code{/joy\_raw}) with our car's values, \code{joy\_remap} (\code{/joy\_raw} \arrowto\ \code{/joy}), the mount TF from \code{config/car/}, and a view-only \code{foxglove\_bridge} on the Jetson's loopback. It offers every topic but the raw images, so new ones (the map, the pose, a path) can be watched live. The VESC nodes join \code{hardware.launch.py} when the car is built \planned.
-    \item \code{sim.launch.py} (\code{hw:=sim}): starts \code{joy\_udp}, \code{joy\_node}'s stand-in (T-01), and includes the fork's \code{sim\_car.launch.py} with \code{teleop\_topic:=teleop\_key} (DEC-08) and \code{config\_dir} defaulting to \code{\textasciitilde/ws/config}, the car's measured files; every other argument passes through unchanged.
-    \item bag replay (\code{hw:=sim camera\_source:=bag camera\_uri:=<bag>}, \code{TDD\_Gym}): every stack node gets \code{use\_sim\_time:=true}, so TF lookups run on the bag's clock, and only line detection runs.
-    \item the logic: SLAM or localization, line detection, controller, as asked.
+    \item \code{ackermann\_mux} with our \code{mux.yaml}, and the joystick chain \code{joy\_shaper} (our \code{joy\_shaper.yaml}) then the car's \code{joy\_teleop} on \code{/joy\_shaped} (DEC-14); safety joins it in step 3.
+    \item the logic \planned: SLAM or localization, line detection, controller, as asked.
   \end{itemize}
+  \item \code{car.launch.py} (\code{polimi\_bringup}): \code{common.launch.py}, the fork's \code{hardware.launch.py} (\code{polimi\_car}: \code{orbbec\_camera} for the LiDAR and for the camera with its IMU, and \code{joy\_node}, on \code{/joy\_raw}) with our car's values, \code{joy\_remap} (\code{/joy\_raw} \arrowto\ \code{/joy}), the mount TF from \code{config/car/}, and a view-only \code{foxglove\_bridge} on the Jetson's loopback. It offers every topic but the raw images, so new ones (the map, the pose, a path) can be watched live. The VESC nodes join \code{hardware.launch.py} when the car is built \planned.
+  \item \code{sim.launch.py} (\code{polimi\_sim\_bringup}): \code{common.launch.py}, \code{joy\_udp}, which is \code{joy\_node}'s stand-in (T-01), and the fork's \code{sim\_car.launch.py} with \code{teleop\_topic:=teleop\_key} (DEC-08) and \code{config\_dir} defaulting to \code{\textasciitilde/ws/config}, the car's measured files; every other argument passes through unchanged.
+  \item bag replay (\code{sim.launch.py camera\_source:=bag camera\_uri:=<bag>}, \code{TDD\_Gym}) \planned: every stack node gets \code{use\_sim\_time:=true}, so TF lookups run on the bag's clock, and only line detection runs.
 \end{itemize}
-On the car the launch runs in its own container, \code{bringup}, from boot; \code{make jet-start} and \code{make jet-stop} act on it. A node that crashes starts again alone after 2\,s, except the two Orbbec drivers, whose launch files cannot do it. \code{make jet-status} says what works: nodes, gamepad, sensors with their rates, mount TF. The Zenoh router is in the container \code{jet} and goes on when the bringup restarts. The simulator starts with \code{simcar}, a shortcut for \code{hw:=sim}.
+Two tests in \code{polimi\_sim\_bringup} keep the sides the same: beyond \code{common.launch.py}, each side may start only a fixed list of hardware nodes, and the running simulator serves every row of the car interface.
+
+On the car the launch runs in its own container, \code{bringup}, from boot; \code{make jet-start} and \code{make jet-stop} act on it. A node that crashes starts again alone after 2\,s, except the two Orbbec drivers, whose launch files cannot do it. \code{make jet-status} says what works: nodes, gamepad, sensors with their rates, mount TF. The Zenoh router is in the container \code{jet} and goes on when the bringup restarts. The simulator starts with \code{simcar}, a shortcut for \code{sim.launch.py}.
 
 \subsection{Design Decisions}
 \begin{tabularx}{\textwidth}{@{}L{1.4cm} L{4.2cm} Y@{}}
@@ -240,8 +243,8 @@ On the car the launch runs in its own container, \code{bringup}, from boot; \cod
 DEC-01 & ROS~2 Jazzy on every image \dec & Humble ends on 31 May 2027, before or during the summer school; Jazzy is supported to 31 May 2029. Lyrical is too new: no \code{f1tenth\_gym\_ros} branch, no JetPack for its Ubuntu. (OI-13, 21 Oct 2026.) \\
 DEC-02 & One image rebuild adds \code{nav2\_amcl}, \code{robot\_localization}, \code{image\_transport\_plugins}, \code{cv\_bridge} \dec & In the Jazzy base apt layer, so AMCL and the EKF can be tried before any stack package exists. \code{cv\_bridge} brings apt's \code{python3-opencv}; the apt layer goes first and pip after, so the gym's pip \code{cv2} and NumPy shadow apt's. Python nodes never import \code{cv\_bridge} (its Python module breaks under the gym's NumPy~2) and convert images with NumPy; C++ nodes are unaffected. A \code{numpy<2} pin is no fallback, as the JAX gym needs NumPy $\geq$ 2.2: if a Python node ever needs \code{cv\_bridge}, build it from source against NumPy~2. Checked after the rebuild (\cref{sec:migration}, step 1). (OI-10, 22 Oct 2026.) \\
 DEC-03 & Seam below the mux, at \code{/ackermann\_cmd} \dec & The simulator replaces the VESC, the motor, the chassis and the sensors, nothing above them: it offers the interface of a car with no brain. All driving code, the mux and the safety nodes are what is under test and plug in unchanged, so takeover, deadman and AEB are the same nodes in both places. (R1; confirmed 11 Dec 2026.) \\
-DEC-04 & Plain topics are the contract; no extension mechanism \dec & Our launch includes the fork's launch with two arguments; one switch, \code{hw:=}. No new code in the fork, and the contract can be checked with \code{ros2 topic info} on both sides. (R2) \\
-DEC-05 & \code{polimi\_bringup} holds the contract and the launches; one package per function for the logic \dec & Functions have different dependencies (the camera stack versus none) and their own tests; one bringup package keeps how it all starts in one place. (R3) \\
+DEC-04 & Plain topics are the contract; no extension mechanism \dec & Our launch includes the fork's launch with two arguments. No new code in the fork, and the contract can be checked with \code{ros2 topic info} on both sides. One launch file per side, and both include \code{common.launch.py} (28 Dec 2026). It replaces one launch file with a switch: with that, the car's package started the simulator, so it had to know it. (R2) \\
+DEC-05 & \code{polimi\_bringup} holds the contract, the common layer's launch and the car's; \code{polimi\_sim\_bringup} the simulator's; one package per function for the logic \dec & Functions have different dependencies (the camera stack versus none) and their own tests. The simulator's package uses the car's, never the reverse, and is not on the car (28 Dec 2026). (R3) \\
 DEC-06 & The car's hardware starts from our package \code{polimi\_car} in the \code{f1tenth\_system} fork, not from \code{f1tenth\_stack}'s bringup \dec & Upstream's \code{bringup\_launch.py} starts the Hokuyo driver, its own mux and a hard-coded laser TF, none of which match our car. One repo holds all of the car's hardware, and it can be used without our stack: \code{hardware.launch.py} gets the car's values as arguments from \code{car.launch.py}. A package of its own leaves upstream's files alone, so their updates still merge. The mounts stay with the stack, since the simulator reads the same files (DEC-09). Cost: a change to how a sensor starts takes a PR in the fork and one here. Until 28 Dec 2026 the sensors started from \code{car.launch.py} and the fork was upstream's only. (R4) \\
 DEC-07 & Our own \code{mux.yaml}, in \code{polimi\_bringup/config/} \dec & Starts from today's values (joystick 100, autonomy 10), plus a keyboard input (\code{/teleop\_key}, 90) below the joystick, so the gamepad always takes over (18 Dec 2026). OI-09 adds the e-stop and deadman locks and the AEB input, and those are ours, not upstream's. (R5) \\
 DEC-08 & The simulator fork runs from a bare clone, after the Jazzy migration \dec & During the migration the fork keeps \code{ackermann\_mux} in \code{sim\_car.launch.py} and needs \code{f1tenth\_system} next to it, so the migration changes only the distro, the gym and the repo layout (8 Nov 2026). Afterwards, with \code{polimi\_bringup}'s \code{common.launch.py}: \code{polimi\_sim} drops the mux node and its \code{ackermann\_mux} and \code{f1tenth\_stack} dependencies, and gains \code{teleop\_topic} (default \code{ackermann\_cmd}). Earlier, the simulator would have no mux until the common layer exists. Done (11 Dec 2026, fork \#12). (R6) \\
@@ -302,11 +305,11 @@ Only \code{/ackermann\_cmd} goes from the stack to the hardware; every other row
   ]
   % columns: car x=2.4, stack ports x=8.6, simulator x=14.8; one row per car-interface topic
   \draw[zone=darkgray] (0.45,2.75) rectangle (4.35,-8.35);
-  \node[zlabel=darkgray] at (0.45,2.75) {car, \code{hw:=car} (Orin)};
+  \node[zlabel=darkgray] at (0.45,2.75) {car, \code{car.launch.py} (Orin)};
   \draw[zone=accent, solid, thick] (5.9,2.75) rectangle (11.3,-8.35);
   \node[zlabel=accent] at (5.9,2.75) {driving stack: a black box};
   \draw[zone=primary] (12.85,2.75) rectangle (17.75,-8.35);
-  \node[zlabel=primary] at (12.85,2.75) {simulator, \code{hw:=sim} (Mac)};
+  \node[zlabel=primary] at (12.85,2.75) {simulator, \code{sim.launch.py} (Mac)};
 
   \node[font=\sffamily\scriptsize, align=center, text width=5.1cm] at (8.6,1.35) {%
     logic: SLAM / AMCL, line detection,\\PID / Pure Pursuit\\
@@ -395,9 +398,11 @@ Truth: \code{/ego\_racecar/odom}, TF \code{sim\_world}\arrowto\\\code{ego\_racec
 \code{/scan}, frame \code{laser} & \code{LaserScan} & \code{orbbec\_camera} LiDAR & LiDAR model \\
 \code{/odom} & \code{Odometry} & \code{vesc\_to\_odom} & odometry model \\
 TF \code{odom}\arrowto\code{base\_link} & TF & \code{vesc\_to\_odom} & odometry model \\
-camera image, info & \code{Image}, \code{CameraInfo} & \code{orbbec\_camera} & camera model (\code{TDD\_Gym}) \\
-IMU & \code{Imu} & \code{orbbec\_camera} & IMU model (\code{TDD\_Gym}) \planned \\
-TF \code{base\_link}\arrowto\code{laser}, \code{camera\_link} & static TF & \code{car.launch.py} & \code{polimi\_sim} \\
+\code{/camera/color/\allowbreak image\_raw} & \code{Image} & \code{orbbec\_camera} & camera model (\code{TDD\_Gym}) \\
+\code{/camera/color/\allowbreak camera\_info} & \code{CameraInfo} & \code{orbbec\_camera} & camera model (\code{TDD\_Gym}) \\
+\code{/camera/gyro\_accel/\allowbreak sample} & \code{Imu} & \code{orbbec\_camera} & IMU model (\code{TDD\_Gym}) \planned \\
+TF \code{base\_link}\arrowto\code{laser} & static TF & \code{car.launch.py} & \code{polimi\_sim} \\
+TF \code{base\_link}\arrowto\code{camera\_link} & static TF & \code{car.launch.py} & \code{polimi\_sim} \\
 \bottomrule
 \end{tabularx}
 
@@ -446,7 +451,7 @@ TF \code{base\_link}\arrowto\code{laser}, \code{camera\_link} & static TF & \cod
 \code{FR-MOD-006} & \tbd: exploration, later & \tbd \\
 \code{FR-VIW-001}, \code{002} & \code{foxglove\_bridge} in \code{car.launch.py}, \code{make jet-view} & each topic shown in Foxglove as its node is built; the bridge accepts no publishing (unit test) \\
 \code{FR-SAF-001} to \code{005} & \code{ackermann\_mux}, \code{mux.yaml}, \code{polimi\_safety} & AC-V1-04, in the simulator first \\
-\code{FR-SIM-001} to \code{003} & car interface, \code{hw:=sim} & \code{ros2 topic info} on both sides; AC-V1-02 \\
+\code{FR-SIM-001} to \code{003} & car interface, \code{sim.launch.py} & \code{ros2 topic info} on both sides; AC-V1-02 \\
 \code{FR-DOC-001} & runbooks, RASD, TDD & review by someone outside the team \\
 \code{FR-ADV-001} to \code{003} & none: option A not chosen (OI-01) & none \\
 \code{FR-ADV-011} to \code{013} & \target{V2} EKF in the map, tape correction (DEC-15) & AC-V2-B; each sensor switched off in turn \\
@@ -487,7 +492,7 @@ Python & system Python of the image; \code{uv} on the host & house rule \\
 \subsection{Plan}
 \begin{enumerate}
   \item \textbf{Jazzy migration} (\cref{sec:migration}): Jazzy images, the JAX gym, the simulator fork as a submodule. Done (9 Nov 2026).
-  \item \textbf{\code{polimi\_bringup}:} done (11 Dec 2026). The car interface README, \code{stack.launch.py}, \code{sim.launch.py}, \code{common.launch.py}, our \code{mux.yaml}; \code{simcar} calls \code{hw:=sim}; with DEC-08 the mux leaves the simulator fork. It starts with the simulator's own names (\code{TDD\_Gym} DEC-10), done: truth under \code{sim\_world}, the gym's map and reset input on \code{/sim/map} and \code{/sim/initialpose}, so \code{/map}, \code{map} and \code{/initialpose} are free for SLAM and AMCL.
+  \item \textbf{\code{polimi\_bringup}:} done (11 Dec 2026). The car interface README, \code{common.launch.py}, \code{car.launch.py}, our \code{mux.yaml}; \code{simcar} calls \code{sim.launch.py}, in \code{polimi\_sim\_bringup} since 28 Dec 2026; with DEC-08 the mux leaves the simulator fork. It starts with the simulator's own names (\code{TDD\_Gym} DEC-10), done: truth under \code{sim\_world}, the gym's map and reset input on \code{/sim/map} and \code{/sim/initialpose}, so \code{/map}, \code{map} and \code{/initialpose} are free for SLAM and AMCL.
   \item \textbf{Safety:} OI-09 locks, the operating modes (FR-MOD) and AEB, before the VESC joins \code{hardware.launch.py}, tested in the simulator on \code{/joy} from a gamepad on the host (T-01, built 18 Dec 2026).
   \item \textbf{Camera on the bench}, before the car is built: the 335L with \code{orbbec\_camera}, its topic names (T-02) and profiles (\code{TDD\_Gym} S-06), the tape and floor chosen (RASD A-002, A-003; \code{TDD\_Gym} S-04), the first bags of the real tape, each with the stand's camera pose in \code{/tf\_static} (\code{TDD\_Gym}).
   \item \textbf{Simulator camera} (\code{TDD\_Gym}): the drawn camera, for AC-V1-02 in the simulator: done (26 Nov 2026), ahead of the bag replay, which waits for the bench bags. The room world with a taped track and \code{track\_monitor} came first, after the \code{/sim} names: done.
@@ -527,7 +532,7 @@ Rollback: none since 10 Nov 2026; the Humble branches, images and volumes are de
 \hd{Level} & \hd{Scope} & \hd{Tooling / gate} \\
 \midrule
 Unit & Controller math, line fitting, AEB time to collision & \code{colcon test}, pytest \\
-Contract & The car interface on both sides & \code{ros2 topic info} and \code{tf2\_echo}: same names, types, frames on \code{hw:=car} and \code{hw:=sim} \\
+Contract & The car interface on both sides & \code{ros2 topic info} and \code{tf2\_echo}: same names, types, frames on the car and in the simulator. For the simulator, a test in \code{polimi\_sim\_bringup} \\
 System, simulator & Full flows: map, localize, laps, safety & AC-V1-01 to 05 in the simulator first \\
 System, car & The same flows on the car & AC-V1-01 to 05 on the car; safety before autonomous laps (NFR-SAF-002) \\
 \bottomrule

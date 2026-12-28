@@ -1,4 +1,4 @@
-"""hw:=car: the measured files become launch arguments, polimi_car takes the ones we give it, Foxglove can look but not drive."""
+"""car.launch.py: the measured files become launch arguments, polimi_car takes the ones we give it, Foxglove can look but not drive."""
 import ast
 import json
 import math

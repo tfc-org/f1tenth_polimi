@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from polimi_bringup.joy_packet import MAX_ENTRIES, decode
+from polimi_sim_bringup.joy_packet import MAX_ENTRIES, decode
 
 
 def _packet(axes: object, buttons: object) -> bytes:

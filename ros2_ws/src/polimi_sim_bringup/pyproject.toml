@@ -1,0 +1,18 @@
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["ANN", "F", "E", "W", "B", "UP"]
+
+[tool.mypy]
+files = ["polimi_sim_bringup", "launch"]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+disallow_untyped_calls = false   # many rclpy methods have no type hints
+
+# They have type hints but do not say so (py.typed).
+[[tool.mypy.overrides]]
+module = ["launch.*", "launch_ros.*"]
+follow_untyped_imports = true

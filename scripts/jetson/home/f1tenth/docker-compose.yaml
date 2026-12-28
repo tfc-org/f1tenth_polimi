@@ -35,8 +35,8 @@ services:
       (/etc/zenoh_router.sh > /tmp/zenohd.log 2>&1 &) ;
       exec tail -f /dev/null"
 
-  # Everything the car runs: more nodes join stack.launch.py, not this file. make jet-stop and jet-start act on it.
+  # Everything the car runs: more nodes join its launch files, not this one. make jet-stop and jet-start act on it.
   bringup:
     <<: *car
-    command: bash -c "source /etc/bashrc_polimi && exec ros2 launch polimi_bringup stack.launch.py hw:=car"
+    command: bash -c "source /etc/bashrc_polimi && exec ros2 launch polimi_bringup car.launch.py"
     stop_signal: SIGINT   # ros2 launch stops its nodes in order

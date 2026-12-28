@@ -37,7 +37,7 @@ This document defines how the simulator stands in for the car: what the gym comp
 
 \subsection{Scope}
 \begin{itemize}
-  \item \textbf{In scope:} f1tenth\_gym and f1tenth\_gym\_ros as used here, our \code{polimi\_sim} package (model nodes, world generator, evaluation, launch, configs), the simulator side of the car interface (\code{hw:=sim}).
+  \item \textbf{In scope:} f1tenth\_gym and f1tenth\_gym\_ros as used here, our \code{polimi\_sim} package (model nodes, world generator, evaluation, launch, configs), the simulator side of the car interface.
   \item \textbf{Out of scope:} the stack and the car, in \code{TDD\_F1tenth}; any perception or estimation (line detection, floor projection, SLAM, localization). How to run the simulator day to day is the runbook \code{docs/software/simulator.md}.
 \end{itemize}
 
@@ -52,7 +52,7 @@ This document defines how the simulator stands in for the car: what the gym comp
 \dec\ agreed \quad \planned\ decided, not built yet \quad \deferred\ designed, built only when its trigger comes (Open Items) \quad \prop\ proposed, waiting for the team's confirmation \quad \tbd\ open \quad [MEASURE] replace with a measurement on the car \quad [VERIFY] check against the real driver or firmware.
 
 \begin{caveat}
-\textbf{Today versus target.} Built today: ROS~2 Jazzy images; f1tenth\_gym \code{dev-jax} pinned by \code{GYM\_REF} in \code{docker/ros/Dockerfile}; our fork \code{f1tenth\_gym\_polimi} of the \code{dev-jazzy} bridge as the submodule \code{ros2\_ws/src/f1tenth\_gym\_ros}, with \code{polimi\_sim} inside (the LiDAR, camera, actuation, odometry and teleop models, labelled default configs and the config overlay); walled tracks and the room world with a taped track; and the track monitor. The mux is the stack's: \code{polimi\_bringup}'s \code{stack.launch.py hw:=sim} starts it next to the simulator (DEC-09). Planned, in the build order of the \code{TDD\_F1tenth} plan: the camera's bag replay, the IMU, the localization monitor. Planned parts are marked \planned. The IMU (S-12) and the localization monitor (S-13) are planned since 24 Dec 2026 (RASD OI-08, OI-01); some camera and world extras are deferred until a decision needs them (S-14, S-15).
+\textbf{Today versus target.} Built today: ROS~2 Jazzy images; f1tenth\_gym \code{dev-jax} pinned by \code{GYM\_REF} in \code{docker/ros/Dockerfile}; our fork \code{f1tenth\_gym\_polimi} of the \code{dev-jazzy} bridge as the submodule \code{ros2\_ws/src/f1tenth\_gym\_ros}, with \code{polimi\_sim} inside (the LiDAR, camera, actuation, odometry and teleop models, labelled default configs and the config overlay); walled tracks and the room world with a taped track; and the track monitor. The mux is the stack's: \code{polimi\_sim\_bringup}'s \code{sim.launch.py} starts the stack next to the simulator (DEC-09). Planned, in the build order of the \code{TDD\_F1tenth} plan: the camera's bag replay, the IMU, the localization monitor. Planned parts are marked \planned. The IMU (S-12) and the localization monitor (S-13) are planned since 24 Dec 2026 (RASD OI-08, OI-01); some camera and world extras are deferred until a decision needs them (S-14, S-15).
 \end{caveat}
 
 % ============================================================================
@@ -75,11 +75,11 @@ The stack is a black box: it talks to the car and to the simulator through the s
   ]
   % columns: car x=2.4, stack ports x=8.6, simulator x=14.8; one row per car-interface topic
   \draw[zone=darkgray] (0.45,2.75) rectangle (4.35,-8.35);
-  \node[zlabel=darkgray] at (0.45,2.75) {car, \code{hw:=car} (Orin)};
+  \node[zlabel=darkgray] at (0.45,2.75) {car, \code{car.launch.py} (Orin)};
   \draw[zone=accent, solid, thick] (5.9,2.75) rectangle (11.3,-8.35);
   \node[zlabel=accent] at (5.9,2.75) {driving stack: a black box};
   \draw[zone=primary] (12.85,2.75) rectangle (17.75,-8.35);
-  \node[zlabel=primary] at (12.85,2.75) {simulator, \code{hw:=sim} (Mac)};
+  \node[zlabel=primary] at (12.85,2.75) {simulator, \code{sim.launch.py} (Mac)};
 
   \node[font=\sffamily\scriptsize, align=center, text width=5.1cm] at (8.6,1.35) {%
     logic: SLAM / AMCL, line detection,\\PID / Pure Pursuit\\
@@ -205,8 +205,8 @@ f1tenth\_gym & Physics: single-track model, collisions, ray caster & Python API 
 \code{odom\_model} & The car's \code{vesc\_to\_odom}, drift included & truth pose, \code{/sim/steering\_command} \arrowto\ \code{/odom}, TF \code{odom}\arrowto\code{base\_link} \\
 \code{actuation\_model} & The VESC and servo: delays, rates, limits, timeout & \code{/ackermann\_cmd} \arrowto\ \code{/sim/drive}, \code{/sim/steering\_command} \\
 \code{teleop\_bridge} & Keyboard and Foxglove teleop & \code{/cmd\_vel} \arrowto\ \code{teleop\_topic}: \code{/teleop\_key} into the stack's mux under \code{simcar}, \code{/ackermann\_cmd} alone \\
-\code{ackermann\_mux} & Not the simulator's: \code{polimi\_bringup}'s common layer starts it with \code{hw:=sim} (DEC-09) & \code{/teleop}, \code{/teleop\_key}, \code{/drive} \arrowto\ \code{/ackermann\_cmd} \\
-\code{joy\_udp} & Not the simulator's: \code{polimi\_bringup}'s \code{sim.launch.py}, \code{joy\_node}'s stand-in: a gamepad on the host (\code{make joy}) over UDP (S-01) & UDP \arrowto\ \code{/joy} \\
+\code{ackermann\_mux} & Not the simulator's: \code{polimi\_bringup}'s common layer, which \code{sim.launch.py} starts too (DEC-09) & \code{/teleop}, \code{/teleop\_key}, \code{/drive} \arrowto\ \code{/ackermann\_cmd} \\
+\code{joy\_udp} & Not \code{polimi\_sim}'s: from \code{polimi\_sim\_bringup}, \code{joy\_node}'s stand-in: a gamepad on the host (\code{make joy}) over UDP (S-01) & UDP \arrowto\ \code{/joy} \\
 \code{joy\_shaper}, \code{joy\_teleop} & Not the simulator's: the stack's common layer, the same on the car (\code{TDD\_F1tenth} DEC-14). Game style: RT forward, LT brake and reverse, left stick steering, RB latched stop; D-pad speed and steering limits; then the car's \code{joy\_teleop} & \code{/joy} \arrowto\ \code{/joy\_shaped} \arrowto\ \code{/teleop} \\
 \code{make\_world} & World source file \arrowto\ every generated file (\cref{sec:world}) & CLI; run by the launch at every start \\
 \code{world\_publisher} & The tape as markers, for Foxglove & \code{/sim/truth/tape} \\
