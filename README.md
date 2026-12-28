@@ -40,7 +40,7 @@ f1tenth_polimi/
 ├── local.mk.example      # Makefile defaults for one checkout: copy to local.mk (git-ignored)
 ├── ros2_ws/
 │   ├── src/
-│   │   ├── f1tenth_system/   # Submodule: drivers (our fork)
+│   │   ├── f1tenth_system/   # Submodule: the car's hardware (our fork: upstream's drivers + polimi_car)
 │   │   ├── f1tenth_gym_ros/  # Submodule: the simulator (our fork: bridge + polimi_sim)
 │   │   └── polimi_bringup/   # The car interface (README), stack.launch.py hw:=sim|car, our mux.yaml
 │   ├── config/               # our car's configs (laser and camera mounts, body, laser, camera), a Foxglove layout and generated maps, no rebuild
