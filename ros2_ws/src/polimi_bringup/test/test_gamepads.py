@@ -138,10 +138,12 @@ def _device(sysfs: pathlib.Path, event: str, name: str, keys: str, vendor: str =
 
 
 def test_the_dongles_keyboard_and_mouse_are_not_gamepads(tmp_path: pathlib.Path) -> None:
-    # Linux's format: 64-bit hexadecimal words, the highest first, without their leading zeros. BTN_GAMEPAD is bit 0x130.
+    # As the Jetson lists them (28 Dec 2026): 64-bit hexadecimal words, the highest first, without their leading zeros.
     _device(tmp_path, 'event5', '8BitDo Ultimate 2C Wireless Controller', '7cdb000000000000 0 0 0 0')
-    _device(tmp_path, 'event6', '8BitDo Keyboard', '1000000000007 ff9f207ac14057ff febeffdfffefffff fffffffffffffffe')
-    _device(tmp_path, 'event7', '8BitDo Mouse', '1f0000 0 0 0 0')
-    _device(tmp_path, 'event0', 'gpio-keys', '10000000000000 0', '0001', '0001')
+    _device(tmp_path, 'event6', '8BitDo Keyboard', '3f00033fff 0 0 483ffff17aff32d bfd4444600000000 1 '
+            '130ff38b17d007 ffff7bfad9415fff ffbeffdfffefffff fffffffffffffffe')
+    _device(tmp_path, 'event7', '8BitDo Mouse', '70000 0 0 0 0')
+    _device(tmp_path, 'event0', 'gpio-keys', '2 0 0 10000000000000 0', '0001', '0001')
+    _device(tmp_path, 'event1', 'NVIDIA Jetson Orin Nano HDA HDMI/DP,pcm=3', '0', '0000', '0000')
     (tmp_path / 'event9' / 'device').mkdir(parents=True)   # gone while it was read
     assert connected_gamepads(tmp_path) == [('2dc8:310a', '8BitDo Ultimate 2C Wireless Controller')]
