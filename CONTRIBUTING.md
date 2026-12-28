@@ -22,7 +22,8 @@ The car-interface figure (nodes and topics, the stack between the car and the si
 
 The car's drivers and the simulator live in separate repositories that we forked, linked here as submodules. That keeps upstream's history intact and lets us pull their fixes, at the price of one extra commit whenever we change a fork.
 
-- `ros2_ws/src/f1tenth_system` is a submodule: our fork `tfc-org/f1tenth_system_polimi`, branch `jazzy-polimi`.
+- `ros2_ws/src/f1tenth_system` is a submodule: our fork `tfc-org/f1tenth_system_polimi`, branch `jazzy-polimi`: upstream's drivers plus `polimi_car/`, which starts our car's hardware.
+  - **Commit rule:** a commit touches either upstream's files or `polimi_car/`, never both.
 - Its own submodules: `vesc` (`jazzy`), `ackermann_mux` (`foxy-devel`; no Jazzy apt release, so it builds here from source), `teleop_tools` (`humble-devel`, builds on Jazzy).
 - `ros2_ws/src/f1tenth_gym_ros` is a submodule: our fork `tfc-org/f1tenth_gym_polimi`, branch `dev-jazzy-polimi`: upstream's bridge plus `polimi_sim/`.
   - **Commit rule:** a commit touches either upstream's files or `polimi_sim/`, never both, so an upstream fix can be offered upstream as it is.
@@ -90,7 +91,7 @@ This page says who can read, push, review and merge in our three repos, and how 
 | Repo | What | Default branch | Upstream |
 |---|---|---|---|
 | `f1tenth_polimi` | This repo: docs, Docker, our packages | `main` | none |
-| `f1tenth_system_polimi` | Drivers, our fork (submodule in `ros2_ws/src/`) | `jazzy-polimi` | `f1tenth/f1tenth_system` |
+| `f1tenth_system_polimi` | The car's hardware (drivers, `polimi_car`), our fork (submodule in `ros2_ws/src/`) | `jazzy-polimi` | `f1tenth/f1tenth_system` |
 | `f1tenth_gym_polimi` | Simulator, our fork (submodule in `ros2_ws/src/`) | `dev-jazzy-polimi` | `f1tenth/f1tenth_gym_ros` |
 
 The org is on the **Free** plan. Org-level rulesets need GitHub Team, so each repo has its own ruleset.

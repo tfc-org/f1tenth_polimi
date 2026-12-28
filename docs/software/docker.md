@@ -82,7 +82,7 @@ A `package.xml` needs a rebuild because rosdep runs at build time. Bump `GYM_REF
 `make lint` checks style with `ruff` and types with `mypy`, in a container of its own that goes away at the end. It changes nothing, and fails if either finds something. The rules are in each package's `pyproject.toml`.
 
 - **`mypy` has to run in the image:** on the host it cannot see the ROS packages, so it misses real mistakes and reports false ones.
-- **`ruff` checks `polimi_bringup` and `polimi_sim`, `mypy` only `polimi_bringup`.** `polimi_sim` is in the simulator's own repo and has 37 `mypy` reports, nearly all about missing type hints in `rclpy` (28 December 2026).
+- **`ruff` checks `polimi_bringup`, `polimi_car` and `polimi_sim`; `mypy` only the first two.** `polimi_sim` is in the simulator's own repo and has 37 `mypy` reports, nearly all about missing type hints in `rclpy` (28 December 2026).
 - **`This image has no mypy yet`:** the image is from before 28 December 2026. Rebuild it: `docker compose build arm` (`x86` on a PC).
 - The versions are pinned in the Dockerfile. Raise them on purpose: a new version finds new errors in old code.
 
@@ -173,7 +173,7 @@ ros2 launch orbbec_camera gemini_330_series.launch.py
 
 The LiDAR's address is [set once](jetson.md#the-lidars-address), with `make lidar` on the Jetson.
 
-By hand, the scan is on `/lidar/scan/points` in frame `lidar_lidar_frame`, which the driver does not publish. `car.launch.py` gives it the stack's names, `/scan` and `laser`, and turns the frame by 180°, since the sensor counts its angles from the cable (`TDD_F1tenth` T-03).
+By hand, the scan is on `/lidar/scan/points` in frame `lidar_lidar_frame`, which the driver does not publish. `polimi_car`'s `hardware.launch.py` gives it the stack's names, `/scan` and `laser`; `car.launch.py` turns the frame by 180°, since the sensor counts its angles from the cable (`TDD_F1tenth` T-03).
 
 ### Is everything running (`make jet-status`)
 
