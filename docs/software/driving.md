@@ -20,7 +20,7 @@ Every command goes through the stack's mux (`polimi_bringup/config/mux.yaml`). T
 
 ## Gamepad
 
-Game style, like most driving games. `joy_shaper` turns `/joy` into `joy_teleop`'s layout ([`joy_shaper.yaml`](../../ros2_ws/src/polimi_bringup/config/joy_shaper.yaml)); the car's `joy_teleop.yaml` is unchanged. On the car `joy_node` publishes `/joy`; in the simulator `make joy` sends it from the host ([Drive (gamepad)](simulator.md#drive-gamepad)).
+Game style, like most driving games. `joy_shaper` turns `/joy` into `joy_teleop`'s layout ([`joy_shaper.yaml`](../../ros2_ws/src/polimi_bringup/config/joy_shaper.yaml)); the car's `joy_teleop.yaml` is unchanged. On the car `/joy` comes from `joy_node`, through `joy_remap`; in the simulator `make joy` sends it from the host ([Drive (gamepad)](simulator.md#drive-gamepad)).
 
 | Control | Does |
 |---|---|
@@ -42,18 +42,72 @@ Game style, like most driving games. `joy_shaper` turns `/joy` into `joy_teleop`
 
 ### Button and axis numbers
 
-The reference is how the Jetson numbers our pad, an 8BitDo Ultimate 2C. [`joy_shaper.yaml`](../../ros2_ws/src/polimi_bringup/config/joy_shaper.yaml) lists every axis and button, and is the only place that does. `/joy` always uses those numbers, on the car and in the simulator.
+Every gamepad numbers its controls in its own way, and Linux and macOS number the same one differently. `/joy` always has the same numbers, on the car and in the simulator: those the Jetson gives our 8BitDo Ultimate 2C on its dongle. Each pad has a file, found by the pad's ID when it connects, that says how to convert it.
 
-| Mapping | Says | Where |
+```
+car        gamepad ─> joy_node ─ /joy_raw ─> joy_remap ─ /joy ─> joy_shaper
+simulator  gamepad ─> joy_bridge.py ─ UDP ─> joy_udp ─ /joy ─> joy_shaper
+```
+
+| File | Says | Reaches the car with |
 |---|---|---|
-| Driving profile | Which control does what, e.g. forward on RT. Change it here, and it changes on the car and in the simulator | `joy_shaper.yaml` |
-| Pad numbering | How the Mac's numbers become the Jetson's: macOS numbers the same pad differently | `MACOS_AXES` and `MACOS_BUTTONS` in [`joy_bridge.py`](../../scripts/sim/joy_bridge.py) (`make joy`). The car needs none |
+| [`joy_shaper.yaml`](../../ros2_ws/src/polimi_bringup/config/joy_shaper.yaml), `controls` | The driving profile: which control does what, by name, e.g. `drive_forward: RT` | A new image: [`make jet-build jet-push jet-deploy`](jetson.md#update-the-car) |
+| [`ros2_ws/config/gamepads/`](../../ros2_ws/config/gamepads) | One file per pad: its ID and the numbers it sends on the Jetson | `make jet-sync jet-start` |
+| [`scripts/sim/gamepads/`](../../scripts/sim/gamepads) | The same for a pad on a Mac | Never |
+| [`joy_reference.yaml`](../../ros2_ws/src/polimi_bringup/config/joy_reference.yaml) | What each number in `/joy` means. Not to be changed for a pad or a profile | A new image |
 
+- **Swap pads:** disconnect one, connect another. Nothing to restart. Release both triggers before driving: after a gap of 0.2 s in `/joy` each trigger must be seen released again.
 - **Forward and brake stay on the triggers.** A stick rests at 0, which reads as a trigger half pressed: the car could drive with the stick centred. Nothing refuses it.
-- **The car gets a changed profile only with a new image:** [`make jet-build`, `jet-push`, `jet-deploy`](jetson.md).
-- **Checked connections (28 Dec 2026):** the 2.4 GHz dongle on the Jetson, Bluetooth on the Mac. The other way round may give other numbers: check them first.
-- **Another pad on the Mac, or the dongle:** see its numbers with `make joy JOY_ARGS="--show --axes= --buttons="`, then give its order in `local.mk`, e.g. `JOY_ARGS ?= --axes 0,1,5,2,3,4,6,7 --buttons 0,1,3,4,6,7,10,11`: slot *i* takes the pad's axis or button at position *i*. `--show` prints the pad's own numbers, before the conversion.
-- **On a Linux computer** `make joy` converts nothing: the numbers should be the Jetson's already (not tested).
+- **Only pads like ours:** analog triggers, and the D-pad as axes.
+
+| Case | What happens |
+|---|---|
+| The pad has no file | Ignored: nothing on `/joy`, and the log gives its name and ID. **Its emergency stop does nothing**, and autonomy could drive, as with no pad |
+| Its file says `none` for a control the profile uses | Ignored in the same way, and the log names the control |
+| Two pads are connected | Neither is used: `joy_node` does not say which one it opened. Disconnect both, then connect one |
+| The pad sends fewer axes or buttons than its file says | Nothing on `/joy`, and an error in the log (`make joy` stops) |
+| A file has an unknown or missing control, a number twice, or the ID of another file; or the profile has a wrong name | The launch stops and names it, also for a pad that is not connected |
+| `joy_remap` crashes | As a lost pad, and it starts again after 2 s |
+| **Two pads with the same ID but different numbers** | **Wrong controls with no warning: RB may not stop the car.** Cheap pads can copy Xbox's ID |
+
+**Checked (28 Dec 2026):** the 8BitDo Ultimate 2C on its 2.4 GHz dongle on the Jetson (`2dc8:310a`), and over Bluetooth on a Mac (`2dc8:301b`). On a Linux computer `make joy` uses the Jetson's files (not tested).
+
+### Add a gamepad
+
+Keep the motor driver disconnected until every control is checked.
+
+1. **ID.** Connect it. On the Jetson (`make jet-ssh`), the log gives the ID: `cd ~/f1tenth && docker compose logs bringup | grep joy_remap | tail -1`. On a Mac, `make joy` prints it.
+2. **Numbers.** On a Mac, `make joy JOY_ARGS=--show`. On the Jetson, press both triggers fully once, then paste the block below: it prints one line per press, e.g. `button 5` or `axis 2 -`, and changes nothing.
+3. **File.** Copy one in `ros2_ws/config/gamepads/` (or `scripts/sim/gamepads/` for a Mac), and change `name`, `id` and the numbers. Every control must be there; `none` for one the pad does not have.
+4. **Send it** to the car: `make jet-sync jet-start`.
+5. **Check** each control, RB first: the log says `EMERGENCY STOP`.
+
+```bash
+cd ~/f1tenth
+CODE='
+import rclpy
+from rclpy.executors import ExternalShutdownException
+from sensor_msgs.msg import Joy
+rest, held = [], set()
+def show(m):
+    global rest, held
+    rest = rest or list(m.axes)
+    now = {"button %d" % i for i, b in enumerate(m.buttons) if b}
+    now |= {"axis %d %s" % (i, "+" if a > r else "-") for i, (a, r) in enumerate(zip(m.axes, rest)) if abs(a - r) > 0.6}
+    if now - held:
+        print("  ".join(sorted(now - held)), flush=True)
+    held = now
+rclpy.init()
+node = rclpy.create_node("joy_show")
+node.create_subscription(Joy, "joy_raw", show, 10)
+print("Press one control at a time. Ctrl+C quits.", flush=True)
+try:
+    rclpy.spin(node)
+except (KeyboardInterrupt, ExternalShutdownException):
+    pass
+'
+docker compose exec bringup bash -c 'source /etc/bashrc_polimi && exec python3 -u -c "$0"' "$CODE"
+```
 
 ## Keyboard and Foxglove
 

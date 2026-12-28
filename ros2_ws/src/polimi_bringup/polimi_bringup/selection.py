@@ -24,6 +24,9 @@ SIM_CAR_ARGUMENTS: dict[str, str] = {'teleop_topic': 'teleop_key'}
 # Simulator only: joy_udp stands in for the car's joy_node (gamepad datagrams from the host).
 JOY_UDP: NodeId = {'package': 'polimi_bringup', 'executable': 'joy_udp', 'name': 'joy_udp'}
 JOY_PORT = '8770'
+# Car only: joy_node -> /joy_raw, the pad's own numbers -> joy_remap -> /joy, joy_reference.yaml's.
+JOY_REMAP: NodeId = {'package': 'polimi_bringup', 'executable': 'joy_remap', 'name': 'joy_remap'}
+JOY_RAW = ('joy', 'joy_raw')
 # Common layer: /joy -> joy_shaper -> /joy_shaped -> joy_teleop (the car's file) -> /teleop, on the car and in the simulator.
 JOY_SHAPER: NodeId = {'package': 'polimi_bringup', 'executable': 'joy_shaper', 'name': 'joy_shaper'}
 JOY_TELEOP: NodeId = {'package': 'joy_teleop', 'executable': 'joy_teleop', 'name': 'joy_teleop'}

@@ -2,10 +2,10 @@
 an emergency stop until Start, and the D-pad steps the speed and steering limits once per press."""
 import pytest
 
-from polimi_bringup.joy_shaping import arm, drive, next_estop, pressed, steer, step_limit
+from polimi_bringup.joy_shaping import arm, armed_after, drive, next_estop, pressed, steer, step_limit
 
-P = {'speed_axis': 1, 'steer_axis': 2, 'enable_button': 6, 'speed_scale': 5.0, 'throttle_axis': 5, 'brake_axis': 2,
-     'steer_source_axis': 0, 'enable_threshold': 0.05, 'max_reverse': 1.0, 'steer_deadzone': 0.05, 'steer_expo': 0.6}
+P = {'speed_axis': 1, 'steer_axis': 2, 'enable_button': 6, 'speed_scale': 5.0, 'drive_forward': 5,
+     'brake_and_reverse': 2, 'steer': 0, 'enable_threshold': 0.05, 'max_reverse': 1.0, 'steer_deadzone': 0.05, 'steer_expo': 0.6}
 REST = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0]   # sticks centred, both triggers released (+1), D-pad idle
 ARMED = (True, True)
 
@@ -97,6 +97,13 @@ def test_an_unarmed_trigger_does_not_drive() -> None:
     axes, buttons = run(pad(rt=0.5, lt=0.5), armed=(False, False))   # SDL's 0 before the first event: half travel
     assert speed(axes) == 0.0 and buttons[6] == 0
     assert not arm(False, 0.0) and arm(False, 1.0) and arm(True, -1.0)
+
+
+def test_a_gap_in_joy_disarms_the_triggers_since_it_may_be_another_pad() -> None:
+    assert armed_after(ARMED, 0.05) == ARMED   # the next message, at 20 Hz
+    assert armed_after(ARMED, 0.21) == (False, False)
+    axes, buttons = run(pad(rt=0.5, lt=0.0), armed=armed_after(ARMED, 1.0))   # a new pad's RT before its first event
+    assert speed(axes) == 0.0 and buttons[6] == 0
 
 
 def test_estop_latches_until_reset_and_clears_everything() -> None:

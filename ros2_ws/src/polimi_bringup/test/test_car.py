@@ -8,11 +8,12 @@ import re
 import pytest
 import yaml
 
-from polimi_bringup.car_config import camera_driver_file, camera_tf_arguments, laser_tf_arguments
+from polimi_bringup.car_config import camera_driver_file, camera_tf_arguments, gamepads_folder, laser_tf_arguments
 from polimi_bringup.selection import FOXGLOVE_VIEW, LIDAR_ARGUMENTS
 
 REPO = pathlib.Path(__file__).parents[4]
 CONFIG = REPO / 'ros2_ws' / 'config'
+REFERENCE = str(pathlib.Path(__file__).parents[1] / 'config' / 'joy_reference.yaml')
 JETSON = REPO / 'scripts' / 'jetson' / 'home' / 'jetson' / 'common.sh'
 CAR_LAUNCH = pathlib.Path(__file__).parents[1] / 'launch' / 'car.launch.py'
 HARDWARE = pathlib.Path(__file__).parents[2] / 'f1tenth_system' / 'polimi_car' / 'launch' / 'hardware.launch.py'
@@ -76,12 +77,15 @@ def test_a_missing_file_says_how_to_send_it(tmp_path: pathlib.Path) -> None:
         camera_driver_file(str(tmp_path))
     with pytest.raises(RuntimeError, match='laser_mount.yaml is missing: make jet-sync|sl450.yaml is missing: make jet-sync'):
         laser_tf_arguments(str(tmp_path))
+    with pytest.raises(RuntimeError, match='gamepads is missing: make jet-sync'):
+        gamepads_folder(str(tmp_path), REFERENCE)
 
 
 @repo_only
 def test_our_own_files_are_complete() -> None:
     laser_tf_arguments(str(CONFIG))
     camera_tf_arguments(str(CONFIG))
+    assert gamepads_folder(str(CONFIG), REFERENCE) == str(CONFIG / 'gamepads')
     assert yaml.safe_load((CONFIG / 'camera/gemini_335l_driver.yaml').read_text())['enumerate_net_device'] is False
 
 

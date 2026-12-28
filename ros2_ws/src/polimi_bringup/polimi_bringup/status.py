@@ -32,8 +32,8 @@ def report(nodes: Collection[str], rates: Mapping[str, float], frames: Collectio
     no_frames = sorted({'laser', 'camera_link'} - set(frames))
     return [
         _nodes('Mux', ['/ackermann_mux'], nodes),
-        _nodes('Gamepad nodes', ['/joy', '/joy_shaper', '/joy_teleop'], nodes),
-        (rates[JOY] > 0, 'Gamepad', 'connected' if rates[JOY] else 'no data on /joy: is it on?'),
+        _nodes('Gamepad nodes', ['/joy', '/joy_remap', '/joy_shaper', '/joy_teleop'], nodes),
+        (rates[JOY] > 0, 'Gamepad', 'connected' if rates[JOY] else 'no data on /joy: is it on, and has it a file in config/gamepads?'),
         _sensor('LiDAR', '/lidar/lidar', nodes, rates[SCAN], float(LIDAR_ARGUMENTS['lidar_rate']), 'scans'),
         _sensor('Camera', '/camera/camera', nodes, rates[CAMERA], camera_fps, 'images'),
         _sensor('IMU', '/camera/camera', nodes, rates[IMU], None, 'samples'),
