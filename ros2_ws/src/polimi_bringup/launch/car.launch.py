@@ -1,4 +1,4 @@
-"""hw:=car: the car's side of the car interface: its hardware (polimi_car, in the f1tenth_system fork) with our car's values,
+"""The car: the driving stack (common.launch.py) on its hardware (polimi_car, in the f1tenth_system fork) with our car's values,
 the measured mounts, and a view-only Foxglove bridge for make jet-view."""
 from __future__ import annotations
 
@@ -20,9 +20,11 @@ from polimi_bringup.selection import FOXGLOVE_VIEW, JOY_RAW, JOY_REMAP, RESPAWN
 def _setup(context: LaunchContext) -> Sequence[LaunchDescriptionEntity]:
     config_dir = os.path.expanduser(LaunchConfiguration('config_dir').perform(context))
     hardware = os.path.join(get_package_share_directory('polimi_car'), 'launch', 'hardware.launch.py')
-    reference = os.path.join(get_package_share_directory('polimi_bringup'), 'config', 'joy_reference.yaml')
+    bringup = get_package_share_directory('polimi_bringup')
+    reference = os.path.join(bringup, 'config', 'joy_reference.yaml')
     return [
-        # First: it checks the camera's file, and make jet-start takes a running bridge as proof that every file is good.
+        # These two first: they check their files, and make jet-start takes a running bridge as proof that every file is good.
+        IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(bringup, 'launch', 'common.launch.py'))),
         GroupAction([SetRemap(*JOY_RAW), IncludeLaunchDescription(PythonLaunchDescriptionSource(hardware), launch_arguments=[
             *lidar_arguments(config_dir).items(), ('camera_config', camera_driver_file(config_dir))])]),
         Node(**JOY_REMAP, parameters=[{'gamepads': gamepads_folder(config_dir, reference)}], output='screen', **RESPAWN),

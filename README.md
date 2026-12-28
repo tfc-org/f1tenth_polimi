@@ -42,7 +42,8 @@ f1tenth_polimi/
 │   ├── src/
 │   │   ├── f1tenth_system/   # Submodule: the car's hardware (our fork: upstream's drivers + polimi_car)
 │   │   ├── f1tenth_gym_ros/  # Submodule: the simulator (our fork: bridge + polimi_sim)
-│   │   └── polimi_bringup/   # The car interface (README), stack.launch.py hw:=sim|car, our mux.yaml
+│   │   ├── polimi_bringup/   # The car: the car interface (README), car.launch.py, the driving stack (common.launch.py), our mux.yaml
+│   │   └── polimi_sim_bringup/  # The simulator with the same driving stack: sim.launch.py. Not on the car
 │   ├── config/               # car/: the car's configs, for the car and the simulator; sim/: only the simulator's. No rebuild
 │   ├── maps/src/             # room world sources (demo_room); make_world writes next to them (git-ignored)
 │   └── runs/                 # lap CSVs from the simulator (git-ignored)
@@ -103,7 +104,8 @@ Runbooks:
 |---|---|
 | [Docker](docs/software/docker.md) | Services, networking, day-to-day commands, rebuilds, checking the Python code (`make lint`), car bringup, PyCharm interpreter, cleanup |
 | [Jetson](docs/software/jetson.md) | The car's computer: connect over USB-C (`make jet-ssh`), internet through the laptop, its image (`make jet-build`, `jet-push`, `jet-deploy`), a new one from scratch (`flash.sh`, then `make setup`), `make check`, the USB fixes, the LiDAR's address (`make lidar`), its drivers (`make jet-start`, `jet-stop`, `jet-status`), the running car in Foxglove (`make jet-view`), ports and power |
-| [Car interface](ros2_ws/src/polimi_bringup/README.md) | The topics and frames between the stack and the car or simulator, `stack.launch.py`, the mux |
+| [Car interface](ros2_ws/src/polimi_bringup/README.md) | The topics and frames between the stack and the car or simulator, `car.launch.py`, the driving stack (`common.launch.py`), the mux |
+| [Simulator bringup](ros2_ws/src/polimi_sim_bringup/README.md) | `sim.launch.py`: the simulator with the car's driving stack, the gamepad from the host, the tests that keep the two sides the same |
 | [Driving](docs/software/driving.md) | Driving by hand, the same on the car and in the simulator: inputs and mux priorities, gamepad controls (RT / LT / left stick, RB stop, D-pad limits), keyboard keys |
 | [Simulator](docs/software/simulator.md) | `simcar`: run, map / laser configs, room worlds, camera, evaluation, live parameters, Foxglove, `make joy`, reset |
 | [Simulator scripts](scripts/sim/README.md) | The host shortcuts behind `make sim`, `make teleop`, `make joy`, `make reset`, `make stop`, and the gate checks |

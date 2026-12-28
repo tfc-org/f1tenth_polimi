@@ -4,7 +4,7 @@ How to run the simulator: f1tenth_gym (`dev-jax`, JAX on the CPU) and f1tenth_gy
 
 ## Run
 
-One command, `simcar`, starts everything: the stack's common layer (the mux, from [`polimi_bringup`](../../ros2_ws/src/polimi_bringup/README.md)) and the simulator, as `stack.launch.py hw:=sim`. Build the workspace once before the first run.
+One command, `simcar`, starts everything: the car's driving stack (`common.launch.py`, from [`polimi_bringup`](../../ros2_ws/src/polimi_bringup/README.md)) and the simulator, as [`polimi_sim_bringup`](../../ros2_ws/src/polimi_sim_bringup/README.md)'s `sim.launch.py`. Build the workspace once before the first run.
 
 ```bash
 docker compose up -d arm
@@ -26,7 +26,7 @@ docker compose exec arm bash -c "source /etc/bashrc_polimi && simcar levine idea
 ```
 
 - From the host, the same in one line each: `bash scripts/sim/start.real.sh`, `start.ideal.sh`, `start.teleop.sh`, `reset.sh`, `stop.sh` (see [scripts/sim](../../scripts/sim/README.md)), or `make sim`, `make sim MODE=truth` (scan on the map), `make sim MODE=ideal`, `make teleop`, `make reset`, `make stop`, `make shell` from the root `Makefile`. Per-checkout defaults go in `local.mk` (see `local.mk.example`).
-- `simcar [map] [launch args]` is a shell function from `docker/ros/bashrc_polimi`. `map` is a file name in `sim/maps/` (ours or the defaults, below). It runs `ros2 launch polimi_bringup stack.launch.py hw:=sim` with `config_dir:=~/ws/config`; the rest passes through to `polimi_sim`'s `sim_car.launch.py`.
+- `simcar [map] [launch args]` is a shell function from `docker/ros/bashrc_polimi`. `map` is a file name in `sim/maps/` (ours or the defaults, below). It runs `ros2 launch polimi_sim_bringup sim.launch.py` with `config_dir:=~/ws/config`; the rest passes through to `polimi_sim`'s `sim_car.launch.py`.
 - The car only moves when commanded (teleop or `/drive`).
 - Stop: `Ctrl-C`.
 
@@ -222,5 +222,4 @@ docker compose exec arm bash \
 - `/cmd_vel` all zeros: wrong window focused or arrow keys.
 - Foxglove can't connect: sim not running, or another port (`FOXGLOVE_PORT`; the start line prints the one to use).
 - `simcar: command not found` or `/etc/bashrc_polimi: No such file or directory`: `docker compose restart arm` (see [docker.md](docker.md)).
-- `Package 'polimi_sim' not found`: build it, `cb`.
-- `hw:=sim needs polimi_sim: the simulator runs in the arm and x86 images`: started on the car, or `polimi_sim` not built; use `arm` / `x86`, then `cb`.
+- `Package 'polimi_sim_bringup' not found`, or `polimi_sim`: not built, `cb`.

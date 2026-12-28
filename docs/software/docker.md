@@ -39,7 +39,7 @@ Inside the container:
 ```bash
 cb [colcon args]                           # colcon build --symlink-install + source, e.g. cb --packages-select f1tenth_stack
 sauce                                      # re-source ROS + workspace
-simcar [map] [launch args]                 # the stack on the simulator (stack.launch.py hw:=sim), see simulator.md
+simcar [map] [launch args]                 # the stack on the simulator (polimi_sim_bringup's sim.launch.py), see simulator.md
 ```
 
 `cb` and `sauce` are shell functions, so they also work from a non-interactive shell:
@@ -82,7 +82,7 @@ A `package.xml` needs a rebuild because rosdep runs at build time. Bump `GYM_REF
 `make lint` checks style with `ruff` and types with `mypy`, in a container of its own that goes away at the end. It changes nothing, and fails if either finds something. The rules are in each package's `pyproject.toml`.
 
 - **`mypy` has to run in the image:** on the host it cannot see the ROS packages, so it misses real mistakes and reports false ones.
-- **`ruff` checks `polimi_bringup`, `polimi_car` and `polimi_sim`; `mypy` only the first two.** `polimi_sim` is in the simulator's own repo and has 37 `mypy` reports, nearly all about missing type hints in `rclpy` (28 December 2026).
+- **`ruff` checks `polimi_bringup`, `polimi_sim_bringup`, `polimi_car` and `polimi_sim`; `mypy` all but the last.** `polimi_sim` is in the simulator's own repo and has 37 `mypy` reports, nearly all about missing type hints in `rclpy` (28 December 2026).
 - **`This image has no mypy yet`:** the image is from before 28 December 2026. Rebuild it: `docker compose build arm` (`x86` on a PC).
 - The versions are pinned in the Dockerfile. Raise them on purpose: a new version finds new errors in old code.
 
@@ -112,24 +112,24 @@ docker compose build --no-cache arm        # from scratch
 docker compose up -d --force-recreate arm  # use the new image
 ```
 
-**`can't copy '…/build/<package>/…': doesn't exist or not a regular file`:** a file of that package moved or was deleted, and the old build still links to it. Delete that package's build once, then build again. After the config split (`ros2_ws/config/car` and `sim`), every laptop needs it for `polimi_sim`:
+**`can't copy '…/build/<package>/…': doesn't exist or not a regular file`:** a file of that package moved or was deleted, and the old build still links to it. Delete that package's build once, then build again. Every laptop needs it once for `polimi_sim`, after the config split (`ros2_ws/config/car` and `sim`), and once for `polimi_bringup`, after the simulator's launch code moved to `polimi_sim_bringup`. Stop the container first (`make stop`): one that still runs keeps the old `simcar`.
 
 ```bash
-docker compose run --rm --no-deps arm bash -c 'rm -rf ~/ws/{build,install}/polimi_sim'   # x86 on a PC
+docker compose run --rm --no-deps arm bash -c 'rm -rf ~/ws/{build,install}/{polimi_sim,polimi_bringup}'   # x86 on a PC
 ```
 
 ## Car bringup (`jet`)
 
 Connecting to the Jetson and setting it up comes first: [Jetson](jetson.md). Its `make setup` installs Docker with the NVIDIA runtime. Then, on the laptop, `git pull` and `make jet-sync jet-build jet-push jet-deploy`: that [builds the car's image and starts it](jetson.md#update-the-car).
 
-The car's image is the target `car` of the same Dockerfile. It holds our code already built, the ROS packages and shell tools of `dev`, and no simulator. **Nothing can be compiled in it:** headers, static libraries, the compilers' own files and the manuals are left out, about 1 GB. An apt package gets in through the `exec_depend` of one of our `package.xml` files, or through `SHARED_PACKAGES` at the top of the Dockerfile, which `dev` installs too. The build stops if a library is missing. Its compose file is [`scripts/jetson/home/f1tenth/docker-compose.yaml`](../../scripts/jetson/home/f1tenth/docker-compose.yaml), in `~/f1tenth` on the Jetson. **The commands below run in that folder.** There is no code to edit and no `cb` in this container, and no noVNC on the car: use Foxglove.
+The car's image is the target `car` of the same Dockerfile. It holds our code already built, the ROS packages and shell tools of `dev`, and no simulator: `make jet-build` leaves out the simulator's submodule and `polimi_sim_bringup`. **Nothing can be compiled in it:** headers, static libraries, the compilers' own files and the manuals are left out, about 1 GB. An apt package gets in through the `exec_depend` of one of our `package.xml` files, or through `SHARED_PACKAGES` at the top of the Dockerfile, which `dev` installs too. The build stops if a library is missing. Its compose file is [`scripts/jetson/home/f1tenth/docker-compose.yaml`](../../scripts/jetson/home/f1tenth/docker-compose.yaml), in `~/f1tenth` on the Jetson. **The commands below run in that folder.** There is no code to edit and no `cb` in this container, and no noVNC on the car: use Foxglove.
 
 Two containers run on it, from the same image. Both start by themselves after a reboot:
 
 | Container | Runs | Restarted by |
 |---|---|---|
 | `jet` | The Zenoh router, by which the nodes find each other, and a place for a shell: `docker compose exec jet bash` | `make jet-deploy` |
-| `bringup` | Everything the car runs: `ros2 launch polimi_bringup stack.launch.py hw:=car` | `make jet-start`, `make jet-deploy`, and Docker if the whole launch ends |
+| `bringup` | Everything the car runs: `ros2 launch polimi_bringup car.launch.py` | `make jet-start`, `make jet-deploy`, and Docker if the whole launch ends |
 
 **What the bringup starts today:** the LiDAR, the camera with its IMU, the mounts' transforms, the gamepad chain, the command mux, and a view-only Foxglove bridge ([list](../../ros2_ws/src/polimi_bringup/README.md#start)). **No motor driver yet:** nothing can move the car. The VESC, `/odom`, SLAM, localization and the controller join with the real car.
 

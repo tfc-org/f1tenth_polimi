@@ -63,7 +63,8 @@ echo x >"$T/hub/vesc/vesc.cpp"; commit "$T/hub/vesc" vesc >/dev/null
 echo x >"$T/hub/sim/gym.py"; commit "$T/hub/sim" sim >/dev/null
 git -C "$T/hub/f1tenth_system" submodule --quiet add "$T/hub/vesc" vesc; commit "$T/hub/f1tenth_system" drivers >/dev/null
 hub=$T/hub/ours
-mkdir -p "$hub/docker/ros" "$hub/scripts" "$hub/ros2_ws/config/car" "$hub/ros2_ws/config/sim"
+mkdir -p "$hub/docker/ros" "$hub/scripts" "$hub/ros2_ws/config/car" "$hub/ros2_ws/config/sim" "$hub"/ros2_ws/src/polimi_{,sim_}bringup
+echo x >"$hub/ros2_ws/src/polimi_bringup/package.xml"; echo x >"$hub/ros2_ws/src/polimi_sim_bringup/package.xml"
 echo x >"$hub/ros2_ws/config/car/body.yaml"; echo x >"$hub/ros2_ws/config/sim/gym.yaml"
 cp -R "$src" "$hub/scripts/jetson"
 cp -R "$src/../sim" "$hub/scripts/sim"
@@ -86,6 +87,8 @@ t "build: the latest main" build
 t "  is GitHub's, not this folder's" built "$second"
 t "  with the drivers and their submodule" has f1tenth_system/vesc/vesc.cpp
 t "  without the simulator" fails has gym.py
+t "  without the package that starts it" fails has polimi_sim_bringup
+t "  with the car's own" has polimi_bringup/package.xml
 t "  without what is not committed" fails has not_committed
 t "  with the commit's title and a date" logged 'f1tenth.built=20.* f1tenth.title=merged by a teammate'
 t "  this folder did not move" test "$(git rev-parse HEAD)" = "$first"

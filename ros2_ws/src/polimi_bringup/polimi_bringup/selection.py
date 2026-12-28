@@ -18,12 +18,6 @@ class Respawn(TypedDict):
 # A program of ours that crashes starts again alone.
 RESPAWN: Respawn = {'respawn': True, 'respawn_delay': 2.0}
 MUX: NodeId = {'package': 'ackermann_mux', 'executable': 'ackermann_mux', 'name': 'ackermann_mux'}
-HARDWARE: dict[str, str] = {'car': 'car.launch.py', 'sim': 'sim.launch.py'}
-# Keyboard and Foxglove teleop enter the mux below the gamepad, which owns /teleop as on the car.
-SIM_CAR_ARGUMENTS: dict[str, str] = {'teleop_topic': 'teleop_key'}
-# Simulator only: joy_udp stands in for the car's joy_node (gamepad datagrams from the host).
-JOY_UDP: NodeId = {'package': 'polimi_bringup', 'executable': 'joy_udp', 'name': 'joy_udp'}
-JOY_PORT = '8770'
 # Car only: joy_node -> /joy_raw, the pad's own numbers -> joy_remap -> /joy, joy_reference.yaml's.
 JOY_REMAP: NodeId = {'package': 'polimi_bringup', 'executable': 'joy_remap', 'name': 'joy_remap'}
 JOY_RAW = ('joy', 'joy_raw')
@@ -39,23 +33,3 @@ FOXGLOVE_VIEW: dict[str, object] = {
     'address': FOXGLOVE_ADDRESS[0], 'port': FOXGLOVE_ADDRESS[1],
     'capabilities': ['connectionGraph'], 'topic_whitelist': [r'(?!.*/image_raw$).*'],
 }
-
-
-def hardware_launch(hw: str) -> str:
-    """The hardware launch file for hw:=, checked before stack.launch.py starts the mux."""
-    if hw not in HARDWARE:
-        raise RuntimeError(f"hw must be 'car' or 'sim', not '{hw}'")
-    if hw == 'sim':
-        sim_car_launch_file()
-    return HARDWARE[hw]
-
-
-def sim_car_launch_file() -> str:
-    """polimi_sim's sim_car.launch.py, looked up only for hw:=sim: the jet image has no simulator."""
-    from ament_index_python.packages import get_package_share_directory
-
-    try:
-        share = get_package_share_directory('polimi_sim')
-    except KeyError as ex:
-        raise RuntimeError('hw:=sim needs polimi_sim: the simulator runs in the arm and x86 images') from ex
-    return f'{share}/launch/sim_car.launch.py'

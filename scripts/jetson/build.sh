@@ -23,6 +23,7 @@ git -C "$tmp" -c advice.detachedHead=false checkout -q "$commit"
 # Only the drivers: without the simulator's submodule, the simulator is not in the image.
 git -C "$tmp" submodule update -q --init --recursive ros2_ws/src/f1tenth_system ||
     die "cannot get the drivers (f1tenth_system) of $short from GitHub, see above. Is their commit pushed?"
+rm -rf "$tmp/ros2_ws/src/polimi_sim_bringup"   # it starts the simulator
 
 case $arch in
 aarch64 | arm64) ;;

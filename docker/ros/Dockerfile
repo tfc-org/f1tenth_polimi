@@ -2,7 +2,7 @@
 #   dev  Mac and PC, built by docker-compose.yaml: tools, simulator, RViz. ros2_ws/src is bind-mounted at run time;
 #        rebuild when a package.xml changes
 #   car  only what runs on the car, plus our code already built. Only make jet-build builds it: from a checkout
-#        without the simulator's submodule
+#        without the simulator's submodule and polimi_sim_bringup
 ARG ROS_DISTRO=jazzy
 # In both images: tools, the middleware, mapping and localization. What a package.xml of ours asks for comes by itself.
 ARG SHARED_PACKAGES="sudo git tmux nano less wget jq net-tools joystick python3-pip \
