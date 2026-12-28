@@ -1,5 +1,5 @@
 # demo_room: a PLACEHOLDER world, not the real room or track (TDD_Gym S-04). make_world turns it into
-# ros2_ws/maps/demo_room/ and ros2_ws/config/maps/demo_room.yaml; simcar demo_room does it at every start.
+# ros2_ws/maps/demo_room/ and ros2_ws/config/sim/maps/demo_room.yaml; simcar demo_room does it at every start.
 # Lengths in m, angles in degrees, colours rgb 0-255, coordinates in sim_world.
 room:
   outline: [[0.0, 0.0], [10.0, 0.0], [10.0, 8.0], [0.0, 8.0]]

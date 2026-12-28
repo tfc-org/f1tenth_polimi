@@ -50,7 +50,7 @@ def test_an_action_left_out_of_the_profile_is_refused() -> None:
         positions({a: c for a, c in CONTROLS.items() if a != 'emergency_stop'}, REFERENCE)
 
 
-@pytest.mark.parametrize('folder', ['ros2_ws/config/gamepads', 'scripts/sim/gamepads'])
+@pytest.mark.parametrize('folder', ['ros2_ws/config/car/gamepads', 'scripts/sim/gamepads'])
 def test_our_own_files_give_the_reference(folder: str) -> None:
     if not (REPO / folder).exists():
         pytest.skip('only src is mounted')

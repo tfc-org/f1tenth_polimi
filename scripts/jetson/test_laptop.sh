@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests build.sh and push.sh with real git repos and a fake docker, ssh and curl. Needs only git and bash:
+# Tests build.sh, push.sh and the Makefile's jet- commands with real git repos and a fake docker, ssh and curl. Needs only git and bash:
 #   bash scripts/jetson/test_laptop.sh
 set -euo pipefail
 
@@ -49,6 +49,7 @@ case "$*" in
 *"-O forward"*) echo 40000 ;;
 *"id -un"*) cat "$T/who" ;;
 *"docker pull"*) [ ! -e "$T/pull_fails" ] ;;
+*"mkdir .jet-sync"*) tar -tf - >"$T/sent" ;;
 esac
 S
 printf '#!/bin/bash\n' >"$T/bin/curl"
@@ -62,7 +63,8 @@ echo x >"$T/hub/vesc/vesc.cpp"; commit "$T/hub/vesc" vesc >/dev/null
 echo x >"$T/hub/sim/gym.py"; commit "$T/hub/sim" sim >/dev/null
 git -C "$T/hub/f1tenth_system" submodule --quiet add "$T/hub/vesc" vesc; commit "$T/hub/f1tenth_system" drivers >/dev/null
 hub=$T/hub/ours
-mkdir -p "$hub/docker/ros" "$hub/scripts"
+mkdir -p "$hub/docker/ros" "$hub/scripts" "$hub/ros2_ws/config/car" "$hub/ros2_ws/config/sim"
+echo x >"$hub/ros2_ws/config/car/body.yaml"; echo x >"$hub/ros2_ws/config/sim/gym.yaml"
 cp -R "$src" "$hub/scripts/jetson"
 cp -R "$src/../sim" "$hub/scripts/sim"
 cp "$src/../../Makefile" "$hub"
@@ -150,6 +152,12 @@ t "make: build, push and deploy without SHA" make -s jet-build jet-push jet-depl
 t "  build it" built "$fourth"
 t "  push it" logged "docker tag .* f1tenth_car:$fourth"
 t "  deploy it" logged "deploy.sh \"$fourth\""
+
+: >"$T/log"
+t "make: sync" make -s jet-sync >"$T/out" 2>&1
+t "  sends the car's config" grep -qx 'config/car/body.yaml' "$T/sent"
+t "  and not the simulator's" fails grep 'config/sim' "$T/sent"
+t "  with the scripts" grep -qx 'jetson/sync.sh' "$T/sent"
 
 : >"$T/log"
 t "make: start and stop" make -s jet-start jet-stop >"$T/out" 2>&1

@@ -1,0 +1,4 @@
+# Other camera modes the simulator can draw, picked with camera_profile:=<name>. Without it: the car's mode, car/camera.yaml.
+# Lens values: car/camera_calibration.yaml's for the same size, unless fx, fy, cx, cy and d are given here.
+profiles:
+  720p30: {width: 1280, height: 720, rate_hz: 30.0}

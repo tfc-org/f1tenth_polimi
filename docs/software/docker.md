@@ -112,6 +112,12 @@ docker compose build --no-cache arm        # from scratch
 docker compose up -d --force-recreate arm  # use the new image
 ```
 
+**`can't copy '…/build/<package>/…': doesn't exist or not a regular file`:** a file of that package moved or was deleted, and the old build still links to it. Delete that package's build once, then build again. After the config split (`ros2_ws/config/car` and `sim`), every laptop needs it for `polimi_sim`:
+
+```bash
+docker compose run --rm --no-deps arm bash -c 'rm -rf ~/ws/{build,install}/polimi_sim'   # x86 on a PC
+```
+
 ## Car bringup (`jet`)
 
 Connecting to the Jetson and setting it up comes first: [Jetson](jetson.md). Its `make setup` installs Docker with the NVIDIA runtime. Then, on the laptop, `git pull` and `make jet-sync jet-build jet-push jet-deploy`: that [builds the car's image and starts it](jetson.md#update-the-car).
@@ -182,7 +188,7 @@ It listens to the running car for 5 s and prints one line for each part. It exit
 ```text
   OK    Mux            running
   OK    Gamepad nodes  running
-  FAIL  Gamepad        no data on /joy: is it on, and has it a file in config/gamepads?
+  FAIL  Gamepad        no data on /joy: is it on, and has it a file in config/car/gamepads?
   OK    LiDAR          scans at 40 Hz
   FAIL  Camera         no images: check its power and cable, then make jet-start
   OK    IMU            samples at 200 Hz
@@ -205,7 +211,7 @@ make jet-view
 
 It forwards the bridge's port over SSH and opens Foxglove. It starts and stops nothing on the car: `Ctrl+C` closes the view, the car goes on.
 
-- **First time, and after the layout changes in the repo:** in Foxglove, **Layouts → Import from file** → `ros2_ws/config/foxglove/sensors.json`.
+- **First time, and after the layout changes in the repo:** in Foxglove, **Layouts → Import from file** → `ros2_ws/config/car/foxglove/sensors.json`.
 
 | Panel | Topic | Notes |
 |---|---|---|

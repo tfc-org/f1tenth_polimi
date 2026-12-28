@@ -19,7 +19,7 @@ cb() {
 #   simcar spielberg debug_map_to_odom:=truth
 #   simcar spielberg lidar:=sl450
 #   simcar spielberg ideal:=true      -> no imperfections, to compare
-# The first argument is a map: a file name in maps/ of ~/ws/config or polimi_sim's defaults. The rest goes straight to ros2 launch.
+# The first argument is a map: a file name in sim/maps/ of ~/ws/config or polimi_sim's defaults. The rest goes straight to ros2 launch.
 # The bare simulator, no mux, teleop straight to /ackermann_cmd: ros2 launch polimi_sim sim_car.launch.py.
 simcar() {
     local map="spielberg"

@@ -43,7 +43,7 @@ f1tenth_polimi/
 │   │   ├── f1tenth_system/   # Submodule: the car's hardware (our fork: upstream's drivers + polimi_car)
 │   │   ├── f1tenth_gym_ros/  # Submodule: the simulator (our fork: bridge + polimi_sim)
 │   │   └── polimi_bringup/   # The car interface (README), stack.launch.py hw:=sim|car, our mux.yaml
-│   ├── config/               # our car's configs (laser and camera mounts, body, laser, camera), a Foxglove layout and generated maps, no rebuild
+│   ├── config/               # car/: the car's configs, for the car and the simulator; sim/: only the simulator's. No rebuild
 │   ├── maps/src/             # room world sources (demo_room); make_world writes next to them (git-ignored)
 │   └── runs/                 # lap CSVs from the simulator (git-ignored)
 └── scripts/              # setup_git.sh, sim/ (start, teleop, gamepad, reset, stop the simulator), jetson/ (flash, set up and update the Jetson, what is in its home)
@@ -53,7 +53,7 @@ f1tenth_polimi/
 
 Everything runs in Docker; nothing is installed on the host besides Docker itself.
 
-**Machine.** "Runs" means the physics holds about 100 Hz. Only an M4 Pro (48 GB, 10 CPUs to Docker) has been measured: physics at 99.8 Hz or more with the camera on, 5.45 ms per camera frame. The other rows are estimates from that run.
+**Machine.** "Runs" means the physics holds about 100 Hz. Only an M4 Pro (48 GB, 10 CPUs to Docker) has been measured: physics at 99.8 Hz or more with the camera on, 4.1 ms per camera frame at 848×480, 60 Hz (28 Dec 2026). The other rows are estimates from that run.
 
 | Use | CPUs for Docker | Host RAM | For example |
 |---|---|---|---|

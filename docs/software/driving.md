@@ -52,7 +52,7 @@ simulator  gamepad ─> joy_bridge.py ─ UDP ─> joy_udp ─ /joy ─> joy_sha
 | File | Says | Reaches the car with |
 |---|---|---|
 | [`joy_shaper.yaml`](../../ros2_ws/src/polimi_bringup/config/joy_shaper.yaml), `controls` | The driving profile: which control does what, by name, e.g. `drive_forward: RT` | A new image: [`make jet-build jet-push jet-deploy`](jetson.md#update-the-car) |
-| [`ros2_ws/config/gamepads/`](../../ros2_ws/config/gamepads) | One file per pad: its ID and the numbers it sends on the Jetson | `make jet-sync jet-start` |
+| [`ros2_ws/config/car/gamepads/`](../../ros2_ws/config/car/gamepads) | One file per pad: its ID and the numbers it sends on the Jetson | `make jet-sync jet-start` |
 | [`scripts/sim/gamepads/`](../../scripts/sim/gamepads) | The same for a pad on a Mac | Never |
 | [`joy_reference.yaml`](../../ros2_ws/src/polimi_bringup/config/joy_reference.yaml) | What each number in `/joy` means. Not to be changed for a pad or a profile | A new image |
 
@@ -78,7 +78,7 @@ Keep the motor driver disconnected until every control is checked.
 
 1. **ID.** Connect it. On the Jetson (`make jet-ssh`), the log gives the ID: `cd ~/f1tenth && docker compose logs bringup | grep joy_remap | tail -1`. On a Mac, `make joy` prints it.
 2. **Numbers.** On a Mac, `make joy JOY_ARGS=--show`. On the Jetson, press both triggers fully once, then paste the block below: it prints one line per press, e.g. `button 5` or `axis 2 -`, and changes nothing.
-3. **File.** Copy one in `ros2_ws/config/gamepads/` (or `scripts/sim/gamepads/` for a Mac), and change `name`, `id` and the numbers. Every control must be there; `none` for one the pad does not have.
+3. **File.** Copy one in `ros2_ws/config/car/gamepads/` (or `scripts/sim/gamepads/` for a Mac), and change `name`, `id` and the numbers. Every control must be there; `none` for one the pad does not have.
 4. **Send it** to the car: `make jet-sync jet-start`.
 5. **Check** each control, RB first: the log says `EMERGENCY STOP`.
 

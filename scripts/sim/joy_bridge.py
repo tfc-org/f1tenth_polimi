@@ -21,7 +21,7 @@ from polimi_bringup.gamepads import convert, load_controls, load_gamepads, load_
 
 CONFIG = ROOT / 'ros2_ws' / 'src' / 'polimi_bringup' / 'config'
 # macOS numbers a pad in its own way. On Linux the numbers should be the Jetson's, so its files are used.
-GAMEPADS = ROOT / ('scripts/sim/gamepads' if sys.platform == 'darwin' else 'ros2_ws/config/gamepads')
+GAMEPADS = ROOT / ('scripts/sim/gamepads' if sys.platform == 'darwin' else 'ros2_ws/config/car/gamepads')
 DEADZONE = 0.01  # the car's joy_teleop.yaml
 RATE_HZ = 20.0  # the car's autorepeat_rate: joy_teleop publishes once per /joy, so a held stick must keep sending
 

@@ -258,7 +258,7 @@ DEC-15 & Localization needs wheel odometry and the LiDAR; every other sensor is 
 % ============================================================================
 \section{Data}
 % ============================================================================
-The measured car lives in \code{ros2\_ws/config/}, written once and read by both the car and the simulator. The simulator fork's defaults only fill gaps and never hold our measurements; it logs where each value came from.
+The measured car lives in \code{ros2\_ws/config/car/}, written once and read by both the car and the simulator. \code{ros2\_ws/config/sim/} is only the simulator's: \code{make jet-sync} does not send it, and the car's launch files never read it. The simulator fork's defaults only fill gaps and never hold our measurements; it logs where each value came from.
 
 \begin{tabularx}{\textwidth}{@{}L{5.6cm} L{2.6cm} Y@{}}
 \toprule
@@ -267,13 +267,16 @@ The measured car lives in \code{ros2\_ws/config/}, written once and read by both
 \endhead
 \code{config/car/laser\_mount.yaml} & car bringup, simulator & \code{base\_link}\arrowto\code{laser}, where the sensor sits and its front points: today f1tenth's defaults 0.27, 0, 0.11\,m, [MEASURE] on the car. The TF's yaw is this yaw minus \code{front\_deg} \\
 \code{config/car/camera\_mount.yaml} & car bringup, simulator & \code{base\_link}\arrowto\code{camera\_link} \\
-\code{config/lidar/sl450.yaml} & simulator & SL450 model: 40\,Hz, 270\textdegree, 0.2\textdegree, front at 180\textdegree\ (\code{front\_deg}, also for the car bringup), ranges 0.05--25\,m, noise, dropout \\
-\code{config/camera/gemini\_335l\_driver.yaml} & car bringup & what the camera driver runs with: 848\x480 at 60\,Hz YUYV for now, depth off, IMU on; an unknown name stops the launch \\
-\code{config/maps/*.yaml} \tbd & simulator & our track maps; until then the fork's \code{polimi\_sim/config/defaults/maps/} (\code{spielberg}, \code{levine}) \\
+\code{config/car/lidar.yaml} & car bringup, simulator & the SL450's address (car only), rate, 40\,Hz, and front, 180\textdegree\ (\code{front\_deg}) \\
+\code{config/sim/lidar/sl450.yaml} & simulator & the rest of the SL450 model: 270\textdegree, 0.2\textdegree, ranges 0.05--25\,m, noise, dropout \\
+\code{config/car/camera.yaml} & car bringup, simulator & what the camera driver runs with: 848\x480 at 60\,Hz YUYV for now, depth off, IMU on; an unknown name stops the launch. The simulator reads the size and the rate \\
+\code{config/car/}\allowbreak\code{camera\_calibration.yaml} & simulator & the camera's factory lens values for each size; the real driver publishes its own \\
+\code{config/sim/camera/*.yaml} & simulator & other camera modes it can draw (\code{TDD\_Gym}) \\
+\code{config/sim/maps/*.yaml} \tbd & simulator & our track maps; until then the fork's \code{polimi\_sim/config/defaults/sim/maps/} (\code{spielberg}, \code{levine}) \\
 \code{maps/} & SLAM, AMCL & saved room maps \\
 \code{polimi\_bringup/config/joy\_shaper.yaml} & joystick shaping & which control does what, by name; speed, reverse and steering limits, steering deadzone and expo; axes, scale and enable button checked against \code{joy\_teleop.yaml} by a test \\
 \code{polimi\_bringup/config/joy\_reference.yaml} & \code{joy\_remap}, \code{joy\_shaper}, \code{make joy} & what each number in \code{/joy} means \\
-\code{config/gamepads/*.yaml} & \code{joy\_remap} & one file per gamepad: its ID and its own numbers on the Jetson; a wrong one stops the launch \\
+\code{config/car/gamepads/*.yaml} & \code{joy\_remap} & one file per gamepad: its ID and its own numbers on the Jetson; a wrong one stops the launch \\
 \code{polimi\_bringup/config/mux.yaml} & mux & priorities (joystick 100, keyboard 90, autonomy 10), timeouts (0.2\,s); the locks with OI-09 \planned \\
 \code{polimi\_bringup/config/} slam, amcl, ekf \planned & logic & node parameters \\
 \code{vesc.yaml} (\code{f1tenth\_stack}) & VESC driver & gains, servo offset, wheelbase \\
@@ -543,7 +546,7 @@ As in \code{RASD\_F1tenth}: AC-V1-01 to 05 for the base platform, AC-V2-B for th
 \endhead
 T-01 & Deadman and e-stop in the simulator & Docker Desktop on macOS has no USB or Bluetooth passthrough, so there is no joystick in the container. Built (18 Dec 2026): \code{make joy} reads a gamepad on the host with SDL and sends it over UDP to \code{joy\_udp}, which publishes \code{/joy} as \code{joy\_node} would; the common layer's \code{joy\_shaper} and the car's \code{joy\_teleop} run on it (DEC-14). When the host stops sending, \code{/joy} stops and the mux drops the input. Open: SDL on macOS numbers the pad's buttons and axes differently from Linux; matched with \code{JOY\_ARGS} once \code{/joy} is read on the Jetson with the same pad. \\
 T-02 & Camera and IMU topic names & Done (24 Dec 2026): checked on the bench with \code{orbbec\_camera} 2.10.7 and camera firmware 1.4.60. Image \code{/camera/color/image\_raw} (\code{rgb8}) and \code{/camera/color/camera\_info}, frame \code{camera\_color\_optical\_frame}, the names the simulator uses. IMU \code{/camera/gyro\_accel/sample}, frame \code{camera\_accel\_gyro\_optical\_frame}, about 202\,Hz; it needs \code{enable\_accel}, \code{enable\_gyro} and \code{enable\_sync\_output\_accel\_gyro} set to true, and gives no orientation (covariance $-1$). \textbf{One thing the stack must handle:} IMU messages arrive in bursts, 0 to 18\,ms apart, so use the time in the header, not the arrival time. \\
-T-03 & LiDAR topic, frame and rate & Done (24 Dec 2026): checked on the bench with \code{orbbec\_camera} 2.10.7. \code{/lidar/scan/points}, frame \code{lidar\_lidar\_frame}, 40\,Hz with \code{lidar\_rate:=40}, 1350 beams. \code{polimi\_car} remaps the topic to \code{/scan} and sets \code{lidar\_frame\_id} to \code{laser}, \code{lidar\_rate} to 40 and \code{lidar\_format} to \code{LIDAR\_SCAN}. \textbf{Two things the stack must handle:} the driver counts angles from the sensor's cable, so the scan runs from 45\textdegree\ to 315\textdegree\ and the front is at 180\textdegree\ (counter-clockwise, not mirrored); and a beam with no echo is 0.0, not infinity. The simulator does the same (\code{front\_deg} and \code{no\_return\_value} in \code{config/lidar/sl450.yaml}), and \code{car.launch.py} turns the \code{laser} frame by \code{front\_deg}. \\
+T-03 & LiDAR topic, frame and rate & Done (24 Dec 2026): checked on the bench with \code{orbbec\_camera} 2.10.7. \code{/lidar/scan/points}, frame \code{lidar\_lidar\_frame}, 40\,Hz with \code{lidar\_rate:=40}, 1350 beams. \code{polimi\_car} remaps the topic to \code{/scan} and sets \code{lidar\_frame\_id} to \code{laser}, \code{lidar\_rate} to 40 and \code{lidar\_format} to \code{LIDAR\_SCAN}. \textbf{Two things the stack must handle:} the driver counts angles from the sensor's cable, so the scan runs from 45\textdegree\ to 315\textdegree\ and the front is at 180\textdegree\ (counter-clockwise, not mirrored); and a beam with no echo is 0.0, not infinity. The simulator does the same (\code{front\_deg} in \code{config/car/lidar.yaml}, \code{no\_return\_value} in \code{config/sim/lidar/sl450.yaml}), and \code{car.launch.py} turns the \code{laser} frame by \code{front\_deg}. \\
 T-04 & Confirm DEC-03 to DEC-10 & Done (11 Dec 2026): all confirmed. DEC-08 had been decided to follow the Jazzy migration (8 Nov 2026). With DEC-06, \code{RASD\_F1tenth} C-022 is reworded, again on 28 Dec 2026. \\
 T-05 & Wheelbase & \code{vesc.yaml} has 0.25\,m, the simulated odometry the gym's 0.3302\,m. Measure the car and align both. \\
 T-06 & Mount measurements [MEASURE] & \code{laser\_mount.yaml} holds f1tenth's defaults; the camera mount comes from the calibration procedure (FR-DRV-005). \\

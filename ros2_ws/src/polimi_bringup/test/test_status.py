@@ -11,7 +11,8 @@ FRAMES = {'laser', 'camera_link', 'camera_color_frame'}
 
 
 def _faults(change: dict[str, Any]) -> dict[str, str]:
-    good_car: dict[str, Any] = {'nodes': NODES, 'rates': RATES, 'frames': FRAMES, 'bridge': True, 'camera_fps': 60.0}
+    good_car: dict[str, Any] = {'nodes': NODES, 'rates': RATES, 'frames': FRAMES, 'bridge': True, 'lidar_rate': 40.0,
+                                'camera_fps': 60.0}
     return {name: text for good, name, text in report(**(good_car | change)) if not good}
 
 
@@ -23,7 +24,7 @@ def test_a_car_that_works_has_no_fault() -> None:
     ({'nodes': NODES - {'/ackermann_mux'}}, 'Mux', 'not running: /ackermann_mux'),
     ({'nodes': NODES - {'/joy_shaper'}}, 'Gamepad nodes', 'not running: /joy_shaper'),
     ({'nodes': NODES - {'/joy_remap'}}, 'Gamepad nodes', 'not running: /joy_remap'),
-    ({'rates': {**RATES, JOY: 0.0}}, 'Gamepad', 'no data on /joy: is it on, and has it a file in config/gamepads?'),
+    ({'rates': {**RATES, JOY: 0.0}}, 'Gamepad', 'no data on /joy: is it on, and has it a file in config/car/gamepads?'),
     ({'nodes': NODES - {'/lidar/lidar'}}, 'LiDAR', 'its driver does not run: make jet-start'),
     ({'rates': {**RATES, SCAN: 0.0}}, 'LiDAR', 'no scans: check its power and cable, then make jet-start'),
     ({'rates': {**RATES, SCAN: 20.0}}, 'LiDAR', 'scans at 20 Hz, want 40'),

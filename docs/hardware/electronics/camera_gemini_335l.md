@@ -6,17 +6,18 @@ State on 27 December 2026: connected to the Jetson over USB 3, colour image and 
 
 ## Settings
 
-They are in [`ros2_ws/config/camera/gemini_335l_driver.yaml`](../../../ros2_ws/config/camera/gemini_335l_driver.yaml), the only place. The car starts with 848×480 at 60 Hz, YUYV.
+They are in [`ros2_ws/config/car/camera.yaml`](../../../ros2_ws/config/car/camera.yaml), the only place. The car starts with 848×480 at 60 Hz, YUYV.
 
 | To change them | Do |
 |---|---|
 | For good | Edit the file in the repo, then `make jet-sync jet-start` |
-| For a quick trial | On the Jetson, edit `~/f1tenth/config/camera/gemini_335l_driver.yaml`, then `make jet-start` on the laptop. The next `make jet-sync` replaces it, and keeps yours as `config.<date>` |
+| For a quick trial | On the Jetson, edit `~/f1tenth/config/car/camera.yaml`, then `make jet-start` on the laptop. The next `make jet-sync` replaces it, and keeps yours as `config.<date>` |
 
 - Any argument of the driver's launch file can be added, for example `color_exposure` or `color_gain`. The list, in a container: `ros2 launch orbbec_camera gemini_330_series.launch.py --show-args`.
 - A **name** the driver does not know stops the bringup, and the message says which. The driver alone would ignore it in silence.
 - A **value** the camera does not have, such as 1280×720 YUYV at 60 Hz, is not checked by us: see the driver's log, `docker compose logs bringup` in `~/f1tenth`.
-- [`gemini_335l.yaml`](../../../ros2_ws/config/camera/gemini_335l.yaml), next to it, describes the camera to the **simulator**, which still draws 1280×720 at 30 Hz. Its lens values are our camera's factory calibration for that size, read from `/camera/color/camera_info`; those for 848×480 are not read yet.
+- The **simulator** draws the same size and rate, from the same file. For that it needs the lens values of that size, in [`camera_calibration.yaml`](../../../ros2_ws/config/car/camera_calibration.yaml): our camera's factory calibration, read from `/camera/color/camera_info`. It has 848×480 and 1280×720. For another size, start the car with it, run `ros2 topic echo --once /camera/color/camera_info`, and add the size there; without it the simulator stops and names the size.
+- The simulator can draw another mode while the car's file stays as it is: [Configs](../../software/simulator.md#configs).
 
 ## Colour modes
 
