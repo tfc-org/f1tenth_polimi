@@ -7,10 +7,13 @@ from typing import Any
 
 import yaml
 
+from polimi_bringup.gamepads import load_gamepads, load_reference
+
 CAMERA_DRIVER = 'camera/gemini_335l_driver.yaml'
 LASER_MOUNT = 'car/laser_mount.yaml'
 CAMERA_MOUNT = 'car/camera_mount.yaml'
 LIDAR = 'lidar/sl450.yaml'
+GAMEPADS = 'gamepads'
 MOUNT_KEYS = ('x', 'y', 'z', 'roll', 'pitch', 'yaw')
 
 
@@ -30,6 +33,15 @@ def camera_driver_file(config_dir: str) -> str:
     """The camera driver's file. polimi_car checks the names in it."""
     _load(config_dir, CAMERA_DRIVER)   # a missing one stops here, with a message that says how to send it
     return os.path.join(config_dir, CAMERA_DRIVER)
+
+
+def gamepads_folder(config_dir: str, reference: str) -> str:
+    """The gamepads' files, all checked: a wrong one stops the launch, also for a pad that is not connected."""
+    folder = os.path.join(config_dir, GAMEPADS)
+    if not os.path.isdir(folder):
+        raise RuntimeError(f'{folder} is missing: make jet-sync, on the laptop')
+    load_gamepads(folder, load_reference(reference))
+    return folder
 
 
 def camera_fps(config_dir: str) -> float | None:

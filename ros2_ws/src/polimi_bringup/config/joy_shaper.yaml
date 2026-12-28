@@ -11,19 +11,15 @@ joy_shaper:
     steer_axis: 2          # joy_teleop's drive-steering_angle axis
     enable_button: 6       # joy_teleop's human_control deadman button
     speed_scale: 5.0       # joy_teleop's drive-speed scale: m/s at a full axis
-    # The pad's side, in /joy. The reference is the Jetson's numbering of the 8BitDo Ultimate 2C on its 2.4 GHz dongle
-    # (joy_node, 28 Dec 2026);
-    # anything else that makes /joy converts to it, as scripts/sim/joy_bridge.py does for the Mac.
-    #   axes     0 / 1 left stick X / Y    2 LT    3 / 4 right stick X / Y    5 RT    6 / 7 D-pad X / Y
-    #   buttons  0 A   1 B   2 X   3 Y   4 LB   5 RB   6 "-"   7 "+" (Start)   8 Home   9 / 10 left / right stick press
-    #   L4 and R4 send nothing; LT and RT are axes only.
-    throttle_axis: 5       # RT: +1 released, -1 fully pressed. A trigger only: a stick at rest reads as half pressed
-    brake_axis: 2          # LT, a trigger only too
-    steer_source_axis: 0   # left stick left / right
-    estop_button: 5        # RB
-    reset_button: 7        # Start ("+")
-    dpad_axis: 7           # D-pad up / down (joy_node appends hats after the axes)
-    dpad_x_axis: 6         # D-pad left / right (joy_node: left +1, right -1)
+    # Which control does what. The names are joy_reference.yaml's; a wrong one stops the launch.
+    controls:
+      drive_forward: RT              # a trigger only: a stick at rest reads as half pressed
+      brake_and_reverse: LT          # a trigger only
+      steer: left_x
+      emergency_stop: RB
+      clear_emergency_stop: start    # "+" on the 8BitDo
+      change_speed_limit: dpad_y     # up: faster
+      change_steering_limit: dpad_x  # right: more
     enable_threshold: 0.05 # trigger travel that enables driving (at least 0.05)
     # Limits
     max_speed: 2.5         # m/s at full RT at start, in [speed_step, speed_scale]

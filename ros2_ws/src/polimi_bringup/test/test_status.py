@@ -5,7 +5,7 @@ import pytest
 
 from polimi_bringup.status import CAMERA, IMU, JOY, SCAN, report
 
-NODES = {'/ackermann_mux', '/joy', '/joy_shaper', '/joy_teleop', '/lidar/lidar', '/camera/camera'}
+NODES = {'/ackermann_mux', '/joy', '/joy_remap', '/joy_shaper', '/joy_teleop', '/lidar/lidar', '/camera/camera'}
 RATES = {SCAN: 40.0, CAMERA: 59.5, IMU: 200.0, JOY: 20.0}
 FRAMES = {'laser', 'camera_link', 'camera_color_frame'}
 
@@ -22,7 +22,8 @@ def test_a_car_that_works_has_no_fault() -> None:
 @pytest.mark.parametrize(('change', 'name', 'text'), [
     ({'nodes': NODES - {'/ackermann_mux'}}, 'Mux', 'not running: /ackermann_mux'),
     ({'nodes': NODES - {'/joy_shaper'}}, 'Gamepad nodes', 'not running: /joy_shaper'),
-    ({'rates': {**RATES, JOY: 0.0}}, 'Gamepad', 'no data on /joy: is it on?'),
+    ({'nodes': NODES - {'/joy_remap'}}, 'Gamepad nodes', 'not running: /joy_remap'),
+    ({'rates': {**RATES, JOY: 0.0}}, 'Gamepad', 'no data on /joy: is it on, and has it a file in config/gamepads?'),
     ({'nodes': NODES - {'/lidar/lidar'}}, 'LiDAR', 'its driver does not run: make jet-start'),
     ({'rates': {**RATES, SCAN: 0.0}}, 'LiDAR', 'no scans: check its power and cable, then make jet-start'),
     ({'rates': {**RATES, SCAN: 20.0}}, 'LiDAR', 'scans at 20 Hz, want 40'),

@@ -182,7 +182,7 @@ It listens to the running car for 5 s and prints one line for each part. It exit
 ```text
   OK    Mux            running
   OK    Gamepad nodes  running
-  FAIL  Gamepad        no data on /joy: is it on?
+  FAIL  Gamepad        no data on /joy: is it on, and has it a file in config/gamepads?
   OK    LiDAR          scans at 40 Hz
   FAIL  Camera         no images: check its power and cable, then make jet-start
   OK    IMU            samples at 200 Hz

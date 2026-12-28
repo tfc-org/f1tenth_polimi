@@ -1,25 +1,35 @@
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pygame-ce>=2.5"]
+# dependencies = ["pygame-ce>=2.5", "pyyaml>=6"]
 # ///
 # Runs on the host (make joy): Docker Desktop on macOS can't pass a gamepad into the container, so this reads it here
-# and sends it to joy_udp in the simulator, which publishes /joy. It makes the /joy joy_node makes on the car.
+# and sends it to joy_udp in the simulator, which publishes /joy. It makes the /joy the car has:
+# joy_node's values, in the numbers of joy_reference.yaml, from the pad's own file.
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import pathlib
 import socket
 import sys
 import time
 
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'polimi_bringup'))
+from polimi_bringup.gamepads import convert, load_controls, load_gamepads, load_reference, pick
+
+CONFIG = ROOT / 'ros2_ws' / 'src' / 'polimi_bringup' / 'config'
+# macOS numbers a pad in its own way. On Linux the numbers should be the Jetson's, so its files are used.
+GAMEPADS = ROOT / ('scripts/sim/gamepads' if sys.platform == 'darwin' else 'ros2_ws/config/gamepads')
 DEADZONE = 0.01  # the car's joy_teleop.yaml
 RATE_HZ = 20.0  # the car's autorepeat_rate: joy_teleop publishes once per /joy, so a held stick must keep sending
 
-# The 8BitDo Ultimate 2C as macOS numbers it over Bluetooth, in the Jetson's order (listed in polimi_bringup's joy_shaper.yaml).
-# Left out, as the Jetson does not have them: buttons 2 and 5 (L4, R4), 8 and 9 (LT and RT, already axes).
-MACOS_AXES = [0, 1, 5, 2, 3, 4, 6, 7]
-MACOS_BUTTONS = [0, 1, 3, 4, 6, 7, 10, 11, 12, 13, 14]
+
+def gamepad_id(guid: str) -> str:
+    """vendor:product, as in the pad files, from SDL's GUID: 16-bit little-endian numbers, bytes 4-5 and 8-9."""
+    raw = bytes.fromhex(guid)
+    return f'{int.from_bytes(raw[4:6], "little"):04x}:{int.from_bytes(raw[8:10], "little"):04x}'
 
 
 def ros_axis(value: float, deadzone: float = DEADZONE) -> float:
@@ -41,15 +51,6 @@ def hat_axes(x: int, y: int) -> list[float]:
     return [float(-x), float(y)]
 
 
-def reorder(values: list, order: list[int], what: str) -> list:
-    """values[order[i]] in slot i, so slot i is what joy_node on the car reports at index i; no order keeps them."""
-    if not order:
-        return list(values)
-    if max(order) >= len(values):
-        sys.exit(f'--{what} uses {what[:-1]} {max(order)}, this pad has {len(values)} (0..{len(values) - 1})')
-    return [values[i] for i in order]
-
-
 def joy_state(pad) -> tuple[list[float], list[int]]:
     axes = [ros_axis(pad.get_axis(i)) for i in range(pad.get_numaxes())]
     for hat in range(pad.get_numhats()):
@@ -63,26 +64,19 @@ def show(axes: list[float], buttons: list[int]) -> None:
     print(f'\r\033[Kaxes {moved or "-"} | buttons {pressed or "-"}', end='', flush=True)
 
 
-def indices(text: str) -> list[int]:
-    order = [int(i) for i in text.split(',')] if text else []
-    if any(i < 0 for i in order):
-        raise argparse.ArgumentTypeError(f'indices start at 0: {text}')
-    return order
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description='Gamepad on this computer to /joy in the simulator.')
     parser.add_argument('--port', type=int, default=int(os.environ.get('JOY_PORT', '8770')),
                         help='UDP port of joy_udp, published by docker-compose (default: JOY_PORT or 8770)')
-    macos = sys.platform == 'darwin'
-    parser.add_argument('--axes', type=indices, default=MACOS_AXES if macos else [],
-                        help="this pad's axis for each of the car's, e.g. 0,1,3,2; empty: as they come "
-                             "(default: the 8BitDo Ultimate 2C's on macOS, as they come elsewhere)")
-    parser.add_argument('--buttons', type=indices, default=MACOS_BUTTONS if macos else [],
-                        help="this pad's button for each of the car's; empty and default: as for --axes")
     parser.add_argument('--show', action='store_true',
-                        help='print moved axes and pressed buttons, before --axes / --buttons, to find the mapping')
+                        help="print moved axes and pressed buttons in the pad's own numbers, to write its file")
     args = parser.parse_args()
+    try:
+        reference = load_reference(CONFIG / 'joy_reference.yaml')
+        used = set(load_controls(CONFIG / 'joy_shaper.yaml').values())
+        gamepads = load_gamepads(GAMEPADS, reference)
+    except RuntimeError as ex:
+        sys.exit(str(ex))
 
     # Keep reading while Foxglove or the browser has the focus, not this terminal.
     os.environ['SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS'] = '1'
@@ -94,29 +88,32 @@ def main() -> None:
     pygame.init()
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     target = ('127.0.0.1', args.port)
-    pad = None
+    pad = known = None
     print(f'Waiting for a gamepad; sending to joy_udp on udp://{target[0]}:{target[1]}. Ctrl-C quits.')
     try:
         while True:
-            for event in pygame.event.get():
-                if event.type == pygame.JOYDEVICEADDED and pad is None:
-                    pad = pygame.joystick.Joystick(event.device_index)
-                    print(f'\nConnected: {pad.get_name()}, {pad.get_numaxes()} axes, {pad.get_numhats()} hats, '
+            if any(event.type in (pygame.JOYDEVICEADDED, pygame.JOYDEVICEREMOVED) for event in pygame.event.get()):
+                # No gamepad, or one that is not used: nothing is sent, so /joy stops and the car stops. No zeros, as joy_node does.
+                connected = [pygame.joystick.Joystick(i) for i in range(pygame.joystick.get_count())]
+                known, text = pick([(gamepad_id(p.get_guid()), p.get_name()) for p in connected], gamepads, used)
+                pad = connected[0] if len(connected) == 1 else None
+                print(f'\n{text}')
+                if pad:
+                    print(f'id {gamepad_id(pad.get_guid())}, {pad.get_numaxes()} axes, {pad.get_numhats()} hats, '
                           f'{pad.get_numbuttons()} buttons')
-                elif event.type == pygame.JOYDEVICEREMOVED and pad is not None \
-                        and event.instance_id == pad.get_instance_id():
-                    # Nothing is sent from here on, so /joy stops and the car stops: no zeros, as joy_node does.
-                    pad = None
-                    print('\nGamepad lost: sending nothing, the car stops. Waiting for it to come back.')
             if pad is not None:
                 axes, buttons = joy_state(pad)
                 if args.show:
                     show(axes, buttons)
-                packet = {'axes': reorder(axes, args.axes, 'axes'), 'buttons': reorder(buttons, args.buttons, 'buttons')}
-                try:
-                    sock.sendto(json.dumps(packet).encode(), target)
-                except OSError:
-                    pass  # simulator not running yet: UDP has no one to tell, keep trying
+                if known:
+                    try:
+                        axes, buttons = convert(known, reference, axes, buttons)
+                    except ValueError as ex:
+                        sys.exit(f'\n{ex}: correct its file in {GAMEPADS}')
+                    try:
+                        sock.sendto(json.dumps({'axes': axes, 'buttons': buttons}).encode(), target)
+                    except OSError:
+                        pass  # simulator not running yet: UDP has no one to tell, keep trying
             time.sleep(1.0 / RATE_HZ)
     except KeyboardInterrupt:
         print()

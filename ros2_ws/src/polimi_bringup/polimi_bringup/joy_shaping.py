@@ -5,6 +5,8 @@ from typing import Any
 
 # A trigger counts as released below this much travel: arming, and the enable threshold's floor.
 RELEASED = 0.05
+# The mux's timeout for the gamepad.
+LOST_S = 0.2
 
 
 def step_limit(limit: float, dpad: float, last_dpad: float, step: float, top: float) -> float:
@@ -34,6 +36,11 @@ def arm(armed: bool, trigger: float) -> bool:
     return armed or pressed(trigger) < RELEASED
 
 
+def armed_after(armed: tuple[bool, bool], gap_s: float) -> tuple[bool, bool]:
+    """After a gap in /joy it may be another pad, whose triggers SDL can report at half travel at first: arm again."""
+    return armed if gap_s <= LOST_S else (False, False)
+
+
 def next_estop(latched: bool, estop: bool, reset: bool) -> bool:
     """The emergency stop latches on its button and clears only on the reset button; both held: it stays latched."""
     if estop:
@@ -51,8 +58,8 @@ def drive(axes: list[float], buttons: list[int], p: dict[str, Any], max_speed: f
     def axis(index: int, rest: float) -> float:
         return axes[index] if 0 <= index < len(axes) else rest
 
-    throttle = pressed(axis(p['throttle_axis'], 1.0)) if armed[0] else 0.0
-    brake = pressed(axis(p['brake_axis'], 1.0)) if armed[1] else 0.0
+    throttle = pressed(axis(p['drive_forward'], 1.0)) if armed[0] else 0.0
+    brake = pressed(axis(p['brake_and_reverse'], 1.0)) if armed[1] else 0.0
     out_axes = list(axes) + [0.0] * max(0, max(p['speed_axis'], p['steer_axis']) + 1 - len(axes))
     out_buttons = list(buttons) + [0] * max(0, p['enable_button'] + 1 - len(buttons))
     if estop:
@@ -60,7 +67,7 @@ def drive(axes: list[float], buttons: list[int], p: dict[str, Any], max_speed: f
         return out_axes, [0] * len(out_buttons)
     speed = max_speed * throttle - p['max_reverse'] * brake
     out_axes[p['speed_axis']] = speed / p['speed_scale']
-    out_axes[p['steer_axis']] = steer(axis(p['steer_source_axis'], 0.0), p['steer_deadzone'], p['steer_expo']) * max_steer
+    out_axes[p['steer_axis']] = steer(axis(p['steer'], 0.0), p['steer_deadzone'], p['steer_expo']) * max_steer
     threshold = max(RELEASED, p['enable_threshold'])
     out_buttons[p['enable_button']] = int(throttle > threshold or brake > threshold)
     return out_axes, out_buttons

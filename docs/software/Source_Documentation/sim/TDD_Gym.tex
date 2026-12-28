@@ -103,7 +103,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
   \node[carn] (ccam)  at (2.4,-2.2) {\code{orbbec\_camera}, 335L};
   \node[carn] (cimu) at (2.4,-3.3) {\code{orbbec\_camera}, IMU};
   \node[carn] (cstf) at (2.4,-4.4) {\code{car.launch.py}};
-  \node[carn] (cjoy)  at (2.4,-5.5) {\code{joy\_node}};
+  \node[carn] (cjoy)  at (2.4,-5.5) {\code{joy\_node}, \code{/joy\_raw},\\\code{joy\_remap}};
   \node[carn] (ctel)  at (2.4,-6.6) {none by default};
   \node[carn, plan] (cack)  at (2.4,-7.7) {\code{ackermann\_to\_vesc}\\\arrowto\ VESC};
 

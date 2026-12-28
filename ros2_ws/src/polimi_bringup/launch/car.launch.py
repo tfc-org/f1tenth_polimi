@@ -7,23 +7,25 @@ from collections.abc import Sequence
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchContext, LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription, OpaqueFunction
 from launch.launch_description_entity import LaunchDescriptionEntity
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
-from launch_ros.actions import Node
+from launch_ros.actions import Node, SetRemap
 
-from polimi_bringup.car_config import camera_driver_file, camera_tf_arguments, laser_tf_arguments
-from polimi_bringup.selection import FOXGLOVE_VIEW, LIDAR_ARGUMENTS, RESPAWN
+from polimi_bringup.car_config import camera_driver_file, camera_tf_arguments, gamepads_folder, laser_tf_arguments
+from polimi_bringup.selection import FOXGLOVE_VIEW, JOY_RAW, JOY_REMAP, LIDAR_ARGUMENTS, RESPAWN
 
 
 def _setup(context: LaunchContext) -> Sequence[LaunchDescriptionEntity]:
     config_dir = os.path.expanduser(LaunchConfiguration('config_dir').perform(context))
     hardware = os.path.join(get_package_share_directory('polimi_car'), 'launch', 'hardware.launch.py')
+    reference = os.path.join(get_package_share_directory('polimi_bringup'), 'config', 'joy_reference.yaml')
     return [
         # First: it checks the camera's file, and make jet-start takes a running bridge as proof that every file is good.
-        IncludeLaunchDescription(PythonLaunchDescriptionSource(hardware), launch_arguments=[
-            *LIDAR_ARGUMENTS.items(), ('camera_config', camera_driver_file(config_dir))]),
+        GroupAction([SetRemap(*JOY_RAW), IncludeLaunchDescription(PythonLaunchDescriptionSource(hardware), launch_arguments=[
+            *LIDAR_ARGUMENTS.items(), ('camera_config', camera_driver_file(config_dir))])]),
+        Node(**JOY_REMAP, parameters=[{'gamepads': gamepads_folder(config_dir, reference)}], output='screen', **RESPAWN),
         Node(package='tf2_ros', executable='static_transform_publisher', name='laser_mount',
              arguments=laser_tf_arguments(config_dir), **RESPAWN),
         Node(package='tf2_ros', executable='static_transform_publisher', name='camera_mount',

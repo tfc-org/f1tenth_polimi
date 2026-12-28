@@ -105,6 +105,16 @@ def test_only_joy_udp_is_sim_only_the_joystick_chain_is_common() -> None:
         assert node in common and node not in sim
 
 
+def test_only_the_car_converts_joy_nodes_numbers() -> None:
+    from polimi_bringup.selection import JOY_RAW
+
+    car = (LAUNCH_DIR / 'car.launch.py').read_text()
+    assert JOY_RAW == ('joy', 'joy_raw')
+    assert 'GroupAction([SetRemap(*JOY_RAW), IncludeLaunchDescription(PythonLaunchDescriptionSource(hardware)' in car
+    assert 'Node(**JOY_REMAP' in car
+    assert not any('JOY_REMAP' in (LAUNCH_DIR / other).read_text() for other in ('common.launch.py', 'sim.launch.py'))
+
+
 def test_joy_teleop_reads_the_shaped_joy() -> None:
     from polimi_bringup.selection import JOY_TELEOP_REMAPS
 
