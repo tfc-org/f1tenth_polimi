@@ -150,7 +150,7 @@ Two containers run on it, from the same image. Both start by themselves after a 
 
 ### Orbbec LiDAR and camera
 
-Every image has `orbbec_camera` from the Jazzy apt repo; it drives the SL450 (Ethernet) and the Gemini 335L (USB 3). The SL450 runs on the Jetson at 40 Hz (24 December 2026); [what its scan looks like](../../hardware/electronics/lidar_sl450.md#scan). The Gemini 335L runs there too: [its settings and modes](../../hardware/electronics/camera_gemini_335l.md). To see both: [`make jet-view`](#see-the-car-make-jet-view).
+Every image has `orbbec_camera` from the Jazzy apt repo; it drives the SL450 (Ethernet) and the Gemini 335L (USB 3). The SL450 runs on the Jetson at 40 Hz (24 December 2026); [what its scan looks like](../hardware/electronics/lidar_sl450.md#scan). The Gemini 335L runs there too: [its settings and modes](../hardware/electronics/camera_gemini_335l.md). To see both: [`make jet-view`](#see-the-car-make-jet-view).
 
 The camera needs Orbbec's udev rule on the Jetson itself, not in the container. Once, on the Jetson:
 
@@ -227,7 +227,7 @@ It forwards the bridge's port over SSH and opens Foxglove. It starts and stops n
 
 ### What is missing
 
-The VESC and everything that needs it ([above](#car-bringup-jet)). What is still missing before the first run is in the TDD's open items (`docs/software/PDF_Documentation/car/`). Power: the [LiDAR](../../hardware/electronics/lidar_sl450.md), the [powerboard](../../hardware/electronics/powerboard.md) that feeds it and the Jetson, and [what is still open](../../hardware/electronics/wiring_issues.md) (battery leads, fuses).
+The VESC and everything that needs it ([above](#car-bringup-jet)). What is still missing before the first run is in the TDD's open items (`docs/software/PDF_Documentation/car/`). Power: the [LiDAR](../hardware/electronics/lidar_sl450.md), the [powerboard](../hardware/electronics/powerboard.md) that feeds it and the Jetson, and [what is still open](../hardware/electronics/wiring_issues.md) (battery leads, fuses).
 
 ## PyCharm interpreter
 

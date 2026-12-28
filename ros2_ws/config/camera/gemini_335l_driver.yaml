@@ -1,5 +1,5 @@
 # What the car's camera driver (orbbec_camera) runs with. After an edit: make jet-sync jet-start.
-# The modes we measured and why this one: hardware/electronics/camera_gemini_335l.md
+# The modes we measured and why this one: docs/hardware/electronics/camera_gemini_335l.md
 # Any argument of gemini_330_series.launch.py can be added, e.g. color_exposure, color_gain; a wrong name stops the bringup.
 color_width: 848
 color_height: 480

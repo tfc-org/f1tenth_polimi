@@ -1,6 +1,6 @@
 # Wiring and power: open problems, what to buy
 
-Only what is still open. A solved problem is removed from here, and this file goes when the last one is solved. What stays true is in [LiDAR](lidar_sl450.md), [Powerboard](powerboard.md) and [Jetson](../../docs/software/jetson.md).
+Only what is still open. A solved problem is removed from here, and this file goes when the last one is solved. What stays true is in [LiDAR](lidar_sl450.md), [Powerboard](powerboard.md) and [Jetson](../../software/jetson.md).
 
 Checked claim by claim against the sources on 21 and 22 December 2026, updated on 24 December 2026.
 
@@ -29,9 +29,9 @@ Solved and removed (the BOM's notes still name some; the full text is in git, co
 | # | Was | Now in |
 |---|---|---|
 | P02, P03 | Jetson on 19 V, and its DC cable | [Powerboard](powerboard.md#outputs) |
-| P08, P11 | DisplayPort only; Yahboom carrier and PoE | [Jetson, ports and power](../../docs/software/jetson.md#ports-and-power) |
-| P10 | Flashing JetPack | [Jetson, from scratch](../../docs/software/jetson.md#a-new-jetson-from-scratch) |
-| P12 | USB cables, camera, gamepad | [Driving](../../docs/software/driving.md#button-and-axis-numbers) for the gamepad; the short cables are under [Must buy](#must-buy) |
+| P08, P11 | DisplayPort only; Yahboom carrier and PoE | [Jetson, ports and power](../../software/jetson.md#ports-and-power) |
+| P10 | Flashing JetPack | [Jetson, from scratch](../../software/jetson.md#a-new-jetson-from-scratch) |
+| P12 | USB cables, camera, gamepad | [Driving](../../software/driving.md#button-and-axis-numbers) for the gamepad; the short cables are under [Must buy](#must-buy) |
 | P14 | Repo docs to fix | Done |
 
 ---
@@ -166,7 +166,7 @@ The powerboard's J8 ("Balancing Leads") only repeats the four pins of J9 (**veri
 
 **Why it is a problem.**
 - The Superbat pigtails end in U.FL (IPEX1) and may not mate with the card, if it uses MHF4 (**to verify** on the card).
-- The Jetson's only Ethernet port goes to the LiDAR (P01): without antennas the car has no network once it drives. On the bench, SSH and the internet go through the USB-C cable ([Jetson](../../docs/software/jetson.md)).
+- The Jetson's only Ethernet port goes to the LiDAR (P01): without antennas the car has no network once it drives. On the bench, SSH and the internet go through the USB-C cable ([Jetson](../../software/jetson.md)).
 
 **Scope.** [BOTH].
 

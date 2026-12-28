@@ -1,6 +1,6 @@
 # LiDAR: Orbbec Pulsar SL450
 
-Power, wires, LED and network of the car's LiDAR. Source: [Orbbec datasheet V1.2](https://new-orbbec3d-s3.s3.amazonaws.com/wp-content/uploads/2025/03/11032220/Orbbec-Pulsar-Series-SL450-Datasheet-V1.2.pdf), unless noted. Why this LiDAR: `TDD_F1tenth`, Hardware Selection. Its driver: [Docker, car bringup](../../docs/software/docker.md#car-bringup-jet).
+Power, wires, LED and network of the car's LiDAR. Source: [Orbbec datasheet V1.2](https://new-orbbec3d-s3.s3.amazonaws.com/wp-content/uploads/2025/03/11032220/Orbbec-Pulsar-Series-SL450-Datasheet-V1.2.pdf), unless noted. Why this LiDAR: `TDD_F1tenth`, Hardware Selection. Its driver: [Docker, car bringup](../../software/docker.md#car-bringup-jet).
 
 State on 24 December 2026: powered on the bench from a 12 V DC, 1.5 A adapter, connected to the Jetson at `192.168.213.100`, scanning at 40 Hz.
 
@@ -45,15 +45,15 @@ Insulate blue and white separately: touching 12 V can damage the LiDAR. Leave th
 | The Jetson's Ethernet port, which it takes | `192.168.213.10/24` |
 | A new LiDAR, from the factory | `192.168.1.100`, same mask and port |
 
-- **A new LiDAR, or a new Jetson:** connect and power the LiDAR, wait 30 seconds, then `make lidar` on the [Jetson](../../docs/software/jetson.md#the-lidars-address). It sets both sides.
+- **A new LiDAR, or a new Jetson:** connect and power the LiDAR, wait 30 seconds, then `make lidar` on the [Jetson](../../software/jetson.md#the-lidars-address). It sets both sides.
 - **Why not the factory address:** many Wi-Fi networks use `192.168.1.x` too. On one of them the Jetson sends the replies meant for the Wi-Fi to the LiDAR's cable, and SSH over Wi-Fi hangs.
 - **What can still clash:** a Wi-Fi on exactly `192.168.213.x`. Routers rarely use it, but some Android hotspots pick a random `192.168.x.x`: restart the hotspot. SSH over USB-C works in any case.
 - **Only `192.168.x.x` works:** our LiDAR (firmware V2.2.4.5) refused `198.18.x.x`, `10.x.x.x` and `172.30.x.x` with response `01 01`, although Orbbec's protocol document lists no such limit. Orbbec [says](https://github.com/orbbec/OrbbecSDK_v2/pull/152) that changing the address "still has some limitations on the hardware side".
-- It ignores every command until it gets "connect" (register `0x0109`), and a new address counts only after a save and a reboot. [`lidar_ip.py`](../../scripts/jetson/home/jetson/lidar_ip.py) does all of this.
+- It ignores every command until it gets "connect" (register `0x0109`), and a new address counts only after a save and a reboot. [`lidar_ip.py`](../../../scripts/jetson/home/jetson/lidar_ip.py) does all of this.
 
 ## Scan
 
-Measured on the bench on 24 December 2026, with `orbbec_camera` 2.10.7 and firmware V2.2.4.5. The driver's own names are `/lidar/scan/points` and `lidar_lidar_frame`; on the car they are `/scan` and `laser`. [How to start it](../../docs/software/docker.md#orbbec-lidar-and-camera).
+Measured on the bench on 24 December 2026, with `orbbec_camera` 2.10.7 and firmware V2.2.4.5. The driver's own names are `/lidar/scan/points` and `lidar_lidar_frame`; on the car they are `/scan` and `laser`. [How to start it](../../software/docker.md#orbbec-lidar-and-camera).
 
 | | Value |
 |---|---|
@@ -64,7 +64,7 @@ Measured on the bench on 24 December 2026, with `orbbec_camera` 2.10.7 and firmw
 | `range_min`, `range_max` | 0.05 m, 30 m |
 
 - **Skip every range at or below `range_min`.** Otherwise a lost beam looks like an obstacle touching the car. Whether something closer than 5 cm also gives `0.0` is not checked.
-- The simulator does the same: `front_deg` and `no_return_value` in [`sl450.yaml`](../../ros2_ws/config/lidar/sl450.yaml).
+- The simulator does the same: `front_deg` and `no_return_value` in [`sl450.yaml`](../../../ros2_ws/config/lidar/sl450.yaml).
 - `time_increment` is 18.5 µs, but 72 kHz means 13.9 µs: the driver seems to spread the 270° over a whole turn. It matters only to code that corrects a scan for the car's motion.
 
 ## Mounting

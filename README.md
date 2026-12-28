@@ -17,11 +17,11 @@ Our course setup is not a standard F1TENTH track: the car races in a room on a t
 ## Hardware
 
 - **Compute:** Jetson Orin Nano Super, Yahboom "SUB" kit (its own carrier board, not NVIDIA's Developer Kit), 500 GB NVMe
-- **LiDAR:** Orbbec Pulsar SL450: [power, wires, LED, network](hardware/electronics/lidar_sl450.md) (choice: see the [TDD](docs/software/PDF_Documentation/car/.TDD_F1tenth.latest.pdf), Hardware Selection)
+- **LiDAR:** Orbbec Pulsar SL450: [power, wires, LED, network](docs/hardware/electronics/lidar_sl450.md) (choice: see the [TDD](docs/software/PDF_Documentation/car/.TDD_F1tenth.latest.pdf), Hardware Selection)
 - **Camera:** Orbbec Gemini 335L (see the [TDD](docs/software/PDF_Documentation/car/.TDD_F1tenth.latest.pdf), Hardware Selection)
 - **Chassis:** Traxxas Ford Fiesta ST Rally VXL (74276-4); see the [TDD](docs/software/PDF_Documentation/car/.TDD_F1tenth.latest.pdf), Hardware Selection
-- **Full parts list:** [Master BOM](hardware/bom/master_bom.xlsx)
-- **Power:** the [powerboard](hardware/electronics/powerboard.md), and the [open problems and what to buy](hardware/electronics/wiring_issues.md)
+- **Full parts list:** [Master BOM](docs/hardware/bom/master_bom.xlsx)
+- **Power:** the [powerboard](docs/hardware/electronics/powerboard.md), and the [open problems and what to buy](docs/hardware/electronics/wiring_issues.md)
 
 ## Repository structure
 
@@ -30,8 +30,8 @@ f1tenth_polimi/
 ├── docs/
 │   ├── Latex_Templates/  # Submodule: LaTeX templates and docbuild
 │   ├── Makefile          # make status / build / release for the documents
+│   ├── hardware/         # BOM, datasheets, CAD, electronics
 │   └── software/         # Runbooks (.md), Source_Documentation/ (.tex), PDF_Documentation/
-├── hardware/             # BOM, datasheets, CAD, electronics
 ├── docker/
 │   ├── ros/              # ROS images: dev (Mac, PC) and car
 │   └── novnc/            # Optional browser display for RViz
@@ -107,10 +107,10 @@ Runbooks:
 | [Driving](docs/software/driving.md) | Driving by hand, the same on the car and in the simulator: inputs and mux priorities, gamepad controls (RT / LT / left stick, RB stop, D-pad limits), keyboard keys |
 | [Simulator](docs/software/simulator.md) | `simcar`: run, map / laser configs, room worlds, camera, evaluation, live parameters, Foxglove, `make joy`, reset |
 | [Simulator scripts](scripts/sim/README.md) | The host shortcuts behind `make sim`, `make teleop`, `make joy`, `make reset`, `make stop`, and the gate checks |
-| [LiDAR](hardware/electronics/lidar_sl450.md) | The SL450: power and polarity, wires, what its LED means, network address, mounting holes |
-| [Camera](hardware/electronics/camera_gemini_335l.md) | The Gemini 335L: its settings and how to change them, the measured colour modes, topics |
-| [Powerboard](hardware/electronics/powerboard.md) | The Ambimat board: outputs and their limits, battery input, how it feeds the Jetson |
-| [Wiring and power](hardware/electronics/wiring_issues.md) | Only what is still open before the car is built: battery leads, fuses, LiPo alarm, antennas, platform deck, what to buy and fetch from the lab |
+| [LiDAR](docs/hardware/electronics/lidar_sl450.md) | The SL450: power and polarity, wires, what its LED means, network address, mounting holes |
+| [Camera](docs/hardware/electronics/camera_gemini_335l.md) | The Gemini 335L: its settings and how to change them, the measured colour modes, topics |
+| [Powerboard](docs/hardware/electronics/powerboard.md) | The Ambimat board: outputs and their limits, battery input, how it feeds the Jetson |
+| [Wiring and power](docs/hardware/electronics/wiring_issues.md) | Only what is still open before the car is built: battery leads, fuses, LiPo alarm, antennas, platform deck, what to buy and fetch from the lab |
 | [Contributing](CONTRIBUTING.md) | Fork and submodule workflow, teams, permissions, rulesets, who can review and merge |
 
 ## License

@@ -2,7 +2,7 @@
 % TDD --- F1tenth PoliMI car
 % Source: car-interface design proposal (24 Oct 2026), README.md, CONTRIBUTING.md, docs/software/docker.md,
 %         car.md, the LiDAR and camera comparisons and the chassis sourcing study (folded in, removed),
-%         hardware/bom/master_bom.xlsx, simulation plan 01.4, scope.md OI-10 and OI-13 (via RASD_F1tenth)
+%         docs/hardware/bom/master_bom.xlsx, simulation plan 01.4, scope.md OI-10 and OI-13 (via RASD_F1tenth)
 % ============================================================================
 \documentclass[11pt,a4paper]{article}
 
@@ -551,7 +551,7 @@ T-07 & VESC device & udev rule on the Jetson for \code{/dev/sensors/vesc}, expec
 T-08 & \code{orbbec\_camera} version & Done (24 Dec 2026): 2.10.7, from the Jazzy apt repo and not pinned, works with our SL450's firmware V2.2.4.5. No minimum firmware is documented. \\
 T-09 & Unmatched remap & Today's bringup remaps \code{ackermann\_cmd\_out}\arrowto\code{ackermann\_drive}, which matches nothing: the mux publishes \code{ackermann\_cmd}. Gone with DEC-06. \\
 T-10 & CUDA in the container [VERIFY] & With JetPack 7.2.1 (DEC-13), check at bringup how CUDA reaches the \code{ros:jazzy} container through the NVIDIA Container Toolkit: mounted from the host, or installed in the \code{jet} image. \\
-T-11 & Battery wiring and fit & The VESC has XT90 and the Zeee 3S packs have EC5. One Y cable feeds the VESC and the powerboard's barrel jack J10, with a 60\,A main fuse and a 5\,A fuse on the powerboard leg; J9 cannot carry the load. A 3S alarm is required. The parts are in the BOM, not ordered yet. The pack is 37\,mm tall: test-fit it under the platform deck [MEASURE]. See \code{hardware/electronics/wiring\_issues.md}, P04 to P06 and P15 (\cref{sec:chassis}). \\
+T-11 & Battery wiring and fit & The VESC has XT90 and the Zeee 3S packs have EC5. One Y cable feeds the VESC and the powerboard's barrel jack J10, with a 60\,A main fuse and a 5\,A fuse on the powerboard leg; J9 cannot carry the load. A 3S alarm is required. The parts are in the BOM, not ordered yet. The pack is 37\,mm tall: test-fit it under the platform deck [MEASURE]. See \code{docs/hardware/electronics/wiring\_issues.md}, P04 to P06 and P15 (\cref{sec:chassis}). \\
 T-12 & Steering limits [MEASURE] & \code{vesc.yaml}'s servo clamp gives +0.31\,rad left and $-$0.26\,rad right (minimum turning radius about 1.0 / 1.2\,m); the simulator clamps each side from \code{config/car/body.yaml}, with these values (\code{TDD\_Gym}). Measure on the car and update that file. \\
 T-13 & Odometry covariance for the EKF [MEASURE] & \code{vesc\_to\_odom} leaves the twist covariance at 0, and the simulator copies it. The EKF would read that as a near-perfect speed and yaw rate and all but ignore the IMU. Set real values before the EKF: a parameter in the simulator; on the car an upstreamable fix, or a node of ours in between (DEC-12). \\
 T-14 & Losing wheel odometry & Without \code{/odom} nothing measures the forward speed: the EKF only extrapolates the last one. \tbd: stop the car, or add a second speed source (LiDAR scan matching, or the commanded speed). The motor shares the VESC with the odometry, so losing both at once is the likely case. \\

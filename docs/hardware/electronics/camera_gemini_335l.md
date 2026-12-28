@@ -1,12 +1,12 @@
 # Camera: Orbbec Gemini 335L
 
-What the car's camera runs with, what we measured, and how to change it. Why this camera: `TDD_F1tenth`, Hardware Selection. Its udev rule and driver: [Docker](../../docs/software/docker.md#orbbec-lidar-and-camera).
+What the car's camera runs with, what we measured, and how to change it. Why this camera: `TDD_F1tenth`, Hardware Selection. Its udev rule and driver: [Docker](../../software/docker.md#orbbec-lidar-and-camera).
 
 State on 27 December 2026: connected to the Jetson over USB 3, colour image and IMU shown in Foxglove. Depth is off: the track is read from the colour image.
 
 ## Settings
 
-They are in [`ros2_ws/config/camera/gemini_335l_driver.yaml`](../../ros2_ws/config/camera/gemini_335l_driver.yaml), the only place. The car starts with 848×480 at 60 Hz, YUYV.
+They are in [`ros2_ws/config/camera/gemini_335l_driver.yaml`](../../../ros2_ws/config/camera/gemini_335l_driver.yaml), the only place. The car starts with 848×480 at 60 Hz, YUYV.
 
 | To change them | Do |
 |---|---|
@@ -16,7 +16,7 @@ They are in [`ros2_ws/config/camera/gemini_335l_driver.yaml`](../../ros2_ws/conf
 - Any argument of the driver's launch file can be added, for example `color_exposure` or `color_gain`. The list, in a container: `ros2 launch orbbec_camera gemini_330_series.launch.py --show-args`.
 - A **name** the driver does not know stops the bringup, and the message says which. The driver alone would ignore it in silence.
 - A **value** the camera does not have, such as 1280×720 YUYV at 60 Hz, is not checked by us: see the driver's log, `docker compose logs bringup` in `~/f1tenth`.
-- [`gemini_335l.yaml`](../../ros2_ws/config/camera/gemini_335l.yaml), next to it, describes the camera to the **simulator**, which still draws 1280×720 at 30 Hz. Its lens values are our camera's factory calibration for that size, read from `/camera/color/camera_info`; those for 848×480 are not read yet.
+- [`gemini_335l.yaml`](../../../ros2_ws/config/camera/gemini_335l.yaml), next to it, describes the camera to the **simulator**, which still draws 1280×720 at 30 Hz. Its lens values are our camera's factory calibration for that size, read from `/camera/color/camera_info`; those for 848×480 are not read yet.
 
 ## Colour modes
 
@@ -39,4 +39,4 @@ They are in [`ros2_ws/config/camera/gemini_335l_driver.yaml`](../../ros2_ws/conf
 | `/camera/color/camera_info` | Its intrinsics |
 | `/camera/gyro_accel/sample` | IMU, in the camera's axes: with a tilted camera, turning the car shows on more than one |
 
-The driver publishes the frames below `camera_link`. `base_link` to `camera_link` is the mount, [`camera_mount.yaml`](../../ros2_ws/config/car/camera_mount.yaml), still a placeholder.
+The driver publishes the frames below `camera_link`. `base_link` to `camera_link` is the mount, [`camera_mount.yaml`](../../../ros2_ws/config/car/camera_mount.yaml), still a placeholder.
