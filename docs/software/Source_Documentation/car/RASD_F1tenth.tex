@@ -440,7 +440,7 @@ Hardware selection & Sep 2026 & 7 Oct 2026 (BOM) \\
 Simulator on Humble & Oct 2026 & done \\
 Jazzy migration (OI-13) & Nov 2026 & 9 Nov 2026 \\
 Base platform (V1) & after the migration & before the summer school \\
-Automatic mapping (V1b) & after V1 runs & \tbd \\
+Automatic mapping (V1b) & after V1 runs & before the summer school \\
 Advanced topic (V2) & after V1 runs & before the summer school \\
 Summer school & Jun 2027 & \tbd \\
 \bottomrule
@@ -462,7 +462,7 @@ Symmetric rectangular room confuses localization & Medium & Medium & The whole-m
 People or moved furniture change the room after mapping & High & Medium & Re-map on site (A-001); a scan that no longer fits the map stops the car (FR-SAF-006); option B corrects from the tape \\
 An object lower than the LiDAR's plane (about 11\,cm) is in no map, and AEB does not see it & Medium & Medium & The operator clears low objects by hand before the car drives by itself (FR-MOD-006) \\
 Camera pitch under braking breaks the floor projection & Medium & Medium & Floor plane from depth, or the IMU (H) \\
-No USB passthrough on Docker Desktop for macOS: no joystick in the simulator & High & Medium & A \code{/joy} stand-in (a keyboard or Foxglove key that toggles the emergency stop), built with the safety locks (OI-09) \\
+No USB passthrough on Docker Desktop for macOS: no joystick in the simulator & High & Medium & Solved (18 Dec 2026): \code{make joy} reads a gamepad on the host and sends it to the simulator as \code{/joy}, emergency stop included (\code{TDD\_F1tenth} T-01) \\
 The Gemini 335L has no 1280\x720 at 60\,fps in YUYV & Certain & Medium & The car runs 848\x480 at 60\,fps in YUYV (NFR-PER-003). If line detection needs 1280\x720, the rate falls to 30\,fps, which caps the speed it can follow \\
 A gain from option A (racing line) too small to measure in a small room & Medium & Medium & Option A is not chosen (OI-01); it matters only if it is picked up later \\
 The gain of hybrid localization is hard to prove on the car: there is no external tracking & High & Medium & Measure it in the simulator against the truth first, then on the car at marks on the floor (AC-V2-B) \\
