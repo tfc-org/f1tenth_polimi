@@ -1,6 +1,6 @@
 % ============================================================================
 % RASD --- F1tenth PoliMI car
-% Source: docs/scope.md at 425ee04 and docs/hardware/* (folded in, removed), hardware/bom/master_bom.xlsx
+% Source: docs/scope.md at 425ee04 and docs/hardware/* (folded in, removed), docs/hardware/bom/master_bom.xlsx
 % ============================================================================
 \documentclass[11pt,a4paper]{article}
 
@@ -8,7 +8,7 @@
 \input{doc}
 \docbrand{polimi}
 
-\docsetup{Requirements Analysis and Specification Document (RASD)}{F1tenth PoliMI}{The car: base platform and advanced topic}{0.06}{F1tenth PoliMI team}
+\docsetup{Requirements Analysis and Specification Document (RASD)}{F1tenth PoliMI}{The car: base platform and advanced topic}{0.07}{F1tenth PoliMI team}
 \docclassification{Public}
 
 \begin{document}
@@ -19,6 +19,7 @@
 0.04 & 2026-11-09 & F1tenth PoliMI team & Plan review: timeline with the Jazzy migration first, V1 and V2 before the summer school, the one mandatory deadline \\
 0.05 & 2026-11-09 & F1tenth PoliMI team & Plan review: the summer school starts in June 2027 \\
 0.06 & 2026-11-10 & F1tenth PoliMI team & Jazzy migration done (9 Nov 2026) \\
+0.07 & 2026-12-29 & F1tenth PoliMI team & Advanced topic: hybrid localization, option B (OI-01); EKF in the base platform (OI-08), localization works without the IMU or the camera (FR-LOC-004, AC-V1-05). Operating modes IDLE, DRIVE, MAPPING and LAPS (FR-MOD, OI-14) and the live view (FR-VIW); no deadman (FR-SAF-003). OI-09: today's indirect autonomy gate and how the mux locks behave. The car's hardware starts from our fork (C-022). Camera at 848\x480 and 60\,fps, measured (NFR-PER-003) \\
 }
 
 % ============================================================================
@@ -32,7 +33,7 @@ The same stack runs on a simulator, so every function can be tried before the ca
 \subsection{Project Objectives}
 \begin{itemize}
   \item \textbf{Base platform (required):} a complete car and stack that works end to end: drivers, simulator, mapping, localization, line detection, path following and safety, with the documentation another team needs to use it.
-  \item \textbf{One advanced topic:} racing-line planning (option A) or hybrid localization (option B) \tbd[OI-01].
+  \item \textbf{One advanced topic:} hybrid localization (option B; OI-01, 24 Dec 2026).
   \item \textbf{Key deliverable:} the 30L delivery, what our team delivers to get 30 e lode: the base platform plus one advanced topic.
 \end{itemize}
 
@@ -72,8 +73,8 @@ Future teams & A platform to extend: clear interfaces, setup and design decision
 
 \subsubsection{Legend}
 \begin{itemize}
-  \item \textbf{Phase:} \code{V1} base platform; \code{V2} advanced topic; \code{Ref} reference only (summer school exercises, \tbd[OI-12]).
-  \item \textbf{Src:} \code{S} the project scope (\code{docs/scope.md} at \code{425ee04}, folded here); \code{H} the hardware studies (\code{TDD\_F1tenth}, Hardware Selection); \code{B} master BOM; \code{D} a decided open item; \code{C} the car bringup notes (folded into \code{TDD\_F1tenth}).
+  \item \textbf{Phase:} \code{V1} base platform; \code{V2} advanced topic; \code{Ref} reference only (summer school exercises, \tbd[OI-12], and the advanced option not chosen).
+  \item \textbf{Src:} \code{S} the project scope (\code{docs/scope.md} at \code{425ee04}, folded here); \code{H} the hardware studies (\code{TDD\_F1tenth}, Hardware Selection); \code{B} master BOM; \code{D} a decided open item, or a decision of the team (the operating modes and the live view, 27 Dec 2026); \code{C} the car bringup notes (folded into \code{TDD\_F1tenth}).
   \item \textbf{IDs:} \code{FR-<DOM>-nnn} functional, \code{NFR-<CAT>-nnn} non-functional, \code{C-nnn} constraint, \code{A-nnn} assumption.
 \end{itemize}
 
@@ -115,7 +116,7 @@ C-015 & The track material (ducts) is not bought: the track is tape. & B, S \\
 \endhead
 C-020 & ROS~2 Jazzy on every image, Mac and car. Humble ends on 31 May 2027, before or during the summer school; Jazzy is supported to 31 May 2029 (OI-13, decided 21 Oct 2026). & D \\
 C-021 & The stack runs in Docker, the same on the simulator and on the car. & S \\
-C-022 & Drivers come from our fork of \code{f1tenth\_system} (branch \code{jazzy-polimi}); the LiDAR and the camera are driven by Orbbec's \code{orbbec\_camera}. & S, D \\
+C-022 & The car's hardware starts from our fork of \code{f1tenth\_system} (branch \code{jazzy-polimi}): its driver packages, and our package \code{polimi\_car}, which starts them for our car (\code{TDD\_F1tenth} DEC-06); the LiDAR and the camera are driven by Orbbec's \code{orbbec\_camera}. & S, D \\
 C-023 & The simulator is upstream's JAX gym (\code{dev-jax}) and bridge (\code{dev-jazzy}) with our extensions in our fork of \code{f1tenth\_gym\_ros} (OI-13). & D \\
 C-024 & The Orin Nano runs JetPack 7.2.1 (Jetson Linux 39.2.1, Ubuntu 24.04, CUDA 13), so the stack's container can use the GPU (decided 8 Nov 2026). & D \\
 \bottomrule
@@ -139,7 +140,7 @@ A-003 & Tape colour and width are not defined yet. \tbd & S \\
 \toprule
 \hd{Role} & \hd{Description} & \hd{Responsibilities} \\
 \midrule
-Operator & The person next to the car, holding the joystick & Starts and stops runs, holds the deadman, takes over, presses the emergency stop \\
+Operator & The person next to the car, holding the joystick & Chooses the mode, starts and stops runs, takes over, presses the emergency stop \\
 Developer & Team member or student writing stack code & Tries every change in the simulator first, then on the car \\
 Maintainer & Our team, later another team & Builds the images, keeps the forks in sync, records design decisions \\
 \bottomrule
@@ -149,8 +150,8 @@ Maintainer & Our team, later another team & Builds the images, keeps the forks i
 \begin{takeaway}
 \textbf{UC-001 --- Map the room}\\
 \textbf{Actor:} Operator\\
-\textbf{Precondition:} car in the room, stack running, joystick connected\\
-\textbf{Main flow:} 1.~Operator drives the car around the room by joystick; 2.~SLAM builds the room map; 3.~Operator saves the map\\
+\textbf{Precondition:} car in the room, stack running, joystick connected, car in IDLE\\
+\textbf{Main flow:} 1.~Operator chooses MAPPING; 2.~drives the car around the room by joystick; 3.~SLAM builds the room map, shown live on a laptop; 4.~Operator saves the map\\
 \textbf{Postcondition:} a saved map of the room (not of the track)
 \end{takeaway}
 
@@ -158,15 +159,15 @@ Maintainer & Our team, later another team & Builds the images, keeps the forks i
 \textbf{UC-002 --- Drive laps on the track centre seen by the camera}\\
 \textbf{Actor:} Operator\\
 \textbf{Precondition:} car on the track, stack running\\
-\textbf{Main flow:} 1.~Operator holds the deadman; 2.~line detection publishes the track centre as a path in the car frame; 3.~the path follower drives along it\\
-\textbf{Postcondition:} full laps without leaving the lines; releasing the deadman stops the car
+\textbf{Main flow:} 1.~Operator chooses LAPS; 2.~line detection publishes the track centre as a path in the car frame; 3.~the path follower drives along it\\
+\textbf{Postcondition:} full laps without leaving the lines; the emergency stop or the IDLE button stops the car
 \end{takeaway}
 
 \begin{takeaway}
 \textbf{UC-003 --- Drive laps on a path in the map}\\
 \textbf{Actor:} Operator\\
 \textbf{Precondition:} saved room map, a saved path in map coordinates \tbd[OI-03]\\
-\textbf{Main flow:} 1.~Operator gives the initial pose; 2.~localization tracks the car in the map; 3.~the path is published once; 4.~the path follower drives along it\\
+\textbf{Main flow:} 1.~Operator gives the initial pose; 2.~localization tracks the car in the map; 3.~the path is published once; 4.~Operator chooses LAPS; 5.~the path follower drives along it\\
 \textbf{Postcondition:} full laps without leaving the lines
 \end{takeaway}
 
@@ -174,7 +175,7 @@ Maintainer & Our team, later another team & Builds the images, keeps the forks i
 \textbf{UC-004 --- Stop or take over}\\
 \textbf{Actor:} Operator\\
 \textbf{Precondition:} the autonomy is driving\\
-\textbf{Main flow:} the Operator presses the emergency stop, releases the deadman, or drives with the joystick; or an obstacle appears in front of the car\\
+\textbf{Main flow:} the Operator presses the emergency stop or the IDLE button, or drives with the joystick; or the joystick is lost; or an obstacle appears in front of the car\\
 \textbf{Postcondition:} the car stops or follows the joystick, whatever the autonomy sends
 \end{takeaway}
 
@@ -211,7 +212,8 @@ FR-MAP-002 & The map shall be of the room, not of the track. & V1 & S \\
 \reqhead
 FR-LOC-001 & The stack shall localize the car in the saved room map with a particle filter (AMCL by default), from odometry and LiDAR scans. Node choice \tbd[OI-07]. & V1 & S \\
 FR-LOC-002 & The stack shall accept an initial pose from the operator. & V1 & S \\
-FR-LOC-003 & The stack should fuse wheel odometry and the camera IMU into \code{odom} with an EKF. \tbd[OI-08] & V1 & S \\
+FR-LOC-003 & The stack shall fuse wheel odometry and the camera IMU into \code{odom} with an EKF (OI-08). & V1 & S \\
+FR-LOC-004 & Localization shall work with wheel odometry and the LiDAR alone. Every other sensor (the IMU, the camera) only improves the pose: it may be missing at the start or stop while the car drives, and localization carries on without it. & V1 & D \\
 \bottomrule
 \end{tabularx}
 
@@ -238,12 +240,47 @@ FR-PTH-009 & The controller shall publish its lateral error, heading error and l
 \bottomrule
 \end{tabularx}
 
+\paragraph{Operating modes (MOD)}
+The operator chooses what the car may do. More modes may join later.
+
+\begin{tabularx}{\textwidth}{@{}L{2.4cm} L{5.2cm} Y@{}}
+\toprule
+\hd{Mode} & \hd{Who drives} & \hd{What runs} \\
+\midrule
+IDLE & Nobody: the car stands still & Sensors and the live view \\
+DRIVE & The operator, with the joystick & No autonomy \\
+MAPPING & The operator, with the joystick; later also the car by itself (FR-MOD-006) & SLAM builds the room map \\
+LAPS & The autonomy, laps of the taped track; the joystick overrides it & Localization or line detection, and the controller \\
+\bottomrule
+\end{tabularx}
+
+\begin{tabularx}{\textwidth}{Q}
+\reqhead
+FR-MOD-001 & The car shall always be in exactly one mode: IDLE, DRIVE, MAPPING or LAPS. It shall start in IDLE. & V1 & D \\
+FR-MOD-002 & One joystick button shall change the mode in a circle: IDLE, DRIVE, MAPPING, LAPS, IDLE. It shall work only while the car stands still. Button \tbd[OI-14]. & V1 & D \\
+FR-MOD-003 & A second button shall go to IDLE from any mode, at any time, and stop the car. Button \tbd[OI-14]. & V1 & D \\
+FR-MOD-004 & In IDLE no command shall move the car. In DRIVE and MAPPING the autonomy shall not drive, except as in FR-MOD-006. & V1 & D \\
+FR-MOD-005 & Entering MAPPING shall start SLAM. Saving the map shall be a separate action of the operator. & V1 & D \\
+FR-MOD-006 & Later, the car shall be able to explore and map the room by itself in MAPPING, under the same safety rules as LAPS. The operator can still drive by hand: the joystick overrides the exploration (FR-SAF-001). & \tbd & D \\
+FR-MOD-007 & An emergency stop, or the loss of the joystick, shall stop the car and set IDLE, in every mode. The car shall move again only after the operator chooses a mode. & V1 & D \\
+FR-MOD-008 & The stack shall publish the current mode, so that it can be displayed and recorded. & V1 & D \\
+\bottomrule
+\end{tabularx}
+
+\paragraph{Live view (VIW)}
+\begin{tabularx}{\textwidth}{Q}
+\reqhead
+FR-VIW-001 & A laptop shall be able to show the running car live: laser scan, camera image, IMU, the map while SLAM builds it, the car's pose, the path it follows and the mode. & V1 & D \\
+FR-VIW-002 & The live view shall only show: it shall not send commands to the car, and opening or closing it shall not start or stop anything on the car. & V1 & D \\
+\bottomrule
+\end{tabularx}
+
 \paragraph{Safety (SAF)}
 \begin{tabularx}{\textwidth}{Q}
 \reqhead
 FR-SAF-001 & A person with the joystick shall always be able to override the autonomy: the joystick has priority over \code{/drive}. & V1 & S \\
 FR-SAF-002 & An emergency stop shall stop the car whatever is driving. Mechanism \tbd[OI-09]. & V1 & S \\
-FR-SAF-003 & The autonomy shall drive only while the operator holds the deadman; releasing it shall stop the car. Mechanism \tbd[OI-09]. & V1 & S, C \\
+FR-SAF-003 & The autonomy shall drive only in LAPS (or FR-MOD-006). The operator holds no button for it (no deadman, 29 Dec 2026): the car drives until the IDLE button, the emergency stop, the loss of the joystick, AEB or a takeover, so the operator keeps a finger on the emergency stop. Mechanism \tbd[OI-09]. & V1 & S, C, D \\
 FR-SAF-004 & Automatic emergency braking (AEB) shall stop the autonomy's commands when the time to collision computed from the LiDAR falls under a threshold. A person on the joystick keeps control and can drive the car away. & V1 & S \\
 FR-SAF-005 & Each command input shall time out: a source that stops sending loses control of the car. & V1 & C \\
 \bottomrule
@@ -253,7 +290,7 @@ FR-SAF-005 & Each command input shall time out: a source that stops sending lose
 \begin{tabularx}{\textwidth}{Q}
 \reqhead
 FR-SIM-001 & The simulator shall stand in for the car with the same topics, frames and launch, so the stack cannot tell which one it runs on. & V1 & S, C \\
-FR-SIM-002 & Every safety feature (FR-SAF-001 to 004) shall work in the simulator as on the car. & V1 & S \\
+FR-SIM-002 & Every safety feature (FR-SAF-001 to 004) and the operating modes (FR-MOD) shall work in the simulator as on the car. & V1 & S \\
 FR-SIM-003 & The stack shall never read the simulator's ground truth; it is for debugging and scoring only. & V1 & S \\
 \bottomrule
 \end{tabularx}
@@ -268,12 +305,12 @@ FR-DOC-001 & The platform shall be documented: setup, how to run each part, and 
 \paragraph{Advanced topic (ADV)}
 \begin{tabularx}{\textwidth}{Q}
 \reqhead
-FR-ADV-001 & \textbf{Option A, racing line.} The stack shall get the track boundaries in map coordinates by mapping the tape lines seen by the camera into the room map. & V2 & S \\
-FR-ADV-002 & \textbf{Option A.} It shall optimize the racing line (minimum curvature, then minimum lap time) within the car's limits, with TUM's \code{global\_racetrajectory\_optimization} as the reference, and compute the speed profile along it. & V2 & S \\
-FR-ADV-003 & \textbf{Option A.} It shall track the line at speed with a controller that copes with high speed (tuned Pure Pursuit, or MPC). & V2 & S \\
-FR-ADV-011 & \textbf{Option B, hybrid localization.} The stack shall fuse wheel odometry, IMU and LiDAR localization in the room map with an EKF (for example \code{robot\_localization}). & V2 & S \\
+FR-ADV-001 & \textbf{Option A, racing line (not chosen, OI-01).} The stack shall get the track boundaries in map coordinates by mapping the tape lines seen by the camera into the room map. & Ref & S \\
+FR-ADV-002 & \textbf{Option A.} It shall optimize the racing line (minimum curvature, then minimum lap time) within the car's limits, with TUM's \code{global\_racetrajectory\_optimization} as the reference, and compute the speed profile along it. & Ref & S \\
+FR-ADV-003 & \textbf{Option A.} It shall track the line at speed with a controller that copes with high speed (tuned Pure Pursuit, or MPC). & Ref & S \\
+FR-ADV-011 & \textbf{Option B, hybrid localization (chosen, OI-01).} The stack shall fuse wheel odometry, IMU and LiDAR localization in the room map with an EKF (for example \code{robot\_localization}). & V2 & S \\
 FR-ADV-012 & \textbf{Option B.} The detected tape lines shall correct the pose relative to the track, where the LiDAR is weak. & V2 & S \\
-FR-ADV-013 & \textbf{Option B.} When one sensor drops out or gives a wrong reading, the pose shall stay usable. & V2 & S \\
+FR-ADV-013 & \textbf{Option B.} When one sensor drops out or gives a wrong reading, the pose shall stay usable. Without the IMU or the camera, localization works as in FR-LOC-004. Without the LiDAR, the pose runs on the other sensors and its error grows, so it is usable for a limited time only \tbd[MEASURE]. Without wheel odometry: \tbd, \code{TDD\_F1tenth} T-14. & V2 & S \\
 \bottomrule
 \end{tabularx}
 
@@ -302,7 +339,7 @@ NFR-POR-001 & The same stack, images and launch shall run on the simulator (Mac,
 \midrule
 NFR-PER-001 & Top speed on the track & 3\,m/s (V1, provisional) & Not set by the scope; revised after the first laps. The sensors were chosen for 5--8\,m/s (H), which stays a V2 and tuning target. \\
 NFR-PER-002 & Scan rate & 40\,Hz & At 8\,m/s a 10\,Hz LiDAR leaves 80\,cm between scans, too much for scan matching (H). \\
-NFR-PER-003 & Camera frame rate & 60\,fps target, $\geq$ 30\,fps accepted & At 8\,m/s, 30\,fps means 27\,cm travelled per frame (H); at the V1 speed of 3\,m/s, 10\,cm. 60\,fps becomes required once the Gemini 335L's 1280\x720 at 60\,fps in YUYV is checked on the bench. \\
+NFR-PER-003 & Camera frame rate & 60\,fps target, $\geq$ 30\,fps accepted & At 8\,m/s, 30\,fps means 27\,cm travelled per frame (H); at the V1 speed of 3\,m/s, 10\,cm. The Gemini 335L reaches 60\,fps in YUYV at 848\x480, the mode the car runs. At 1280\x720 it has YUYV only up to 30\,fps (bench, 24 Dec 2026). \\
 NFR-PER-004 & Timestamp error & $\leq$ 10\,ms & 10\,ms at 8\,m/s is 8\,cm on the floor (H). \\
 NFR-PER-005 & Command timeout & 0.2\,s per mux input & Today's \code{ackermann\_mux} configuration (C). \\
 \bottomrule
@@ -310,7 +347,7 @@ NFR-PER-005 & Command timeout & 0.2\,s per mux input & Today's \code{ackermann\_
 
 \subsubsection{Safety}
 \begin{itemize}
-  \item \textbf{NFR-SAF-001:} a person can always stop or take over the car, on the car and in the simulator (FR-SAF-001 to 005, FR-SIM-002).
+  \item \textbf{NFR-SAF-001:} a person can always stop or take over the car, on the car and in the simulator (FR-SAF-001 to 005, FR-MOD-003, FR-MOD-007, FR-SIM-002).
   \item \textbf{NFR-SAF-002:} each safety feature is tested on the car (AC-V1-04) before autonomous laps on the car.
 \end{itemize}
 
@@ -351,7 +388,7 @@ Drivers & FR-DRV \\
 Mapping, localization & FR-MAP, FR-LOC \\
 Line detection & FR-LIN \\
 Path following & FR-PTH \\
-Mux and safety & FR-SAF \\
+Mux, modes and safety & FR-SAF, FR-MOD \\
 Simulator & FR-SIM \\
 Advanced topic & FR-ADV \\
 \bottomrule
@@ -378,8 +415,9 @@ Every function runs in the simulator first, then on the car. The acceptance belo
 AC-V1-01 & The car maps the room and localizes in the map (OI-07). & FR-MAP, FR-LOC \\
 AC-V1-02 & With the PID it drives full laps of the taped track without leaving the lines at up to the V1 top speed (NFR-PER-001), on the track centre seen by the camera, on the car and in the simulator. & FR-LIN, FR-PTH, FR-SIM, NFR-PER-001 \\
 AC-V1-03 & The same, on a path drawn in the map. & FR-PTH-008, FR-LOC \\
-AC-V1-04 & Tested on the car: pressing the emergency stop, releasing the deadman, taking over with the joystick and an obstacle in front each stop the car or hand it to the person. & FR-SAF \\
-AC-V2-A & Option A: the car laps faster on the optimized line than on the centre line without leaving the lines, measured as lap times and line crossings over several laps. & FR-ADV-001 to 003 \\
+AC-V1-04 & Tested on the car: pressing the emergency stop or the IDLE button, losing the joystick, taking over with the joystick and an obstacle in front each stop the car or hand it to the person. After a reboot the car is in IDLE. & FR-SAF, FR-MOD \\
+AC-V1-05 & With the camera (and so its IMU) unplugged, before the start and while driving, the car still localizes in the map. & FR-LOC-004 \\
+AC-V2-A & Option A (not chosen, reference only): the car laps faster on the optimized line than on the centre line without leaving the lines, measured as lap times and line crossings over several laps. & FR-ADV-001 to 003 \\
 AC-V2-B & Option B: the fused pose is more accurate and more robust than LiDAR-only localization, measured against a ground truth (the simulator, or marks on the floor) at increasing speeds. & FR-ADV-011 to 013 \\
 \bottomrule
 \end{tabularx}
@@ -417,9 +455,11 @@ Glare or floor reflections hide the tape & Medium & High & Early bags of the rea
 Symmetric rectangular room confuses localization & Medium & Medium & Always give the initial pose (OI-07) \\
 People or moved furniture change the room after mapping & High & Medium & Re-map on site (A-001); option B corrects from the tape \\
 Camera pitch under braking breaks the floor projection & Medium & Medium & Floor plane from depth, or the IMU (H) \\
-No USB passthrough on Docker Desktop for macOS: no joystick in the simulator & High & Medium & A \code{/joy} stand-in (a keyboard or Foxglove key that holds the deadman and toggles the emergency stop), built with the safety locks (OI-09) \\
-The Gemini 335L has no 1280\x720 at 60\,fps in YUYV & Medium & Medium & Stay at 30\,fps, which caps the speed line detection can follow (NFR-PER-003); list the camera's profiles on the bench before tuning for speed \\
-A gain from option A too small to measure in a small room & Medium & Medium & Decide OI-01 after V1 runs \\
+No USB passthrough on Docker Desktop for macOS: no joystick in the simulator & High & Medium & A \code{/joy} stand-in (a keyboard or Foxglove key that toggles the emergency stop), built with the safety locks (OI-09) \\
+The Gemini 335L has no 1280\x720 at 60\,fps in YUYV & Certain & Medium & The car runs 848\x480 at 60\,fps in YUYV (NFR-PER-003). If line detection needs 1280\x720, the rate falls to 30\,fps, which caps the speed it can follow \\
+A gain from option A (racing line) too small to measure in a small room & Medium & Medium & Option A is not chosen (OI-01); it matters only if it is picked up later \\
+The gain of hybrid localization is hard to prove on the car: there is no external tracking & High & Medium & Measure it in the simulator against the truth first, then on the car at marks on the floor (AC-V2-B) \\
+A sensor with a wrong error value makes the fused pose worse than without it & Medium & High & Real covariances, outlier rejection, and each sensor switched off in turn to compare (\code{TDD\_F1tenth} DEC-15, T-13) \\
 \bottomrule
 \end{tabularx}
 
@@ -434,21 +474,20 @@ Decisions and checks the requirements leave open, folded from the scope with the
 \hd{ID} & \hd{Item} & \hd{Options and suggestion} & \hd{Affects} \\
 \midrule
 \endhead
-OI-01 & [DECIDE] Advanced topic: option A (racing line) or B (hybrid localization). \textbf{Held} until the base platform runs (21 Oct 2026). & Both need the tape lines in map coordinates (OI-03). A also needs the vehicle parameters (friction, CoG height), the TUM optimizer, a controller that holds at speed and a localization that keeps up; easy to prove (lap times, line crossings), but the gain is small in a small room. B needs an EKF, a camera correction that observes only the lateral offset and heading to the tape, and handling of sensor failures; harder to prove on the car (needs a ground truth) and overlaps exercise 5. & FR-ADV \\
 OI-02 & [DECIDE] Frame of the line-detection path: \code{base\_link} or \code{odom}. & Suggested: \code{odom}, transformed at the image time stamp. It compensates the camera latency, keeps a fragment valid between frames, and turns the stale-path rule into ``keep going on the last path for a short distance, then stop''. Alternative: \code{base\_link}, with the PID looking up the transform at the image time. The path-following contract (any frame) does not change. & FR-LIN-002 \\
-OI-03 & [DECIDE] Where the path drawn in the map comes from. The tape is not in the LiDAR map, so the path cannot be drawn by hand inside it. & Suggested for the base platform: teach and repeat: drive the camera follower (1b) slowly with AMCL running, record the poses in the map, smooth them, save them as the path. Later, for A or B: tape mapping, projecting the detected tape into the map to build the two boundary lines. & FR-PTH-008 \\
+OI-03 & [DECIDE] Where the path drawn in the map comes from. The tape is not in the LiDAR map, so the path cannot be drawn by hand inside it. & Suggested for the base platform: teach and repeat: drive the camera follower (1b) slowly with AMCL running, record the poses in the map, smooth them, save them as the path. Later, for option B: tape mapping, projecting the detected tape into the map to build the two boundary lines. & FR-PTH-008 \\
 OI-05 & [DECIDE] Form of the PID. A PID on the lateral error alone oscillates as speed rises. & Lateral and heading error with a look-ahead point (Stanley-like); Pure Pursuit as the drop-in for higher speed. & FR-PTH-001 \\
 OI-06 & [DECIDE] Line detection method. & (a) Image space: colour threshold, bird's-eye view, sliding windows, polynomial fit (the classic exercise 2). (b) Floor points: segment the tape, project the pixels onto the floor, fit and track the lines in \code{odom} (also feeds tape mapping, OI-03). (c) A learned segmentation, only if thresholds fail on the real floor; it can run on the Orin's GPU (C-024). Hard cases for all: hairpins with three or four lines in view, one line in view, glare. First data: bags of the real tape from the camera. & FR-LIN-001 \\
 OI-07 & [DECIDE] Localization node. & \code{nav2\_amcl} (named by the scope; in the image with DEC-02 of the TDD), \code{slam\_toolbox} in localization mode, or MIT \code{particle\_filter} if AMCL is too slow at speed. Risks: a symmetric rectangular room (always give the initial pose), people around the track, furniture moved after mapping. & FR-LOC-001 \\
-OI-08 & [DECIDE] EKF for \code{odom} (wheel odometry and the camera IMU, \code{robot\_localization}) in the base platform. & Suggested: yes. It helps exercise 1a and both options, and is the first half of exercise 5. & FR-LOC-003 \\
-OI-09 & [VERIFY] Safety with \code{ackermann\_mux} locks. & Emergency stop: a latched lock above the joystick. Autonomy deadman: a lock with a timeout between \code{/drive} and the joystick, released while RB is held (today RB's \code{autonomous\_control} publishes to \code{/dev/null}, so the autonomy is not gated). AEB: an input between \code{/drive} and the joystick that brakes under a time-to-collision threshold, so a person can still drive the car away. Timeout: on a silent input the mux could hand over to a zero-speed input, so the car stops at once rather than after the VESC timeout (NFR-PER-005). Check how locks behave in this mux. & FR-SAF-002, 003 \\
+OI-09 & [VERIFY] Safety with \code{ackermann\_mux} locks. & Emergency stop: a latched lock above the joystick. Autonomy gate: a lock with a timeout between \code{/drive} and the joystick, open only in LAPS. Today the gate is indirect: while no button is pressed, \code{joy\_teleop} sends zero speed on \code{/teleop}, which outranks \code{/drive}. Any button except RB (the emergency stop) and ``-'' (the drive enable's number) lets \code{/drive} through, and so does a joystick that goes silent, once \code{/teleop} times out (0.2\,s). AEB: an input between \code{/drive} and the joystick that brakes under a time-to-collision threshold, so a person can still drive the car away. Timeout: on a silent input the mux could hand over to a zero-speed input, so the car stops at once rather than after the VESC timeout (NFR-PER-005). Lock behaviour, read in the mux source (13 Dec 2026), to confirm in the simulator: a lock masks the inputs below its priority while its message is true or, with a timeout set, while it is silent; with no timeout, a dead lock publisher leaves the last state. A lock sends no stop command: with every input masked the mux publishes nothing, and the car keeps its last command until the VESC timeout. The mode decides which locks are open: this mechanism also serves FR-MOD-004 and FR-MOD-007. & FR-SAF-002, 003, FR-MOD \\
 OI-11 & [DECIDE] Off-track report from the stack's own estimate (optional). On the car, leaving the lines is judged by the people watching; there is no external tracking. & A node that compares the car's footprint at the stack's pose (map or odom) with the tape lines (tape map or detected lines) and reports when it believes the car is off the track. It only reports, never stops the car, and shows what the stack believes, not the truth. & FR-OFF-001 \\
 OI-12 & [DECIDE] Exercises in the simulator: reference or required. & Suggested (user, 21 Oct 2026): reference only, not required in the simulator or the base platform; the simulator covers what the base platform's acceptance needs. & \cref{sec:exercises} \\
+OI-14 & [DECIDE] Joystick buttons for the mode circle and for IDLE. & Taken today: the triggers, the left stick, RB (emergency stop), Start (clears it), the D-pad (limits). Free: LB, ``-'', Home, the stick presses and the right stick. The face buttons, LB, Home and the stick presses let \code{/drive} through today, which ends with OI-09. Suggested: ``-'' for IDLE, Home for the mode circle, once a long press of Home is known not to switch the pad off. & FR-MOD-002, 003 \\
 \bottomrule
 \end{tabularx}
 \end{small}
 
-Decided: OI-04 (no open-path mode: offline paths are closed loops only; 8 Nov 2026), OI-10 (one image rebuild with \code{nav2\_amcl}, \code{robot\_localization}, \code{image\_transport\_plugins}, \code{cv\_bridge}; 22 Oct 2026) and OI-13 (Jazzy, C-020; 21 Oct 2026).
+Decided: OI-01 (the advanced topic is option B, hybrid localization; 24 Dec 2026. It needs a ground truth to be proven on the car, and overlaps exercise 5; option A is easy to prove, with lap times and line crossings, but its gain is small in a small room. If it is picked up later, option A needs the tape lines in map coordinates (OI-03), the vehicle parameters (friction, CoG height), the TUM optimizer, a controller that holds at speed and a localization that keeps up), OI-08 (EKF for \code{odom} in the base platform, from wheel odometry and the camera IMU, with every sensor beyond wheel odometry and the LiDAR optional, FR-LOC-004; 24 Dec 2026), OI-04 (no open-path mode: offline paths are closed loops only; 8 Nov 2026), OI-10 (one image rebuild with \code{nav2\_amcl}, \code{robot\_localization}, \code{image\_transport\_plugins}, \code{cv\_bridge}; 22 Oct 2026) and OI-13 (Jazzy, C-020; 21 Oct 2026).
 
 % ============================================================================
 \section{Glossary and References}
@@ -458,7 +497,6 @@ Decided: OI-04 (no open-path mode: offline paths are closed loops only; 8 Nov 20
   \item[30L] 30 e lode, the top grade.
   \item[AEB] Automatic emergency braking.
   \item[AMCL] Adaptive Monte Carlo localization, a particle filter on a known map.
-  \item[Deadman] A button the operator holds for the autonomy to drive; releasing it stops the car.
   \item[EKF] Extended Kalman filter.
   \item[Mux] The command multiplexer (\code{ackermann\_mux}): forwards the highest-priority input still sending.
   \item[SLAM] Simultaneous localization and mapping.
@@ -469,7 +507,7 @@ Decided: OI-04 (no open-path mode: offline paths are closed loops only; 8 Nov 20
 \begin{enumerate}
   \item Project scope, 21 Oct 2026: \code{docs/scope.md} at commit \code{425ee04}, folded into this document and removed.
   \item Hardware studies (LiDAR 23 Sep, chassis 24 Sep, camera 7 Oct 2026): folded into \code{TDD\_F1tenth}, Hardware Selection.
-  \item \code{hardware/bom/master\_bom.xlsx}, updated 7 Oct 2026.
+  \item \code{docs/hardware/bom/master\_bom.xlsx}, updated 7 Oct 2026.
   \item \code{TDD\_F1tenth}, the design that refines these requirements.
 \end{enumerate}
 
