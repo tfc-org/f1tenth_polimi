@@ -117,7 +117,6 @@ There are two frame trees, and by default nothing connects them: `sim_world → 
 
 ### Messages you will see
 
-- `N Infinity invalid values detected`: harmless. Those are the beams with no return (`inf`, REP 117); Foxglove cannot colour them by distance. Set the scan's colour mode to flat to silence it.
 - `Missing transform from frame <laser> to frame <...>`: the display frame is in the truth tree and nothing links `map` to `odom`. Launch with `debug_map_to_odom:=truth`, or set the display frame to `base_link`.
 
 ## Drive

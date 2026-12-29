@@ -36,7 +36,7 @@ Only `/ackermann_cmd` goes from the stack to the hardware; every other row comes
 | TF `odom → base_link` | TF | `vesc_to_odom`, planned | `odom_model` |
 | `/camera/color/image_raw` | `Image` | `orbbec_camera` | `camera_model` |
 | `/camera/color/camera_info` | `CameraInfo` | `orbbec_camera` | `camera_model` |
-| `/camera/gyro_accel/sample` | `Imu` | `orbbec_camera` | `imu_model`, planned |
+| `/camera/gyro_accel/sample`, frame `camera_accel_gyro_optical_frame` | `Imu` | `orbbec_camera` | `imu_model`, planned |
 | TF `base_link → laser` | static TF | `car.launch.py`, from `config/car/laser_mount.yaml` | `polimi_sim`, from the same file |
 | TF `base_link → camera_link` | static TF | `car.launch.py`, from `config/car/camera_mount.yaml` | `polimi_sim`, from the same file |
 

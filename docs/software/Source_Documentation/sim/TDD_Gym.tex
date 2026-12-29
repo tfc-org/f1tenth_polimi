@@ -84,7 +84,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
 
   \node[font=\sffamily\scriptsize, align=center, text width=5.1cm] at (8.6,1.35) {%
     logic: SLAM / AMCL, line detection,\\PID / Pure Pursuit\\
-    common: AEB, locks, \code{ackermann\_mux},\\\code{joy\_shaper}, \code{joy\_teleop}\\
+    common: mode node, AEB, locks, mux,\\\code{joy\_shaper}, \code{joy\_teleop}\\
     owns \code{/map}, \code{/initialpose}, \code{/drive},\\TF \code{map}\arrowto\code{odom}};
 
   \foreach \y/\n/\t/\s in {
@@ -237,7 +237,7 @@ IDs here are local to this document; \code{TDD\_F1tenth}'s are written with its 
 DEC-01 & Model nodes between gym and stack; the gym stays physics and truth \dec & The stack meets the car's rates, frames and errors without changing the gym. Each model can be switched off (ideal mode) to see what it changes. \\
 DEC-02 & Each thing is defined once, in its own file \dec & Map, laser, mount and gym settings are chosen independently and merged at launch. The gym's own LiDAR takes its beams, angles, ranges and mount from the same laser and mount files, so the laser is never described twice. \\
 DEC-03 & The gym's LiDAR stays on, noise-free, on \code{/sim/scan\_unused} \dec & The JAX gym checks wall contact against wall segments, not on this scan; the scan is kept to compare against. The stack's \code{/scan} comes only from \code{lidar\_model}. \\
-DEC-04 & Two frame trees: truth apart from the estimate \dec & The truth tree is where the car is; \code{odom}\arrowto\code{base\_link}\arrowto\code{laser} is where it thinks it is. Nothing joins them except SLAM, localization or the debug option. Today the truth hangs from \code{map}, which SLAM and AMCL also use; DEC-10 separates them. \\
+DEC-04 & Two frame trees: truth apart from the estimate \dec & The truth tree is where the car is; \code{odom}\arrowto\code{base\_link}\arrowto\code{laser} is where it thinks it is. Nothing joins them except SLAM, localization or the debug option. The truth hangs from \code{sim\_world}, not from \code{map}, which belongs to SLAM and AMCL (DEC-10). \\
 DEC-05 & \code{lidar\_model} ray-casts with the gym's own caster \dec & From the truth pose composed with the mount, in blocks along the sweep, so motion distortion comes from real poses; the map matches the gym's. On the JAX gym, one exact ray--segment scanner (\code{SegmentScanSimulator2D}) per block, built and compiled at start; the blocks together give exactly the gym's own full scan. \\
 DEC-06 & Ideal mode is the same graph with overrides \dec & Same nodes, topics and frames; only the imperfections go. The overrides live in \code{sim\_car.launch.py} (\code{IDEAL\_*}) and win over the parameter files. \\
 DEC-07 & Controllers read beam angles from each \code{LaserScan} \dec & \code{angle\_min + i * angle\_increment}, never hard-coded indices, so the same code runs with any laser and on the car. \\
@@ -267,7 +267,7 @@ Each file comes from \code{config\_dir} (\code{simcar} passes \code{ros2\_ws/con
 \code{sim/maps/<map>.yaml} & \code{map\_path}, start pose \code{sx}, \code{sy}, \code{stheta}; any other \code{gym\_bridge} parameter overrides \code{sim/gym.yaml}. For a generated world also a \code{world:} block (paths of the generated files); no source hash, since the launch regenerates the world at every start & \code{simcar <map>} \\
 \code{car/lidar.yaml} & The LiDAR's rate and front (\code{front\_deg}); its address, for the car only & -- \\
 \code{sim/lidar/<lidar>.yaml} & The rest of the laser: FOV, resolution, ranges, effects & \code{lidar:=<lidar>} (default \code{sl450}) \\
-\code{car/laser\_mount.yaml} & \code{base\_link}\arrowto\code{laser}: x 0.27, y 0, z 0.11\,m, yaw 0, roll 0 [MEASURE]; the launch refuses a roll above 0.1\,rad, since \code{lidar\_model} casts upright; read by the car's bringup too, once built (\code{TDD\_F1tenth} DEC-09) & -- \\
+\code{car/laser\_mount.yaml} & \code{base\_link}\arrowto\code{laser}: x 0.27, y 0, z 0.11\,m, yaw 0, roll 0 [MEASURE]; the launch refuses a roll above 0.1\,rad, since \code{lidar\_model} casts upright; read by the car's bringup too (\code{TDD\_F1tenth} DEC-09) & -- \\
 \code{car/body.yaml} & What the gym's vehicle parameters lack: steering limits left 0.3135 and right 0.2634\,rad, track width 0.281\,m [MEASURE] & -- \\
 \code{car/camera\_mount.yaml} & \code{base\_link}\arrowto\code{camera\_link} (x, y, z, roll, pitch, yaw); read by the car too; a placeholder until S-07 & -- \\
 \code{car/camera.yaml} & The camera's size and rate (S-06); the driver's other settings, for the car only & -- \\
@@ -393,13 +393,13 @@ The Gemini 335L colour stream as \code{orbbec\_camera} publishes it, with its de
 \end{itemize}
 
 \subsubsection{\code{imu\_model}}\label{sec:imu}
-\planned\ (S-12). When built: \code{/camera/gyro\_accel/sample} (\code{sensor\_msgs/Imu}), frame \code{camera\_accel\_gyro\_optical\_frame}, 200\,Hz, ranges 4\,g and 1000\textdegree/s with clipping, no orientation, as the driver with synced output. Gyro $=$ yaw rate from the truth twist. Accelerometer $=$ specific force at the IMU: the CoG acceleration (differentiated truth velocity, low-pass) plus the lever-arm terms, plus $g$ along body $z$, rotated into the optical frame. Noise density, bias random walk and constant bias per axis, seeded [VERIFY]. Physics runs at 100\,Hz, so content above 50\,Hz is only noise. After a truth jump the differentiator restarts, so contacts give no spikes.
+\planned\ (S-12). When built: \code{/camera/gyro\_accel/sample} (\code{sensor\_msgs/Imu}), frame \code{camera\_accel\_gyro\_optical\_frame}, 200\,Hz, ranges 4\,g and 1000\textdegree/s with clipping, no orientation, as the driver with synced output. Gyro $=$ yaw rate from the truth twist. Accelerometer $=$ specific force at the IMU: the CoG acceleration (differentiated truth velocity, low-pass) plus the lever-arm terms, plus $g$ along body $z$, rotated into the optical frame. Noise density, bias random walk and constant bias per axis, seeded [VERIFY]. Physics runs at 100\,Hz, so content above 50\,Hz is only noise. After a truth jump the differentiator restarts, so contacts give no spikes. It also publishes the static TF from \code{camera\_link} to its frame, which the EKF needs (\code{TDD\_F1tenth}, Interfaces).
 
 \subsubsection{Evaluation}\label{sec:eval}
 From the truth only; the stack never reads it.
 \begin{itemize}
   \item \textbf{\code{track\_monitor}:} progress along the centre line, tracked within a window so a hairpin or a chicane cannot jump it to the other part of the track; a lap counts only after all checkpoints (default 10) in order; signed lateral offset of the CoG; off track by DEC-14; collisions per lap; a lap with a collision or a jump is invalid. Topics \code{/sim/eval/} \code{on\_track}, \code{lateral\_offset}, \code{progress}, \code{lap}, \code{lap\_time}, \code{collisions}; one CSV line per lap in \code{\textasciitilde/ws/runs/} (time, valid, maximum offset, time off track, mean path error).
-  \item \textbf{Line detection score} \planned\ (\code{track\_monitor}, \code{render} only): each path from line detection goes to \code{base\_link} through the stack's TF at the path's stamp, then to \code{sim\_world} through the truth pose at the same stamp, so odometry drift cancels and the score holds whether OI-02 picks \code{base\_link} or \code{odom}. The distance of its points to the tape centre line gives \code{/sim/eval/path\_error\_mean} and \code{path\_error\_max} (m). The path must carry the image's stamp, or latency enters the score. Replay has no truth: there, detection is judged by eye in Foxglove.
+  \item \textbf{Line detection score} \planned\ (\code{track\_monitor}, \code{render} only): each path from line detection goes to \code{base\_link} through the stack's TF at the path's stamp, then to \code{sim\_world} through the truth pose at the same stamp, so odometry drift cancels. The form and the frame of what line detection gives are open again (RASD OI-02, 29 Dec 2026: the car no longer drives on a path from the camera), so this score follows that decision. The distance of its points to the tape centre line gives \code{/sim/eval/path\_error\_mean} and \code{path\_error\_max} (m). The path must carry the image's stamp, or latency enters the score. Replay has no truth: there, detection is judged by eye in Foxglove.
   \item \textbf{Simulator health:} \code{/sim/health/physics\_rate} (distinct truth poses per second while moving, expected 100) and \code{odom\_rate} (expected 250), with a warning below 95\,\%, so rendering that starves the gym shows.
   \item \textbf{\code{localization\_monitor}} \planned\ (S-13), with option B: the stack's \code{map}\arrowto\code{base\_link} against the truth after a fitted SE(2) alignment, errors per lap and per speed bin. It will score AC-V2-B in the simulator.
   \item \code{ros2\_ws/runs/}, git-ignored, is bind-mounted at \code{\textasciitilde/ws/runs} in every image.
@@ -419,7 +419,7 @@ From the truth only; the stack never reads it.
 \bottomrule
 \end{tabularx}
 
-Still there in ideal mode: the 40\,Hz scan with rotating-sensor time fields and \code{inf} beyond 25\,m; the mux timeout (0.2\,s), the VESC timeout (0.5\,s) and the steering limits; the \code{/odom} yaw drift from tyre slip. The camera has no imperfections in either mode.
+Still there in ideal mode: the 40\,Hz scan with rotating-sensor time fields and \code{0.0} for a beam with no echo (\code{no\_return\_value}); the mux timeout (0.2\,s), the VESC timeout (0.5\,s) and the steering limits; the \code{/odom} yaw drift from tyre slip. The camera has no imperfections in either mode.
 
 % ============================================================================
 \section{Interfaces}\label{sec:interfaces}
@@ -486,8 +486,8 @@ Every pose the simulator takes or gives (\code{sx}, \code{sy}, \code{stheta}, \c
 \code{FR-SIM-002} & mux, \code{actuation\_model} timeouts; locks and AEB with \code{TDD\_F1tenth} & AC-V1-04 in the simulator \\
 \code{FR-SIM-003} & two frame trees, \code{/sim} namespace (DEC-04, DEC-10) & no stack node subscribes to \code{ego\_racecar/*}, \code{/sim/*} or looks up \code{sim\_world} \\
 \code{NFR-POR-001} & \code{arm} and \code{x86} images & the same \code{simcar} on both \\
-\code{FR-LIN-001} & \code{camera\_model}, bag replay, \code{track\_monitor} & path error with \code{render}; bags of the real tape \\
-\code{AC-V1-02} & room world, \code{camera\_model}, \code{track\_monitor} & laps on track in the simulator, measured by \code{/sim/eval/*} \\
+\code{FR-LIN-001} & \code{camera\_model}, bag replay, \code{track\_monitor} & error against the tape with \code{render} (RASD OI-02); bags of the real tape \\
+\code{AC-V1-02} & room world, \code{camera\_model}, \code{track\_monitor} & the track mapped with the drawn camera, then laps on it, measured by \code{/sim/eval/*} \\
 \code{AC-V2-B} & \code{localization\_monitor}, planned with option B (S-13) & fused pose against the truth per speed bin \\
 \bottomrule
 \end{tabularx}
@@ -503,7 +503,7 @@ Unit & Model logic, plain Python without ROS, on synthetic data: models, world g
 Comparison & Each model against the gym alone & ideal mode against the normal run; \code{effects\_enabled false} against \code{/sim/scan\_unused} on walled maps (they match standing still except where the gym rounds beam angles to a table); not on room worlds, where the LiDAR slice and the collision map differ \\
 Detection & Line detection on each camera source & \code{/sim/eval/path\_error\_*} per lap with \code{render}; by eye in Foxglove on replayed bags of the real tape \\
 Health & The simulator keeps real time & \code{/sim/health/*} $\geq$ 95\,\% with the camera on \\
-System & The stack on the simulator & AC-V1-02 and 04 in the simulator first (\code{RASD\_F1tenth}) \\
+System & The stack on the simulator & every AC-V1 criterion in the simulator first (\code{RASD\_F1tenth}) \\
 \bottomrule
 \end{tabularx}
 
@@ -538,7 +538,7 @@ By design, also after the planned work:
 \hd{ID} & \hd{Topic} & \hd{Notes} \\
 \midrule
 \endhead
-S-01 & Joystick and e-stop stand-in & No USB or Bluetooth passthrough on Docker Desktop for macOS, so no joystick in the container. Built (18 Dec 2026): a gamepad on the host sends \code{/joy} through \code{joy\_udp}, and the stack's \code{joy\_shaper} and the car's \code{joy\_teleop} run on it; the button numbers still have to be matched to the Jetson's (\code{TDD\_F1tenth} T-01). \\
+S-01 & Joystick and e-stop stand-in & No USB or Bluetooth passthrough on Docker Desktop for macOS, so no joystick in the container. Built (18 Dec 2026): a gamepad on the host sends \code{/joy} through \code{joy\_udp}, and the stack's \code{joy\_shaper} and the car's \code{joy\_teleop} run on it; the button numbers match the Jetson's since 28 Dec 2026 (\code{TDD\_F1tenth} T-01). \\
 S-02 & Measured values [MEASURE] & Laser and camera mounts, actuation parameters, wheelbase, steering limits, track width, tyre patch, roof height, from the car once built. \\
 S-03 & Driver behaviour [VERIFY] & SL450: \code{stamp\_at} and \code{publish\_delay} are open; \code{no\_return\_value} and the angles were checked on the bench (24 Dec 2026). Small differences left as they are: the driver gives 1350 beams (ours 1351), \code{range\_max} 30\,m (ours 25\,m) and \code{time\_increment} 18.5\,\textmu s, which spreads the 270\textdegree\ over a whole turn (ours 13.9\,\textmu s, from the 72\,kHz of the datasheet). The VESC timeout. Gemini 335L: the image stamp point is open; the distortion model (\cref{sec:camera}) and the IMU's orientation field (not given, covariance $-1$) were checked on the bench (24 Dec 2026). The colour sensor is also turned by about 0.2\textdegree\ from \code{camera\_link}, which is not drawn. \\
 S-04 & Real room and track [DECIDE] & Layout, tape, floor and room; \code{demo\_room} stands in until surveyed. \\
