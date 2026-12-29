@@ -159,7 +159,7 @@ On a room world the simulator draws the Gemini 335L colour stream from the world
 - `/camera/color/image_raw` (`rgb8`, in the car's mode, now 848×480 at 60 Hz: [Configs](#configs)) and `/camera/color/camera_info`, as `orbbec_camera` publishes them; TF `base_link → camera_link → camera_color_optical_frame` from `config/car/camera_mount.yaml` (a placeholder until the mount is chosen) and `config/car/camera_calibration.yaml`. `camera:=none` switches it off; walled maps (`spielberg`, `levine`) have no camera.
 - In Foxglove use the preview `/camera/color/image_raw/compressed` (JPEG, 10 Hz, half size, only while something subscribes). **Never open the raw image topic in Foxglove**: it pushes 73 MB/s through `foxglove_bridge`, in the same container as the simulator.
 - Give Docker Desktop at least 6 CPUs (Settings → Resources); 10 carried the camera with the physics at 100 Hz.
-- One frame without the simulator: `ros2 run polimi_sim render_frame demo_room --pose 3.0 4.0 0.0 --out ~/ws/runs/frame.png`. `--footprint` prints the floor the camera sees and where the tape lines come into view, for choosing the mount.
+- One frame without the simulator: `ros2 run polimi_sim render_frame demo_room --pose 3.0 4.0 0.0 --out ~/ws/runs/frame.png`. `--footprint` prints the floor the camera sees and where the tape lines come into view, to see which mounts are worth a run (`TDD_Gym` S-07).
 - After its first 60 s, `camera_model` writes how long each frame took (mean, p99, max) to `ros2_ws/runs/benchmarks/` on the host, or to `/tmp` in the container when that folder is not writable.
 
 ## Reset position
