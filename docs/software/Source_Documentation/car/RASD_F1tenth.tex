@@ -293,7 +293,7 @@ FR-SAF-007 & When the LiDAR or the wheel odometry goes silent, the car shall sto
 \begin{tabularx}{\textwidth}{Q}
 \reqhead
 FR-SIM-001 & The simulator shall stand in for the car with the same topics, frames and launch, so the stack cannot tell which one it runs on. & V1 & S, C \\
-FR-SIM-002 & Every safety feature (FR-SAF) and the operating modes (FR-MOD) shall work in the simulator as on the car. & V1 & S \\
+FR-SIM-002 & Every safety feature (FR-SAF) and the operating modes (FR-MOD) shall work in the simulator as on the car. So the simulator needs a gamepad too: without one the stack stays in IDLE, and the keyboard cannot drive (accepted for now, 30 Dec 2026). & V1 & S, D \\
 FR-SIM-003 & The stack shall never read the simulator's ground truth; it is for debugging and scoring only. & V1 & S \\
 \bottomrule
 \end{tabularx}
