@@ -29,7 +29,7 @@ Game style, like most driving games. `joy_shaper` turns `/joy` into `joy_teleop`
 | **Left stick** left / right | Steering: 0.05 deadzone, expo 0.6 (about 0.12 of the lock at a third of the stick instead of 0.26), up to the steering limit |
 | Release both triggers | Speed 0: the drive enable is off and `joy_teleop` sends its `default` command |
 | **RB** | **Emergency stop**, latched: speed 0 and steering 0 at the gamepad's priority 100, whatever the triggers do. The sim log prints `EMERGENCY STOP` |
-| **LB** | Clears the emergency stop. Release the triggers before driving again: a trigger held through the reset does nothing |
+| **LB** | Clears the emergency stop, on a new press with RB released: an LB already held does nothing. Release the triggers before driving again: a trigger held through the reset does nothing |
 | **D-pad up / down** | Speed limit ±0.5 m/s per press, 0.5 to 5.0 m/s; the log prints `max speed 3.0 m/s` |
 | **D-pad right / left** | Steering limit ±10% of full lock (0.34 rad) per press, 10% to 100% (start 100%); the log prints `max steer 80% of full lock` |
 | Right stick, "-", "+", L4, R4 | Nothing |

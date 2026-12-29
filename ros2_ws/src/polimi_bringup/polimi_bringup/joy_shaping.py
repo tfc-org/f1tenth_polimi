@@ -61,11 +61,12 @@ def armed_after(armed: tuple[bool, bool], gap_s: float) -> tuple[bool, bool]:
     return armed if gap_s <= LOST_S else (False, False)
 
 
-def next_estop(latched: bool, estop: bool, reset: bool) -> bool:
-    """The emergency stop latches on its button and clears only on the reset button; both held: it stays latched."""
+def next_estop(latched: bool, estop: bool, reset: bool, reset_before: bool) -> bool:
+    """The emergency stop latches on its button and clears only on a new press of the reset button, with its own released:
+    a hand that squeezes both and lets go of one first does not clear it."""
     if estop:
         return True
-    return latched and not reset
+    return latched and not (reset and not reset_before)
 
 
 def drive(axes: list[float], buttons: list[int], p: dict[str, Any], max_speed: float, max_steer: float,

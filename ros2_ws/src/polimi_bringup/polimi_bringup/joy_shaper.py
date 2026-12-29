@@ -42,6 +42,7 @@ class JoyShaper(Node):
         self._last_dpad = 0.0
         self._last_dpad_x = 0.0
         self._estop = False
+        self._last_clear = False
         self._armed = (False, False)
         self._pub = self.create_publisher(Joy, 'joy_shaped', 10)
         self.create_subscription(Joy, 'joy', self._shape, 10)
@@ -79,7 +80,9 @@ class JoyShaper(Node):
             index = self._at[action]
             return index < len(buttons) and buttons[index] == 1
 
-        estop = next_estop(self._estop, button('emergency_stop'), button('clear_emergency_stop'))
+        clear = button('clear_emergency_stop')
+        estop = next_estop(self._estop, button('emergency_stop'), clear, self._last_clear)
+        self._last_clear = clear
         if estop != self._estop:
             self._estop = estop
             if estop:
