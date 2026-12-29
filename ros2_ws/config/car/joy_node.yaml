@@ -1,0 +1,6 @@
+# joy_node's settings, on the car. make joy takes the deadzone and the rate from here too, so a pad feels the same in the simulator.
+joy:
+  ros__parameters:
+    device_id: 0             # the first gamepad
+    deadzone: 0.01           # stick travel ignored around the centre
+    autorepeat_rate: 20.0    # Hz, also with nothing moved: below 5 the mux drops a held stick, and the emergency stop with it

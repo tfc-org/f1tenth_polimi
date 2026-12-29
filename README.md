@@ -106,7 +106,6 @@ Runbooks:
 | [Jetson](docs/software/jetson.md) | The car's computer: connect over USB-C (`make jet-ssh`), internet through the laptop, its image (`make jet-build`, `jet-push`, `jet-deploy`), a new one from scratch (`flash.sh`, then `make setup`), `make check`, the USB fixes, the LiDAR's address (`make lidar`), its drivers (`make jet-start`, `jet-stop`, `jet-status`), the running car in Foxglove (`make jet-view`), ports and power |
 | [Car interface](ros2_ws/src/polimi_bringup/README.md) | The topics and frames between the stack and the car or simulator, `car.launch.py`, the driving stack (`common.launch.py`), the mux |
 | [Simulator bringup](ros2_ws/src/polimi_sim_bringup/README.md) | `sim.launch.py`: the simulator with the car's driving stack, the gamepad from the host, the tests that keep the two sides the same |
-| [Our versions of the fork's configs](ros2_ws/config/car/f1tenth_stack/README.md) | How a file in `config/car/f1tenth_stack/` replaces `f1tenth_stack`'s, and which names are valid |
 | [Driving](docs/software/driving.md) | Driving by hand, the same on the car and in the simulator: inputs and mux priorities, gamepad controls (RT / LT / left stick, RB stop, D-pad limits), keyboard keys |
 | [Simulator](docs/software/simulator.md) | `simcar`: run, map / laser configs, room worlds, camera, evaluation, live parameters, Foxglove, `make joy`, reset |
 | [Simulator scripts](scripts/sim/README.md) | The host shortcuts behind `make sim`, `make teleop`, `make joy`, `make reset`, `make stop`, and the gate checks |

@@ -34,33 +34,16 @@ def test_the_car_reads_its_configs_from_the_workspace() -> None:
     assert defaults['default_value'].value == '~/ws/config'
 
 
-CAR_JOY_TELEOP = pathlib.Path(__file__).parents[2] / 'f1tenth_system' / 'f1tenth_stack' / 'config' / 'joy_teleop.yaml'
-
-
-def test_joy_teleop_runs_under_the_name_its_file_uses() -> None:
-    import yaml
-
-    from polimi_bringup.selection import JOY_TELEOP, JOY_TELEOP_CONFIG
-
-    assert JOY_TELEOP_CONFIG == ('f1tenth_stack', 'config/joy_teleop.yaml')
-    if not CAR_JOY_TELEOP.exists():
-        pytest.skip('f1tenth_system submodule not checked out')
-    # The file is keyed by node name: under any other name joy_teleop loads nothing and never publishes.
-    car = yaml.safe_load(CAR_JOY_TELEOP.read_text())
-    assert JOY_TELEOP['name'] in car
-    assert car[JOY_TELEOP['name']]['ros__parameters']['human_control']['topic_name'] == 'teleop'
-
-
 def test_the_joystick_chain_is_common() -> None:
     car, common = ((LAUNCH_DIR / name).read_text() for name in ('car.launch.py', 'common.launch.py'))
-    for node in ('Node(**JOY_SHAPER', 'Node(**JOY_TELEOP'):
-        assert node in common and node not in car
+    assert 'Node(**JOY_SHAPER' in common and 'Node(**JOY_SHAPER' not in car
 
 
 def test_the_bridge_starts_after_every_file_is_checked() -> None:
     # make jet-start takes a running bridge as proof that every file is good.
     car = (LAUNCH_DIR / 'car.launch.py').read_text().partition('def _setup(')[2]
-    checks = ("'common.launch.py'", 'camera_driver_file(', 'gamepads_folder(', 'laser_tf_arguments(', 'camera_tf_arguments(')
+    checks = ("'common.launch.py'", 'camera_driver_file(', 'joy_node_file(', 'gamepads_folder(', 'laser_tf_arguments(',
+              'camera_tf_arguments(')
     assert all(0 < car.find(check) < car.index('FOXGLOVE_VIEW') for check in checks)
 
 
@@ -72,19 +55,6 @@ def test_only_the_car_converts_joy_nodes_numbers() -> None:
     assert 'GroupAction([SetRemap(*JOY_RAW), IncludeLaunchDescription(PythonLaunchDescriptionSource(hardware)' in car
     assert 'Node(**JOY_REMAP' in car
     assert 'JOY_REMAP' not in (LAUNCH_DIR / 'common.launch.py').read_text()
-
-
-def test_joy_teleop_and_the_log_have_the_file_that_was_checked() -> None:
-    common = (LAUNCH_DIR / 'common.launch.py').read_text()
-    assert 'joy_teleop = joy_teleop_file(config_dir,' in common
-    assert 'Node(**JOY_TELEOP, parameters=[joy_teleop],' in common and 'read {joy_teleop}' in common
-
-
-def test_joy_teleop_reads_the_shaped_joy() -> None:
-    from polimi_bringup.selection import JOY_TELEOP_REMAPS
-
-    assert JOY_TELEOP_REMAPS == [('joy', 'joy_shaped')]
-    assert 'remappings=JOY_TELEOP_REMAPS' in (LAUNCH_DIR / 'common.launch.py').read_text()
 
 
 def test_our_packages_hold_no_configs() -> None:

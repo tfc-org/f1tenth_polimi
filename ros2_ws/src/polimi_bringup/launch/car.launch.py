@@ -17,26 +17,25 @@ from polimi_bringup.car_config import (
     camera_driver_file,
     camera_tf_arguments,
     gamepads_folder,
-    joy_teleop_file,
+    joy_node_file,
     laser_tf_arguments,
     lidar_arguments,
 )
-from polimi_bringup.selection import FOXGLOVE_VIEW, JOY_RAW, JOY_REMAP, JOY_TELEOP_CONFIG, RESPAWN
+from polimi_bringup.selection import FOXGLOVE_VIEW, JOY_RAW, JOY_REMAP, RESPAWN
 
 
 def _setup(context: LaunchContext) -> Sequence[LaunchDescriptionEntity]:
     config_dir = os.path.expanduser(LaunchConfiguration('config_dir').perform(context))
     hardware = os.path.join(get_package_share_directory('polimi_car'), 'launch', 'hardware.launch.py')
     bringup = get_package_share_directory('polimi_bringup')
-    package, path = JOY_TELEOP_CONFIG
-    joy = joy_teleop_file(config_dir, os.path.join(get_package_share_directory(package), path))
     gamepads_folder(config_dir)
     return [
         # These two first: they check their files, and make jet-start takes a running bridge as proof that every file is good.
         IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(bringup, 'launch', 'common.launch.py')),
                                  launch_arguments=[('config_dir', config_dir)]),
         GroupAction([SetRemap(*JOY_RAW), IncludeLaunchDescription(PythonLaunchDescriptionSource(hardware), launch_arguments=[
-            *lidar_arguments(config_dir).items(), ('camera_config', camera_driver_file(config_dir)), ('joy_config', joy)])]),
+            *lidar_arguments(config_dir).items(), ('camera_config', camera_driver_file(config_dir)),
+            ('joy_config', joy_node_file(config_dir))])]),
         Node(**JOY_REMAP, parameters=[{'config_dir': config_dir}], output='screen', **RESPAWN),
         Node(package='tf2_ros', executable='static_transform_publisher', name='laser_mount',
              arguments=laser_tf_arguments(config_dir), **RESPAWN),

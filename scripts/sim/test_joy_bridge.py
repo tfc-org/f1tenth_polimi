@@ -1,12 +1,11 @@
 """joy_bridge.py makes the values joy_node makes on the car. The pad's numbers: polimi_bringup/test/test_gamepads.py."""
 import pathlib
-import shutil
 import sys
 
 import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from joy_bridge import CONFIG_DIR, JOY_TELEOP, gamepad_id, hat_axes, joy_node_values, ros_axis
+from joy_bridge import gamepad_id, hat_axes, ros_axis
 
 
 @pytest.mark.parametrize('sdl, ros', [
@@ -38,12 +37,3 @@ def test_hats_as_joy_node() -> None:
 
 def test_the_id_in_sdls_guid() -> None:
     assert gamepad_id('03000000c82d00001b30000001000000') == '2dc8:301b'
-
-
-def test_the_deadzone_and_the_rate_are_the_cars(tmp_path: pathlib.Path) -> None:
-    shutil.copytree(pathlib.Path(CONFIG_DIR) / 'car', tmp_path / 'car')
-    ours = tmp_path / 'car' / 'f1tenth_stack' / 'joy_teleop.yaml'
-    ours.unlink(missing_ok=True)
-    assert joy_node_values(str(tmp_path)) == (0.01, 20.0)
-    ours.write_text(JOY_TELEOP.read_text().replace('deadzone: 0.01', 'deadzone: 0.1').replace('rate: 20.0', 'rate: 40.0'))
-    assert joy_node_values(str(tmp_path)) == (0.1, 40.0)

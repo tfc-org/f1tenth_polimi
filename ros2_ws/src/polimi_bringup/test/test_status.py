@@ -5,7 +5,7 @@ import pytest
 
 from polimi_bringup.status import CAMERA, IMU, JOY, SCAN, report
 
-NODES = {'/ackermann_mux', '/joy', '/joy_remap', '/joy_shaper', '/joy_teleop', '/lidar/lidar', '/camera/camera'}
+NODES = {'/ackermann_mux', '/joy', '/joy_remap', '/joy_shaper', '/lidar/lidar', '/camera/camera'}
 RATES = {SCAN: 40.0, CAMERA: 59.5, IMU: 200.0, JOY: 20.0}
 FRAMES = {'laser', 'camera_link', 'camera_color_frame'}
 

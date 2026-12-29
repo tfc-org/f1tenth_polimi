@@ -49,8 +49,7 @@ A file missing there comes from polimi_sim's labelled defaults, under the same p
 | `car/camera_mount.yaml` | `base_link → camera_link`: x, y, z, roll, pitch, yaw; a placeholder until the mount is chosen | – |
 | `car/camera.yaml` | The camera's size and rate, 848×480 at 60 Hz; the driver's other settings, for the car only | – |
 | `car/camera_calibration.yaml` | The camera's lens values, for each size | – |
-| `car/joy_shaper.yaml`, `car/joy_reference.yaml`, `car/mux.yaml` | The driving stack's: gamepad limits, feel and buttons, and who wins in the mux ([Driving](driving.md)). No defaults: without them the launch stops | – |
-| `car/f1tenth_stack/joy_teleop.yaml` | Only when we override the fork's file: the gamepad's settings ([how](../../ros2_ws/config/car/f1tenth_stack/README.md)) | – |
+| `car/joy_shaper.yaml`, `car/joy_node.yaml`, `car/joy_reference.yaml`, `car/mux.yaml` | The driving stack's: gamepad limits, feel, rate and buttons, and who wins in the mux ([Driving](driving.md)). No defaults: without them the launch stops | – |
 | `sim/maps/<map>.yaml` | `map_path`, start pose `sx`, `sy`, `stheta` | `simcar <map>` |
 | `sim/lidar/<lidar>.yaml` | The rest of the laser: FOV, resolution, ranges, effects | `lidar:=<lidar>` (default `sl450`) |
 | `sim/camera/<camera>.yaml` | Other camera modes to draw, on room worlds only | `camera_profile:=<mode>`; `camera:=<camera>` for another file (default `gemini_335l`, `none` = off) |
@@ -127,7 +126,7 @@ How to drive, the same on the car: [Driving](driving.md) (inputs and priorities,
 
 ### Drive (gamepad)
 
-Docker Desktop on macOS cannot pass a gamepad into the container, so `make joy` reads it on the host and sends it over UDP (`127.0.0.1:8770`, `JOY_PORT`) to `joy_udp` in the simulator, which publishes `/joy`. From `/joy` on it is the car's own chain, in the common layer: `joy_shaper` (speed limit, steering feel), `joy_teleop` with the car's `joy_teleop.yaml`, then the mux. On the car `joy_node` and `joy_remap` read the pad directly and the rest is the same.
+Docker Desktop on macOS cannot pass a gamepad into the container, so `make joy` reads it on the host and sends it over UDP (`127.0.0.1:8770`, `JOY_PORT`) to `joy_udp` in the simulator, which publishes `/joy`. From `/joy` on it is the car's own chain, in the common layer: `joy_shaper` (speed limit, steering feel), then the mux. On the car `joy_node` and `joy_remap` read the pad directly and the rest is the same.
 
 Controls, button numbers and the emergency stop: [Driving](driving.md#gamepad).
 
@@ -136,7 +135,7 @@ make sim          # terminal 1
 make joy          # terminal 2, on the host: pair the pad first, over Bluetooth (its dongle has another ID, and no file yet)
 ```
 
-- `make joy` runs `scripts/sim/joy_bridge.py` with `uv` (it fetches `pygame-ce` and `pyyaml` the first time). It sends as often as `joy_node` on the car (`autorepeat_rate` in the car's `joy_teleop.yaml`, 20 times a second), in `joy_node`'s form: axes with the sign flipped (up and left positive), that file's deadzone (0.01), each hat as two axes, in the numbers `/joy` has on the car. It finds the pad's file by its ID, and sends nothing for a pad without one ([numbers](driving.md#button-and-axis-numbers)).
+- `make joy` runs `scripts/sim/joy_bridge.py` with `uv` (it fetches `pygame-ce` and `pyyaml` the first time). It sends as often as `joy_node` on the car (`autorepeat_rate` in the car's `joy_node.yaml`, 20 times a second), in `joy_node`'s form: axes with the sign flipped (up and left positive), that file's deadzone (0.01), each hat as two axes, in the numbers `/joy` has on the car. It finds the pad's file by its ID, and sends nothing for a pad without one ([numbers](driving.md#button-and-axis-numbers)).
 - `make joy` keeps reading while Foxglove or another window has the focus (`SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS`).
 - On macOS `make joy` turns off SDL's Game Controller backend (`SDL_JOYSTICK_MFI=0`): it takes the pad but never reports it to a terminal program, so SDL saw no pad. SDL then reads it through IOKit: an 8BitDo Ultimate 2C over Bluetooth shows 6 axes, 16 buttons and 1 hat.
 - A datagram that is not what `joy_bridge.py` sends (not JSON, axes outside [-1, 1], buttons not 0 / 1, more than 64 entries) is dropped with a warning; nothing is published for it. Rounding just past ±1 (within 1e-6) is clamped, not dropped.

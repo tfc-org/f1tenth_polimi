@@ -14,6 +14,7 @@ from polimi_bringup.car_config import (
     camera_fps,
     camera_tf_arguments,
     gamepads_folder,
+    joy_node_file,
     joy_shaper_file,
     laser_tf_arguments,
     lidar_arguments,
@@ -110,6 +111,8 @@ def test_a_missing_file_says_how_to_send_it(tmp_path: pathlib.Path) -> None:
         gamepads_folder(str(tmp_path))
     with pytest.raises(RuntimeError, match='joy_shaper.yaml is missing: make jet-sync'):
         joy_shaper_file(str(tmp_path))
+    with pytest.raises(RuntimeError, match='joy_node.yaml is missing: make jet-sync'):
+        joy_node_file(str(tmp_path))
     with pytest.raises(RuntimeError, match='mux.yaml is missing: make jet-sync'):
         mux_file(str(tmp_path))
 
@@ -124,6 +127,7 @@ def test_the_cars_folder_alone_is_complete(tmp_path: pathlib.Path) -> None:
     assert camera_fps(config)
     assert gamepads_folder(config) == str(tmp_path / 'car/gamepads')
     assert joy_shaper_file(config) == str(tmp_path / 'car/joy_shaper.yaml')
+    assert joy_node_file(config) == str(tmp_path / 'car/joy_node.yaml')
     assert mux_file(config) == str(tmp_path / 'car/mux.yaml')
     assert yaml.safe_load(pathlib.Path(camera_driver_file(config)).read_text())['enumerate_net_device'] is False
 
@@ -148,8 +152,9 @@ def test_the_hardware_launch_takes_exactly_what_we_give_it(config: pathlib.Path)
                 if isinstance(node, ast.Call) and getattr(node.func, 'id', None) == 'DeclareLaunchArgument'
                 and isinstance(node.args[0], ast.Constant)]
     assert sorted(map(str, declared)) == sorted([*lidar_arguments(str(config)), 'camera_config', 'joy_config'])
-    assert ("*lidar_arguments(config_dir).items(), ('camera_config', camera_driver_file(config_dir)), ('joy_config', joy)]"
-            in CAR_LAUNCH.read_text())
+    given = CAR_LAUNCH.read_text()
+    assert "*lidar_arguments(config_dir).items(), ('camera_config', camera_driver_file(config_dir))," in given
+    assert "('joy_config', joy_node_file(config_dir))]" in given
 
 
 def test_foxglove_cannot_publish_and_is_not_on_the_network() -> None:
