@@ -338,7 +338,7 @@ NFR-POR-001 & The same stack, images and launch shall run on the simulator (Mac,
 \midrule
 NFR-PER-001 & Top speed on the track & 3\,m/s (V1, provisional) & Not set by the scope; revised after the first laps. The sensors were chosen for 5--8\,m/s (H), which stays a V2 and tuning target. \\
 NFR-PER-002 & Scan rate & 40\,Hz & At 8\,m/s a 10\,Hz LiDAR leaves 80\,cm between scans, too much for scan matching (H). \\
-NFR-PER-003 & Camera frame rate & 60\,fps target, $\geq$ 30\,fps accepted & At 8\,m/s, 30\,fps means 27\,cm travelled per frame (H); at the V1 speed of 3\,m/s, 10\,cm. 60\,fps becomes required once the Gemini 335L's 1280\x720 at 60\,fps in YUYV is checked on the bench. \\
+NFR-PER-003 & Camera frame rate & 60\,fps target, $\geq$ 30\,fps accepted & At 8\,m/s, 30\,fps means 27\,cm travelled per frame (H); at the V1 speed of 3\,m/s, 10\,cm. The Gemini 335L reaches 60\,fps in YUYV at 848\x480, the mode the car runs. At 1280\x720 it has YUYV only up to 30\,fps (bench, 24 Dec 2026). \\
 NFR-PER-004 & Timestamp error & $\leq$ 10\,ms & 10\,ms at 8\,m/s is 8\,cm on the floor (H). \\
 NFR-PER-005 & Command timeout & 0.2\,s per mux input & Today's \code{ackermann\_mux} configuration (C). \\
 \bottomrule
@@ -455,7 +455,7 @@ Symmetric rectangular room confuses localization & Medium & Medium & Always give
 People or moved furniture change the room after mapping & High & Medium & Re-map on site (A-001); option B corrects from the tape \\
 Camera pitch under braking breaks the floor projection & Medium & Medium & Floor plane from depth, or the IMU (H) \\
 No USB passthrough on Docker Desktop for macOS: no joystick in the simulator & High & Medium & A \code{/joy} stand-in (a keyboard or Foxglove key that holds the deadman and toggles the emergency stop), built with the safety locks (OI-09) \\
-The Gemini 335L has no 1280\x720 at 60\,fps in YUYV & Medium & Medium & Stay at 30\,fps, which caps the speed line detection can follow (NFR-PER-003); list the camera's profiles on the bench before tuning for speed \\
+The Gemini 335L has no 1280\x720 at 60\,fps in YUYV & Certain & Medium & The car runs 848\x480 at 60\,fps in YUYV (NFR-PER-003). If line detection needs 1280\x720, the rate falls to 30\,fps, which caps the speed it can follow \\
 A gain from option A (racing line) too small to measure in a small room & Medium & Medium & Option A is not chosen (OI-01); it matters only if it is picked up later \\
 The gain of hybrid localization is hard to prove on the car: there is no external tracking & High & Medium & Measure it in the simulator against the truth first, then on the car at marks on the floor (AC-V2-B) \\
 A sensor with a wrong error value makes the fused pose worse than without it & Medium & High & Real covariances, outlier rejection, and each sensor switched off in turn to compare (\code{TDD\_F1tenth} DEC-15, T-13) \\
