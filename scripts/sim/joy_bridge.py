@@ -17,13 +17,22 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'polimi_bringup'))
+import yaml
+
+from polimi_bringup.car_config import joy_teleop_file
 from polimi_bringup.gamepads import convert, load_controls, load_gamepads, load_reference, pick
 
 CONFIG = ROOT / 'ros2_ws' / 'src' / 'polimi_bringup' / 'config'
 # macOS numbers a pad in its own way. On Linux the numbers should be the Jetson's, so its files are used.
 GAMEPADS = ROOT / ('scripts/sim/gamepads' if sys.platform == 'darwin' else 'ros2_ws/config/car/gamepads')
-DEADZONE = 0.01  # the car's joy_teleop.yaml
-RATE_HZ = 20.0  # the car's autorepeat_rate: joy_teleop publishes once per /joy, so a held stick must keep sending
+JOY_TELEOP = ROOT / 'ros2_ws' / 'src' / 'f1tenth_system' / 'f1tenth_stack' / 'config' / 'joy_teleop.yaml'
+
+
+def joy_node_values(config_dir: pathlib.Path) -> tuple[float, float]:
+    """joy_node's deadzone and rate on the car, or its own defaults. The rate matters: a held stick must keep sending."""
+    path = joy_teleop_file(str(config_dir), str(JOY_TELEOP), str(CONFIG / 'joy_shaper.yaml'))
+    values = yaml.safe_load(pathlib.Path(path).read_text())['joy']['ros__parameters']
+    return float(values.get('deadzone', 0.05)), float(values.get('autorepeat_rate') or 20.0)
 
 
 def gamepad_id(guid: str) -> str:
@@ -32,7 +41,7 @@ def gamepad_id(guid: str) -> str:
     return f'{int.from_bytes(raw[4:6], "little"):04x}:{int.from_bytes(raw[8:10], "little"):04x}'
 
 
-def ros_axis(value: float, deadzone: float = DEADZONE) -> float:
+def ros_axis(value: float, deadzone: float) -> float:
     """joy_node's convertRawAxisValueToROS on SDL's value: sign flipped (up and left positive), smooth deadzone."""
     raw = max(-32767.0, min(32767.0, round(value * 32768.0)))
     unscaled = 32767.0 * deadzone
@@ -51,8 +60,8 @@ def hat_axes(x: int, y: int) -> list[float]:
     return [float(-x), float(y)]
 
 
-def joy_state(pad) -> tuple[list[float], list[int]]:
-    axes = [ros_axis(pad.get_axis(i)) for i in range(pad.get_numaxes())]
+def joy_state(pad, deadzone: float) -> tuple[list[float], list[int]]:
+    axes = [ros_axis(pad.get_axis(i), deadzone) for i in range(pad.get_numaxes())]
     for hat in range(pad.get_numhats()):
         axes += hat_axes(*pad.get_hat(hat))
     return axes, [int(pad.get_button(i)) for i in range(pad.get_numbuttons())]
@@ -75,6 +84,7 @@ def main() -> None:
         reference = load_reference(CONFIG / 'joy_reference.yaml')
         used = set(load_controls(CONFIG / 'joy_shaper.yaml').values())
         gamepads = load_gamepads(GAMEPADS, reference)
+        deadzone, rate = joy_node_values(ROOT / 'ros2_ws' / 'config')
     except RuntimeError as ex:
         sys.exit(str(ex))
 
@@ -102,7 +112,7 @@ def main() -> None:
                     print(f'id {gamepad_id(pad.get_guid())}, {pad.get_numaxes()} axes, {pad.get_numhats()} hats, '
                           f'{pad.get_numbuttons()} buttons')
             if pad is not None:
-                axes, buttons = joy_state(pad)
+                axes, buttons = joy_state(pad, deadzone)
                 if args.show:
                     show(axes, buttons)
                 if known:
@@ -114,7 +124,7 @@ def main() -> None:
                         sock.sendto(json.dumps({'axes': axes, 'buttons': buttons}).encode(), target)
                     except OSError:
                         pass  # simulator not running yet: UDP has no one to tell, keep trying
-            time.sleep(1.0 / RATE_HZ)
+            time.sleep(1.0 / rate)
     except KeyboardInterrupt:
         print()
 

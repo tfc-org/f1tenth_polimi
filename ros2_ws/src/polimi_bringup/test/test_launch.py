@@ -74,6 +74,12 @@ def test_only_the_car_converts_joy_nodes_numbers() -> None:
     assert 'JOY_REMAP' not in (LAUNCH_DIR / 'common.launch.py').read_text()
 
 
+def test_joy_teleop_and_the_log_have_the_file_that_was_checked() -> None:
+    common = (LAUNCH_DIR / 'common.launch.py').read_text()
+    assert 'joy_teleop = joy_teleop_file(config_dir,' in common
+    assert 'Node(**JOY_TELEOP, parameters=[joy_teleop],' in common and 'read {joy_teleop}' in common
+
+
 def test_joy_teleop_reads_the_shaped_joy() -> None:
     from polimi_bringup.selection import JOY_TELEOP_REMAPS
 
@@ -81,18 +87,10 @@ def test_joy_teleop_reads_the_shaped_joy() -> None:
     assert 'remappings=JOY_TELEOP_REMAPS' in (LAUNCH_DIR / 'common.launch.py').read_text()
 
 
-def test_shaper_axes_and_scale_match_the_cars_joy_teleop() -> None:
+def test_the_shapers_top_speed_is_within_joy_teleops_scale() -> None:
     import yaml
 
-    if not CAR_JOY_TELEOP.exists():
-        pytest.skip('f1tenth_system submodule not checked out')
     shaper = yaml.safe_load((LAUNCH_DIR.parent / 'config' / 'joy_shaper.yaml').read_text())['joy_shaper']['ros__parameters']
-    teleop = yaml.safe_load(CAR_JOY_TELEOP.read_text())['joy_teleop']['ros__parameters']['human_control']['axis_mappings']
-    assert shaper['speed_axis'] == teleop['drive-speed']['axis']
-    assert shaper['speed_scale'] == teleop['drive-speed']['scale']
-    assert shaper['steer_axis'] == teleop['drive-steering_angle']['axis']
-    human = yaml.safe_load(CAR_JOY_TELEOP.read_text())['joy_teleop']['ros__parameters']['human_control']
-    assert human['deadman_buttons'] == [shaper['enable_button']]
     assert shaper['speed_step'] <= shaper['max_speed'] <= shaper['speed_scale']
 
 

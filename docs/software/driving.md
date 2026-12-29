@@ -34,7 +34,7 @@ Game style, like most driving games. `joy_shaper` turns `/joy` into `joy_teleop`
 | **D-pad right / left** | Steering limit ±10% of full lock (0.34 rad) per press, 10% to 100% (start 100%); the log prints `max steer 80% of full lock` |
 | Right stick, "-", L4, R4 | Nothing |
 
-- Live: `ros2 param set /joy_shaper max_speed 3.0` (also `max_reverse`, `max_steer`, `steer_deadzone`, `steer_expo`; out-of-range values are refused). The car's ceiling is 5.0 m/s (`joy_teleop.yaml`; the VESC's `speed_max` allows about 5.04 m/s).
+- Live: `ros2 param set /joy_shaper max_speed 3.0` (also `max_reverse`, `max_steer`, `steer_deadzone`, `steer_expo`; out-of-range values are refused). The car's ceiling is 5.0 m/s (the scale in `joy_teleop.yaml` and `joy_shaper.yaml`; the VESC's `speed_max` allows about 5.04 m/s).
 - A trigger drives only after it has once been seen released: SDL can report a trigger at half travel before its first event.
 - **The emergency stop is the gamepad's, not the car's:** it holds speed 0 only while the pad keeps sending. Pad lost (or `make joy` stopped): the mux drops the gamepad after 0.2 s, and autonomy (`/drive`) could drive again. The car's latched e-stop is the mux lock of the safety step (`TDD_F1tenth` OI-09, plan step 3).
 - While the pad is connected and no trigger or button is pressed, the pad sends speed 0 at priority 100: the car stays still and neither the keyboard nor autonomy can drive. **Hold a face button (A, B, X, Y)** to let autonomy drive: the car's indirect gate, `TDD_F1tenth` OI-09. LB, Start, Home and the stick presses do the same. Disconnect the pad (in the simulator: stop `make joy`) to drive with the keyboard.
@@ -53,6 +53,7 @@ simulator  gamepad ─> joy_bridge.py ─ UDP ─> joy_udp ─ /joy ─> joy_sha
 |---|---|---|
 | [`joy_shaper.yaml`](../../ros2_ws/src/polimi_bringup/config/joy_shaper.yaml), `controls` | The driving profile: which control does what, by name, e.g. `drive_forward: RT` | A new image: [`make jet-build jet-push jet-deploy`](jetson.md#update-the-car) |
 | [`ros2_ws/config/car/gamepads/`](../../ros2_ws/config/car/gamepads) | One file per pad: its ID and the numbers it sends on the Jetson | `make jet-sync jet-start` |
+| `joy_teleop.yaml`: `f1tenth_stack`'s, or [ours](../../ros2_ws/config/car/f1tenth_stack/README.md) if it is there | The deadzone and rate of `joy_node`, and what `joy_teleop` sends for `joy_shaper`'s axes and enable button | Ours: `make jet-sync jet-start` |
 | [`scripts/sim/gamepads/`](../../scripts/sim/gamepads) | The same for a pad on a Mac | Never |
 | [`joy_reference.yaml`](../../ros2_ws/src/polimi_bringup/config/joy_reference.yaml) | What each number in `/joy` means. Not to be changed for a pad or a profile | A new image |
 

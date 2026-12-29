@@ -14,6 +14,9 @@ LASER_MOUNT = 'car/laser_mount.yaml'
 CAMERA_MOUNT = 'car/camera_mount.yaml'
 LIDAR = 'car/lidar.yaml'
 GAMEPADS = 'car/gamepads'
+OVERRIDES = 'car/f1tenth_stack'
+# The files of f1tenth_stack that our launch files use. vesc.yaml joins with the VESC.
+OVERRIDABLE = ('joy_teleop.yaml',)
 MOUNT_KEYS = ('x', 'y', 'z', 'roll', 'pitch', 'yaw')
 
 
@@ -42,6 +45,46 @@ def gamepads_folder(config_dir: str, reference: str) -> str:
         raise RuntimeError(f'{folder} is missing: make jet-sync, on the laptop')
     load_gamepads(folder, load_reference(reference))
     return folder
+
+
+def _fork_file(config_dir: str, name: str, fork: str) -> str:
+    """Our copy in car/f1tenth_stack if it is there, else the fork's file. A name that replaces nothing stops the launch."""
+    folder = os.path.join(config_dir, OVERRIDES)
+    found = [n for n in os.listdir(folder) if not n.startswith('.')] if os.path.isdir(folder) else []
+    if wrong := sorted(set(found) - {*OVERRIDABLE, 'README.md'}):
+        raise RuntimeError(f'{folder}: {", ".join(wrong)} replaces nothing. The names that do: {", ".join(OVERRIDABLE)}')
+    return os.path.join(folder, name) if name in found else fork
+
+
+def joy_teleop_file(config_dir: str, fork: str, shaper: str) -> str:
+    """For joy_node and joy_teleop: ours if it is there, else the fork's. It has to fit joy_shaper, which writes what joy_teleop
+    reads: with a larger scale the car goes faster than the gamepad's speed limit, and joy_shaper's emergency stop is
+    the speed 0 that the default block sends."""
+    path = _fork_file(config_dir, 'joy_teleop.yaml', fork)
+    ours, theirs = _load('', path), _load('', shaper)['joy_shaper']['ros__parameters']
+    if missing := [block for block in ('joy', 'joy_teleop') if block not in ours]:
+        raise RuntimeError(f'{path} has no {" and no ".join(missing)} block: copy the whole file of f1tenth_stack, then edit it')
+    try:
+        blocks = ours['joy_teleop']['ros__parameters']
+        human, default = blocks['human_control'], blocks['default']
+        speed, steer = (human['axis_mappings'][name] for name in ('drive-speed', 'drive-steering_angle'))
+        at_rest = default['axis_mappings']['drive-speed']
+        rows = [
+            ('human_control: topic_name', human['topic_name'], 'teleop'),
+            ('human_control: deadman_buttons', human['deadman_buttons'], [theirs['enable_button']]),
+            ('human_control: drive-speed axis', speed['axis'], theirs['speed_axis']),
+            ('human_control: drive-speed scale', speed['scale'], theirs['speed_scale']),
+            ('human_control: drive-speed offset', speed['offset'], 0.0),
+            ('human_control: drive-steering_angle axis', steer['axis'], theirs['steer_axis']),
+            ('default: topic_name', default['topic_name'], 'teleop'),
+            ('default: drive-speed scale', at_rest['scale'], 0.0),
+            ('default: drive-speed offset', at_rest['offset'], 0.0),
+        ]
+    except (KeyError, TypeError) as ex:
+        raise RuntimeError(f'{path}: joy_teleop is not complete: {ex}') from ex
+    if wrong := [f'{name} is {value}, not {wanted}' for name, value, wanted in rows if value != wanted]:
+        raise RuntimeError(f'{path} does not fit joy_shaper: {"; ".join(wrong)}')
+    return path
 
 
 def _lidar(config_dir: str) -> tuple[str, float, float]:

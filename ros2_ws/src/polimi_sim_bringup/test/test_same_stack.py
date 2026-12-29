@@ -82,7 +82,7 @@ def _starts(launch_file: pathlib.Path, **arguments: str) -> Counter[str]:
                 for node in vars(entity)[f'_{kind.__name__}__composable_node_descriptions'] or []:
                     found[f'{text(node.package)}/{text(node.node_plugin)}'] += 1
 
-    walk(IncludeLaunchDescription(PythonLaunchDescriptionSource(str(launch_file))))
+    walk(IncludeLaunchDescription(PythonLaunchDescriptionSource(str(launch_file)), launch_arguments=arguments.items()))
     return found
 
 
@@ -95,7 +95,7 @@ def _share(package: str) -> pathlib.Path:
 
 
 def _beyond_the_stack(side: Counter[str]) -> list[str]:
-    stack = _starts(_share('polimi_bringup') / 'launch' / 'common.launch.py')
+    stack = _starts(_share('polimi_bringup') / 'launch' / 'common.launch.py', config_dir=str(ROS2_WS / 'config'))
     assert stack and stack <= side, 'this side does not start the whole driving stack'
     return sorted((side - stack).elements())
 

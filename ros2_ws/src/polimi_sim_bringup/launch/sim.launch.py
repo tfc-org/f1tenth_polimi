@@ -11,7 +11,7 @@ from launch import LaunchContext, LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
 from launch.launch_description_entity import LaunchDescriptionEntity
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import EnvironmentVariable
+from launch.substitutions import EnvironmentVariable, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -22,7 +22,8 @@ def _setup(context: LaunchContext) -> Sequence[LaunchDescriptionEntity]:
 
     port = ParameterValue(EnvironmentVariable('JOY_PORT', default_value='8770'), value_type=int)
     return [
-        IncludeLaunchDescription(launch_file('polimi_bringup', 'common.launch.py')),
+        IncludeLaunchDescription(launch_file('polimi_bringup', 'common.launch.py'),
+                                 launch_arguments=[('config_dir', LaunchConfiguration('config_dir'))]),
         # Keyboard and Foxglove teleop enter the mux below the gamepad, which owns /teleop as on the car.
         IncludeLaunchDescription(launch_file('polimi_sim', 'sim_car.launch.py'), launch_arguments=[('teleop_topic', 'teleop_key')]),
         Node(package='polimi_sim_bringup', executable='joy_udp', name='joy_udp', parameters=[{'port': port}], output='screen'),
