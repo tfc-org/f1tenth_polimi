@@ -63,7 +63,7 @@ This document defines how the car's software is built: the layers of the stack, 
 \section{Architecture}\label{sec:arch}
 % ============================================================================
 \begin{takeaway}
-\textbf{Key point.} One stack, two cars. The stack talks to the car only through a fixed set of ROS topics and TF frames, the \term{car interface}. On the car, our fork of \code{f1tenth\_system} serves it: its drivers, and \code{polimi\_car}, which starts \code{orbbec\_camera}. In the simulator, our fork of \code{f1tenth\_gym\_ros} serves the same interface. The stack cannot tell which one it is running on, and neither fork depends on anything of ours. \planned
+\textbf{Key point.} One stack, two cars. The stack talks to the car only through a fixed set of ROS topics and TF frames, the \term{car interface}. On the car, our fork of \code{f1tenth\_system} serves it: its drivers, and \code{polimi\_car}, which starts \code{orbbec\_camera}. In the simulator, our fork of \code{f1tenth\_gym\_ros} serves the same interface. The stack cannot tell which one it is running on, and neither fork depends on anything of ours. Built, except the VESC nodes, which join when the car is built (DEC-06).
 \end{takeaway}
 
 \subsection{Component View}
@@ -88,7 +88,9 @@ The seam sits below the mux, at \code{/ackermann\_cmd}, the topic the VESC reads
   \node[lbl, text=accent, anchor=west] at (9.2,1.9) {car interface};
   \node[ext, text width=5.2cm] (car) at (2.5,0.6) {\textbf{car} (\code{car.launch.py})\\\code{f1tenth\_system}: \code{polimi\_car}, drivers};
   \node[ext, text width=5.2cm] (sim) at (9.5,0.6) {\textbf{simulator} (\code{sim.launch.py})\\gym, bridge, \code{polimi\_sim}};
-  \draw[http] (pid.south) |- node[lbl, pos=0.75, above] {\code{/drive}} (mux.east);
+  \node[svc, densely dashed] (mode) at (11.5,3.4) {mode node\\(planned)};
+  \draw[http] (pid.south) -- (12,4.75) -- node[lbl, pos=0.35, above] {\code{/drive}} (7,4.75) -- (mux.north);
+  \draw[http, densely dashed] (mode.west) -- node[lbl, above] {lock, speed 0} (mux.east);
   \draw[http] (aeb.east) -- node[lbl, above] {brake} (mux.west);
   \draw[http] (mux.south) -- (7,1.4) -| (car.north);
   \draw[http] (7,1.4) -| (sim.north);
@@ -106,16 +108,19 @@ The seam sits below the mux, at \code{/ackermann\_cmd}, the topic the VESC reads
 \endhead
 \multicolumn{3}{@{}l}{\textit{Logic}} \\
 \code{slam\_toolbox} & Map the room (FR-MAP) & \code{/scan}, TF \arrowto\ \code{/map} \\
-AMCL & Pose in the room map (FR-LOC) & \code{/scan}, \code{/odom}, \code{/map} \arrowto\ TF \code{map}\arrowto\code{odom} \\
+AMCL & Pose in the room map (FR-LOC) & \code{/scan}, TF \code{odom}\arrowto\code{base\_link}, \code{/map} \arrowto\ TF \code{map}\arrowto\code{odom} \\
+localization helper \planned & Finds the pose in the whole map, then checks about once a second that the scan still fits (DEC-18) & \code{/scan}, \code{/map}, TF \arrowto\ start pose of AMCL, localized or not \\
+floor picture \planned & Joins the camera's views into one picture of the floor in the map; the track comes from it (DEC-19) & camera image, info, SLAM's poses \arrowto\ floor picture, track \\
+line planner \planned & Later (V1b): the parallel lines of automatic mapping (DEC-21) & free floor, floor picture \arrowto\ path \\
 EKF (\code{robot\_localization}) & Fused \code{odom}, on wheel odometry alone when there is no IMU (DEC-15) \planned & \code{/odom}, IMU (optional) \arrowto\ TF \code{odom}\arrowto\code{base\_link} \\
-\code{polimi\_lines} & Line detection (FR-LIN) & camera image, info \arrowto\ \code{nav\_msgs/Path} \\
-\code{polimi\_control} & PID and Pure Pursuit, same interface (FR-PTH) & path, TF \arrowto\ \code{/drive}, tracking errors \\
+\code{polimi\_lines} & Line detection (FR-LIN), for the track in the map and for option B & camera image, info \arrowto\ lines on the floor, form \tbd[RASD OI-02] \\
+\code{polimi\_control} & PID and Pure Pursuit, same interface (FR-PTH) & saved track, TF \arrowto\ \code{/drive}, tracking errors. It knows no mode \\
 \multicolumn{3}{@{}l}{\textit{Common}} \\
 \code{ackermann\_mux} & Pick the highest-priority input still sending; locks (FR-SAF) & \code{/teleop}, \code{/teleop\_key}, \code{/drive}, \code{/joy} \arrowto\ \code{/ackermann\_cmd} \\
-\code{joy\_shaper} & Joystick input (DEC-14), game style: RT forward, LT brake and reverse, left stick steering, a pressed trigger enables, RB latched stop, Start clears; D-pad speed and steering limits & \code{/joy} \arrowto\ \code{/joy\_shaped} \\
+\code{joy\_shaper} & Joystick input (DEC-14), game style: RT forward, LT brake and reverse, left stick steering, a pressed trigger enables, RB latched stop, Start clears; D-pad speed and steering limits. Silent at rest \planned\ (DEC-17) & \code{/joy} \arrowto\ \code{/joy\_shaped} \\
 \code{joy\_teleop} & Joystick (FR-DRV-002), the car's \code{joy\_teleop.yaml} & \code{/joy\_shaped} \arrowto\ \code{/teleop} \\
 \code{polimi\_safety} & AEB (FR-SAF-004) & \code{/scan}, \code{/odom} \arrowto\ mux input \\
-mode node \planned & The operating mode (FR-MOD): IDLE, DRIVE, MAPPING, LAPS; starts in IDLE. Its design is open; buttons RASD OI-14 & \code{/joy} \arrowto\ the mode, the mux locks (OI-09) \\
+mode node \planned & Owns the operating mode (FR-MOD: IDLE, MAPPING, DRIVE, LAPS; starts in IDLE) and the state of the run; starts and stops SLAM; watches the core sensors (DEC-16). Buttons RASD OI-14 & \code{/joy}, \code{/teleop}, \code{/teleop\_key}, age of \code{/scan} and \code{/odom}, localized or not \arrowto\ the mode, the run state, the \code{/drive} lock, speed 0 (OI-09) \\
 \code{polimi\_bringup} & The car interface (README), the common layer's and the car's launch & \code{common.launch.py}, \code{car.launch.py} \\
 \multicolumn{3}{@{}l}{\textit{Hardware, car}} \\
 \code{polimi\_car} (fork of \code{f1tenth\_system}) & Starts the car's hardware: \code{orbbec\_camera}, \code{joy\_node}, later the VESC (DEC-06) & \code{hardware.launch.py} \\
@@ -139,18 +144,20 @@ Autonomy publishes \code{/drive}. A person drives through \code{/teleop}, from t
   \node[ext] (joy) at (0,3) {\code{joy\_node}, \code{joy\_remap}\\\code{joy\_shaper}, \code{joy\_teleop}};
   \node[svc] (ctl) at (0,1.5) {controller};
   \node[svc] (aeb) at (0,0) {AEB};
-  \node[svc, minimum height=3.8cm, text width=2.5cm] (mux) at (5.6,1.5) {\code{ackermann\_mux}\\[4pt]teleop 100\\keyboard 90\\drive 10\\locks\\\tbd[OI-09]};
+  \node[svc, densely dashed] (mode) at (0,-1.5) {mode node (planned)};
+  \node[svc, minimum height=5.3cm, text width=2.5cm] (mux) at (5.6,0.75) {\code{ackermann\_mux}\\[4pt]teleop 100\\keyboard 90\\drive 10\\locks\\\tbd[OI-09]};
   \draw[http] (joy.east) -- node[lbl, above] {\code{/teleop}, \code{/joy}} (joy.east -| mux.west);
   \draw[http] (ctl.east) -- node[lbl, above] {\code{/drive}} (ctl.east -| mux.west);
   \draw[http] (aeb.east) -- node[lbl, above] {brake} (aeb.east -| mux.west);
-  \draw[dashed, accent, thick] (10.4,-0.8) -- (10.4,4.1);
+  \draw[http, densely dashed] (mode.east) -- node[lbl, above] {lock, speed 0} (mode.east -| mux.west);
+  \draw[dashed, accent, thick] (10.4,-1.9) -- (10.4,4.1);
   \node[lbl, text=accent, anchor=south] at (10.4,4.1) {car interface};
   \node[ext, text width=3.0cm] (vesc) at (12.6,2.8) {\code{ackermann\_to\_vesc}\\VESC};
-  \node[ext, text width=3.0cm] (act) at (12.6,0.2) {actuation model\\gym};
-  \draw[http] (mux.east) -- node[lbl, above] {\code{/ackermann\_cmd}} (10.7,1.5) |- (vesc.west);
-  \draw[http] (10.7,1.5) |- (act.west);
+  \node[ext, text width=3.0cm] (act) at (12.6,-1.0) {actuation model\\gym};
+  \draw[http] (mux.east) -- node[lbl, above] {\code{/ackermann\_cmd}} (10.7,0.75) |- (vesc.west);
+  \draw[http] (10.7,0.75) |- (act.west);
 \end{tikzpicture}
-\caption{Command path. Grey boxes are hardware-specific: of the joystick's, only \code{joy\_node} and \code{joy\_remap} are: in the simulator \code{joy\_udp}, fed by a gamepad on the host, takes their place in front of the same \code{joy\_shaper} and \code{joy\_teleop} (common layer, DEC-14); the keyboard input (\code{/teleop\_key}, 90) is not drawn; and the car's VESC is replaced by the actuation model. Everything else is identical on car and simulator, so takeover, the emergency stop and AEB are tested in the simulator as they run on the car.}\label{fig:cmd}
+\caption{Command path. Grey boxes are hardware-specific: of the joystick's, only \code{joy\_node} and \code{joy\_remap} are: in the simulator \code{joy\_udp}, fed by a gamepad on the host, takes their place in front of the same \code{joy\_shaper} and \code{joy\_teleop} (common layer, DEC-14); the keyboard input (\code{/teleop\_key}, 90) is not drawn; dashed is planned (DEC-16); and the car's VESC is replaced by the actuation model. Everything else is identical on car and simulator, so takeover, the emergency stop and AEB are tested in the simulator as they run on the car.}\label{fig:cmd}
 \end{docfigure}
 
 \subsubsection{Sensor path}
@@ -179,7 +186,7 @@ Each topic in the middle column is part of the car interface. The car and the si
 
 \subsection{Deployment View}
 \subsubsection{Machines and images}
-One Docker image per machine type, built from \code{docker/ros/Dockerfile}. The repo's code, configs and maps are bind-mounted, so code is edited on the host and run in the container; \code{build/}, \code{install/} and \code{log/} live in Docker volumes. The car is the exception: it runs a finished image, with the code built in on a laptop and without the simulator and the compilers, one image per commit (\code{make jet-build}, \code{jet-push}, \code{jet-deploy}). Only its configs and recordings are folders on the Jetson, which has no repo.
+One Docker image per machine type, built from \code{docker/ros/Dockerfile}. The repo's code, configs and maps are bind-mounted, so code is edited on the host and run in the container; \code{build/}, \code{install/} and \code{log/} live in Docker volumes. The car is the exception: it runs a finished image, with the code built in on a laptop and without the simulator and the compilers, one image per commit (\code{make jet-build}, \code{jet-push}, \code{jet-deploy}). Only its configs and recordings are folders on the Jetson, which has no repo; its saved maps have to join them (T-15).
 
 \begin{tabularx}{\textwidth}{@{}L{1.4cm} L{3.2cm} L{1.8cm} Y@{}}
 \toprule
@@ -227,7 +234,7 @@ Two launch files, one per side, and both include \code{common.launch.py}: the dr
     \item \code{ackermann\_mux} with our \code{mux.yaml}, and the joystick chain \code{joy\_shaper} (our \code{joy\_shaper.yaml}) then the car's \code{joy\_teleop} on \code{/joy\_shaped} (DEC-14); safety joins it in step 3.
     \item the logic \planned: SLAM or localization, line detection, controller, as asked.
   \end{itemize}
-  \item \code{car.launch.py} (\code{polimi\_bringup}): \code{common.launch.py}, the fork's \code{hardware.launch.py} (\code{polimi\_car}: \code{orbbec\_camera} for the LiDAR and for the camera with its IMU, and \code{joy\_node}, on \code{/joy\_raw}) with our car's values, \code{joy\_remap} (\code{/joy\_raw} \arrowto\ \code{/joy}), the mount TF from \code{config/car/}, and a view-only \code{foxglove\_bridge} on the Jetson's loopback. It offers every topic but the raw images, so new ones (the map, the pose, a path) can be watched live. The VESC nodes join \code{hardware.launch.py} when the car is built \planned.
+  \item \code{car.launch.py} (\code{polimi\_bringup}): \code{common.launch.py}, the fork's \code{hardware.launch.py} (\code{polimi\_car}: \code{orbbec\_camera} for the LiDAR and for the camera with its IMU, and \code{joy\_node}, on \code{/joy\_raw}) with our car's values, \code{joy\_remap} (\code{/joy\_raw} \arrowto\ \code{/joy}), the mount TF from \code{config/car/}, and a view-only \code{foxglove\_bridge} on the Jetson's loopback. It offers every topic but the raw images, so new ones (the map, the pose, a path) can be watched live. Its one input, choosing the pose when several fit (RASD FR-VIW-002), comes with DEC-18 \planned. The VESC nodes join \code{hardware.launch.py} when the car is built \planned.
   \item \code{sim.launch.py} (\code{polimi\_sim\_bringup}): \code{common.launch.py}, \code{joy\_udp}, which is \code{joy\_node}'s stand-in (T-01), and the fork's \code{sim\_car.launch.py} with \code{teleop\_topic:=teleop\_key} (DEC-08) and \code{config\_dir} defaulting to \code{\textasciitilde/ws/config}, the car's measured files; every other argument passes through unchanged.
   \item bag replay (\code{sim.launch.py camera\_source:=bag camera\_uri:=<bag>}, \code{TDD\_Gym}) \planned: every stack node gets \code{use\_sim\_time:=true}, so TF lookups run on the bag's clock, and only line detection runs.
 \end{itemize}
@@ -247,15 +254,21 @@ DEC-03 & Seam below the mux, at \code{/ackermann\_cmd} \dec & The simulator repl
 DEC-04 & Plain topics are the contract; no extension mechanism \dec & Our launch includes the fork's launch with two arguments. No new code in the fork, and the contract can be checked with \code{ros2 topic info} on both sides. One launch file per side, and both include \code{common.launch.py} (28 Dec 2026). It replaces one launch file with a switch: with that, the car's package started the simulator, so it had to know it. (R2) \\
 DEC-05 & \code{polimi\_bringup} holds the contract, the common layer's launch and the car's; \code{polimi\_sim\_bringup} the simulator's; one package per function for the logic \dec & Functions have different dependencies (the camera stack versus none) and their own tests. The simulator's package uses the car's, never the reverse, and is not on the car (28 Dec 2026). (R3) \\
 DEC-06 & The car's hardware starts from our package \code{polimi\_car} in the \code{f1tenth\_system} fork, not from \code{f1tenth\_stack}'s bringup \dec & Upstream's \code{bringup\_launch.py} starts the Hokuyo driver, its own mux and a hard-coded laser TF, none of which match our car. One repo holds all of the car's hardware, and it can be used without our stack: \code{hardware.launch.py} gets the car's values as arguments from \code{car.launch.py}. A package of its own leaves upstream's files alone, so their updates still merge. The mounts stay with the stack, since the simulator reads the same files (DEC-09). Cost: a change to how a sensor starts takes a PR in the fork and one here. Until 28 Dec 2026 the sensors started from \code{car.launch.py} and the fork was upstream's only. To change a value in upstream's configs, our copy goes into \code{config/car/f1tenth\_stack/}, not into the fork (29 Dec 2026). (R4) \\
-DEC-07 & Our own \code{mux.yaml}, in \code{config/car/} \dec & Starts from today's values (joystick 100, autonomy 10), plus a keyboard input (\code{/teleop\_key}, 90) below the joystick, so the gamepad always takes over (18 Dec 2026). OI-09 adds the e-stop lock, the lock that lets the autonomy drive only in LAPS, and the AEB input, and those are ours, not upstream's. Since 29 Dec 2026 no config of ours is in a package: there it is built into the car's image, and every edit takes a new one. In \code{config/car/} an edit takes \code{make jet-sync jet-start}. No test runs on that way, so the launch checks the files: it stops if the gamepad is not the highest priority or a timeout is 0. (R5) \\
+DEC-07 & Our own \code{mux.yaml}, in \code{config/car/} \dec & Starts from today's values (joystick 100, autonomy 10), plus a keyboard input (\code{/teleop\_key}, 90) below the joystick, so the gamepad always takes over (18 Dec 2026). OI-09 adds the e-stop lock, the lock that lets the autonomy drive only during a run (DEC-16), the mode node's speed-0 input, and the AEB input, and those are ours, not upstream's. Since 29 Dec 2026 no config of ours is in a package: there it is built into the car's image, and every edit takes a new one. In \code{config/car/} an edit takes \code{make jet-sync jet-start}. No test runs on that way, so the launch checks the files: it stops if the gamepad is not the highest priority or a timeout is 0. (R5) \\
 DEC-08 & The simulator fork runs from a bare clone, after the Jazzy migration \dec & During the migration the fork keeps \code{ackermann\_mux} in \code{sim\_car.launch.py} and needs \code{f1tenth\_system} next to it, so the migration changes only the distro, the gym and the repo layout (8 Nov 2026). Afterwards, with \code{polimi\_bringup}'s \code{common.launch.py}: \code{polimi\_sim} drops the mux node and its \code{ackermann\_mux} and \code{f1tenth\_stack} dependencies, and gains \code{teleop\_topic} (default \code{ackermann\_cmd}). Earlier, the simulator would have no mux until the common layer exists. Done (11 Dec 2026, fork \#12). (R6) \\
 DEC-09 & The hardware side publishes the mount TF, from the same files \dec & Car: \code{car.launch.py} from \code{config/car/*.yaml}. Simulator: \code{polimi\_sim} from the same files via \code{config\_dir}. One file, two readers. (R7) \\
-DEC-10 & \code{odom}\arrowto\code{base\_link} has one owner at a time \dec & The odometry publishes it until the EKF lands (OI-08, decided yes 24 Dec 2026); then the EKF does, and \code{publish\_tf} goes off on car and simulator in the same change. Two publishers make the tree jump. (R8) \\
+DEC-10 & \code{odom}\arrowto\code{base\_link} has one owner at a time \dec & The odometry publishes it until the EKF lands (OI-08, decided yes 24 Dec 2026); then the EKF does, and \code{publish\_tf} goes off on car and simulator in the same change. Two publishers make the tree jump. \code{map}\arrowto\code{odom} has its own rule, in DEC-18. (R8) \\
 DEC-11 & Everything runs in Docker: code bind-mounted on Mac and PC, built into the image on the car \dec & One Dockerfile for all; a Mac or PC needs only Docker and git, the car only Docker. On the shared car: no repo, build or GitHub login, and an older image is one command away (27 Dec 2026). \\
 DEC-12 & In a fork, upstream's files take only upstreamable fixes; our code lives in \code{polimi\_*} packages, in our repo or in a fork's own folder \dec & Upstream fixes can be pulled and offered back, one commit each; only fixes we cannot make from outside touch upstream's files. \code{polimi\_sim} lives in the simulator fork's \code{polimi\_sim/} folder, never mixed with upstream's files (RASD NFR-MNT-001). \\
 DEC-13 & JetPack 7.2.1 on the Orin Nano \dec & Jetson Linux 39.2.1, Ubuntu 24.04 like the \code{ros:jazzy} containers, CUDA 13: the GPU is usable from the container (RASD C-024), for example by a learned line detector (OI-06). JetPack 6 is Ubuntu 22.04, where a 24.04 container runs on the CPU only. (8 Nov 2026.) \\
-DEC-14 & Joystick input shaping in the common layer \dec & Game-style layout (RT forward, LT brakes to 0 with RT pressed and reverses with RT released (29 Dec 2026), left stick steering, a pressed trigger as the drive enable, RB a latched stop until Start), speed limit (2.5\,m/s at start, D-pad up / down $\pm$0.5), steering limit (full lock at start, D-pad right / left $\pm$10\,\%) and steering feel (deadzone, expo) are input logic, not driving logic: \code{joy\_shaper} sits between \code{/joy} and the car's unchanged \code{joy\_teleop}, in \code{common.launch.py}, so the car and the simulator drive the same. The profile, \code{joy\_shaper.yaml}, gives each action a control by name. \code{/joy} is a standard \code{Joy} with the same numbers for every pad, those the Jetson gives our 8BitDo (\code{joy\_reference.yaml}): each pad has a file with its ID and its own numbers, and \code{joy\_remap} on the car and \code{make joy} on the host convert them when it connects, so pads can be swapped while the car runs (28 Dec 2026). Raw \code{/joy} stays for the safety code; the RB stop holds only while \code{/joy} flows, so the car's e-stop stays the mux lock (OI-09). \\
-DEC-15 & Localization needs wheel odometry and the LiDAR; every other sensor is optional \planned & The EKF always fuses forward speed \emph{and} yaw rate from \code{/odom}; the IMU adds a second, better yaw rate, weighted by its covariance, and never replaces the first. So with no IMU the EKF still publishes \code{odom}\arrowto\code{base\_link} and AMCL runs on it. The launch and the nodes do not wait for an optional sensor, and the EKF rejects outliers. The tape correction (V2) follows the same rule: an extra input, not a link in the chain. Alternative: heading from the IMU only, simpler to tune, but localization stops with the camera. (RASD FR-LOC-004, OI-08, 24 Dec 2026.) \\
+DEC-14 & Joystick input shaping in the common layer \dec & Game-style layout (RT forward, LT brakes to 0 with RT pressed and reverses with RT released (29 Dec 2026), left stick steering, a pressed trigger as the drive enable, RB a latched stop until Start), speed limit (2.5\,m/s at start, D-pad up / down $\pm$0.5), steering limit (full lock at start, D-pad right / left $\pm$10\,\%) and steering feel (deadzone, expo) are input logic, not driving logic: \code{joy\_shaper} sits between \code{/joy} and the car's unchanged \code{joy\_teleop}, in \code{common.launch.py}, so the car and the simulator drive the same. The profile, \code{joy\_shaper.yaml}, gives each action a control by name. \code{/joy} is a standard \code{Joy} with the same numbers for every pad, those the Jetson gives our 8BitDo (\code{joy\_reference.yaml}): each pad has a file with its ID and its own numbers, and \code{joy\_remap} on the car and \code{make joy} on the host convert them when it connects, so pads can be swapped while the car runs (28 Dec 2026). Raw \code{/joy} stays for the safety code; the RB stop holds only while \code{/joy} flows, so the car's e-stop stays the mux lock (OI-09). What it sends at rest changes with DEC-17. \\
+DEC-15 & Localization needs wheel odometry and the LiDAR; every other sensor is optional \planned & The EKF always fuses forward speed \emph{and} yaw rate from \code{/odom}; the IMU adds a second, better yaw rate, weighted by its covariance, and never replaces the first. So with no IMU the EKF still publishes \code{odom}\arrowto\code{base\_link} and AMCL runs on it. The launch and the nodes do not wait for an optional sensor, and the EKF rejects outliers. The tape correction (V2) follows the same rule: an extra input, not a link in the chain. The LiDAR and wheel odometry are the core sensors: when either goes silent the car stops driving by itself, the joystick still works, and it localizes again before A is accepted (RASD FR-SAF-007; 29 Dec 2026). Alternative: heading from the IMU only, simpler to tune, but localization stops with the camera. (RASD FR-LOC-004, OI-08, 24 Dec 2026.) \\
+DEC-16 & One mode node owns the mode and the state of the run \planned & It alone decides: it reads the buttons, publishes the mode and the run state (waiting for A, running, paused), opens the \code{/drive} lock only during a run, and starts and stops SLAM. The lock has a timeout, so it closes if the node dies. The other nodes only report facts (localized, scan fits, track not closed), and the path follower knows no mode. The node also watches the age of \code{/scan} and \code{/odom}, so there is no separate sensor monitor. A takeover, on \code{/teleop} or \code{/teleop\_key}, changes LAPS to DRIVE and makes the automatic lines wait for A. When it ends a run it also sends speed 0 for a moment on its own mux input, except after a takeover, because a lock alone sends no stop. The latched emergency stop stays in \code{joy\_shaper} and the mux: it works without this node. Alternative: each node keeps its part of the state, which leaves nobody able to say why the car stopped. (29 Dec 2026.) \\
+DEC-17 & The joystick is silent at rest \planned & Today, with no trigger pressed, \code{joy\_teleop} sends speed 0 at priority 100, so the autonomy could never drive without a held button. \code{joy\_shaper} will send zeros for 1\,s after the release, so the car stops at once, then nothing; while the emergency stop is latched the zeros never end. The time is a setting with its unit in the name. \code{joy\_teleop} stays as it is, and so does its \code{default} block, which carries the emergency stop's speed 0. The \code{/drive} lock (DEC-16) comes first: today those zeros are what holds \code{/drive} back. (29 Dec 2026.) \\
+DEC-18 & \code{map}\arrowto\code{odom} has one owner per mode; one helper finds and checks the pose \planned & \code{slam\_toolbox} from A until the end of MAPPING, \code{nav2\_amcl} in every other case, the EKF in the map with option B. SLAM's last pose starts AMCL when mapping ends. The helper searches the whole map, coarse to fine, for the pose where the scan fits, in every mode, whenever a map is loaded and the car is not localized; AMCL starts from it. If several poses score about the same, the operator picks one in Foxglove. About once a second it scores the scan again at the current pose, which also shows a wrong map. A fit lost during a run stops the car before the search. One node for both, since they score the same scan on the same map. Alternative: AMCL's own global search, which needs the car to move and settles on one pose of a symmetric room without saying so. (RASD FR-LOC-002, 005; 29 Dec 2026.) \\
+DEC-19 & The track comes from a floor picture, saved with the map \planned & Each camera view is projected on the floor and kept with the SLAM pose it was taken at; together they are one picture of the floor in the map, and the tape is found in it. When SLAM corrects its poses the picture is drawn again. \code{slam\_toolbox} is not forked. A map is saved as one set: image, pose graph, camera views, floor picture, track. Continuing it gives the graph the localized pose as its start (T-18). Fallback: one lap driven by joystick and recorded. (RASD FR-MAP-003 to 005; 29 Dec 2026.) \\
+DEC-20 & LAPS follows only the saved track \planned & The camera helps the pose (option B); it gives no path. One source, so nothing has to choose or switch. The track is used as it was saved: a hole is not closed, the car stops there. The closest point is searched near the last one, so a neighbouring stretch cannot take over. (RASD FR-PTH-002, 005, 006; 29 Dec 2026.) \\
+DEC-21 & Automatic mapping plans once per press of A \planned & V1b, after the base platform, on the same nodes. Each press plans parallel lines over the known free floor that the floor picture does not show yet; the car drives them and stops. The same rule covers a new map, a resume after a takeover and a continued map, and nothing is planned again while the car moves. Planner: \code{opennav\_coverage} (Fields2Cover), to try in the simulator first (T-19). (RASD FR-MOD-006; 29 Dec 2026.) \\
 \bottomrule
 \end{tabularx}
 
@@ -277,14 +290,15 @@ The measured car lives in \code{ros2\_ws/config/car/}, written once and read by 
 \code{config/car/}\allowbreak\code{camera\_calibration.yaml} & simulator & the camera's factory lens values for each size; the real driver publishes its own \\
 \code{config/sim/camera/*.yaml} & simulator & other camera modes it can draw (\code{TDD\_Gym}) \\
 \code{config/sim/maps/*.yaml} \tbd & simulator & our track maps; until then the fork's \code{polimi\_sim/config/defaults/sim/maps/} (\code{spielberg}, \code{levine}) \\
-\code{maps/} & SLAM, AMCL & saved room maps \\
-\code{config/car/joy\_shaper.yaml} & car bringup, simulator & which control does what, by name; speed, reverse and steering limits, steering deadzone and expo; axes, scale and enable button have to match \code{joy\_teleop.yaml}, or the launch stops; so does a wrong name, type or range \\
+\code{maps/} & SLAM, AMCL, controller & saved maps, one set each (DEC-19) \planned. The newest is loaded, unless \code{map\_name} in the config names another. Not on the Jetson yet (T-15) \\
+\code{config/car/joy\_shaper.yaml} & car bringup, simulator & which control does what, by name; speed, reverse and steering limits, steering deadzone and expo; axes, scale and enable button have to match \code{joy\_teleop.yaml}, or the launch stops; so does a wrong name, type or range. The time it sends zeros after a release joins it with DEC-17 \planned \\
 \code{config/car/joy\_reference.yaml} & \code{joy\_remap}, \code{joy\_shaper}, \code{make joy} & what each number in \code{/joy} means \\
 \code{config/car/gamepads/*.yaml} & \code{joy\_remap} & one file per gamepad: its ID and its own numbers on the Jetson; a wrong one stops the launch \\
 \code{config/car/mux.yaml} & car bringup, simulator & priorities (joystick 100, keyboard 90, autonomy 10), timeouts (0.2\,s); the locks with OI-09 \planned \\
+\code{config/car/}, file \tbd\ \planned & mode node & \code{start\_pause: A}, \code{finish\_map: X}, \code{new\_map: Y}, \code{new\_map\_hold\_seconds: 5.0}, \code{map\_name} \\
 \code{config/car/} slam, amcl, ekf \planned & logic & node parameters \\
-\code{vesc.yaml} (\code{f1tenth\_stack}) & VESC driver & gains, servo offset, wheelbase \\
-\code{joy\_teleop.yaml} (\code{f1tenth\_stack}) & joystick teleop & button map: button 6 enables \code{/teleop}, set by \code{joy\_shaper} from the triggers; with no button pressed it sends zero speed, which holds \code{/drive} back; any other button lets \code{/drive} through (OI-09). The simulator runs the same file \\
+\code{vesc.yaml} (\code{f1tenth\_stack}) & VESC driver & gains, servo offset, wheelbase (T-05) \\
+\code{joy\_teleop.yaml} (\code{f1tenth\_stack}) & joystick teleop & button map: button 6 enables \code{/teleop}, set by \code{joy\_shaper} from the triggers; with no button pressed it sends zero speed, which holds \code{/drive} back until DEC-17; any other button lets \code{/drive} through (OI-09). The simulator runs the same file \\
 \code{config/car/}\allowbreak\code{f1tenth\_stack/} & car bringup, simulator & our versions of \code{f1tenth\_stack}'s files; today only \code{joy\_teleop.yaml} can have one. A file here replaces the fork's whole file; another name stops the launch, and so does a \code{joy\_teleop.yaml} that does not fit \code{joy\_shaper} (speed, axes, enable button, topic, and the \code{default} block, which sends the emergency stop's speed 0) \\
 \bottomrule
 \end{tabularx}
@@ -315,7 +329,7 @@ Only \code{/ackermann\_cmd} goes from the stack to the hardware; every other row
 
   \node[font=\sffamily\scriptsize, align=center, text width=5.1cm] at (8.6,1.35) {%
     logic: SLAM / AMCL, line detection,\\PID / Pure Pursuit\\
-    common: AEB, locks, \code{ackermann\_mux},\\\code{joy\_shaper}, \code{joy\_teleop}\\
+    common: mode node, AEB, locks, mux,\\\code{joy\_shaper}, \code{joy\_teleop}\\
     owns \code{/map}, \code{/initialpose}, \code{/drive},\\TF \code{map}\arrowto\code{odom}};
 
   \foreach \y/\n/\t/\s in {
@@ -402,21 +416,22 @@ Truth: \code{/ego\_racecar/odom}, TF \code{sim\_world}\arrowto\\\code{ego\_racec
 TF \code{odom}\arrowto\code{base\_link} & TF & \code{vesc\_to\_odom} & odometry model \\
 \code{/camera/color/\allowbreak image\_raw} & \code{Image} & \code{orbbec\_camera} & camera model (\code{TDD\_Gym}) \\
 \code{/camera/color/\allowbreak camera\_info} & \code{CameraInfo} & \code{orbbec\_camera} & camera model (\code{TDD\_Gym}) \\
-\code{/camera/gyro\_accel/\allowbreak sample} & \code{Imu} & \code{orbbec\_camera} & IMU model (\code{TDD\_Gym}) \planned \\
+\code{/camera/gyro\_accel/\allowbreak sample}, frame \code{camera\_accel\_\allowbreak gyro\_optical\_frame} & \code{Imu} & \code{orbbec\_camera} & IMU model (\code{TDD\_Gym}) \planned \\
 TF \code{base\_link}\arrowto\code{laser} & static TF & \code{car.launch.py} & \code{polimi\_sim} \\
 TF \code{base\_link}\arrowto\code{camera\_link} & static TF & \code{car.launch.py} & \code{polimi\_sim} \\
 \bottomrule
 \end{tabularx}
 
+The IMU's axes are not the car's: the EKF needs the TF from \code{camera\_link} to the IMU frame. Whoever publishes the IMU publishes it too: the camera driver on the car [VERIFY], the IMU model in the simulator \planned.
+
 \code{/drive} (\code{AckermannDriveStamped}) is inside the stack, not part of the car interface: any controller writes it, and it enters the mux at priority 10.
 
 \subsection{Path following}
 \begin{itemize}
-  \item \textbf{Input path:} \code{nav\_msgs/Path} on one topic, any frame; offline paths latched, online paths recomputed per camera frame (FR-PTH-002, 005).
+  \item \textbf{Input path:} the saved track, \code{nav\_msgs/Path} on one topic, latched (FR-PTH-002, 005; DEC-20).
   \item \textbf{Input pose:} TF lookup from the path's frame to \code{base\_link} (FR-PTH-003).
-  \item \textbf{Path stamp:} an online path carries the \code{header.stamp} of the image it came from, so the pose lookup and the simulator's line-detection score (\code{TDD\_Gym}) use the image time, not the processing time (FR-LIN-002).
-  \item \textbf{Output:} \code{/drive}. A stale online path stops the car (FR-PTH-007).
-  \item \textbf{Controllers:} the PID and Pure Pursuit, interchangeable (FR-PTH-004). Paths are closed loops only (FR-PTH-005).
+  \item \textbf{Output:} \code{/drive}. At the end of an open path the car stops (FR-PTH-005).
+  \item \textbf{Controllers:} the PID and Pure Pursuit, interchangeable (FR-PTH-004). The path is closed, or open when the saved track has a hole (FR-PTH-005).
   \item \textbf{Tuning:} each controller publishes its lateral error, heading error and look-ahead point as topics for plotting; every gain is a live parameter (FR-PTH-009).
 \end{itemize}
 
@@ -439,20 +454,22 @@ TF \code{base\_link}\arrowto\code{camera\_link} & static TF & \code{car.launch.p
 \midrule
 \endhead
 \code{FR-DRV-001} & \code{vesc\_driver}, \code{vesc\_ackermann} & bench: \code{ros2 topic echo /odom} while driving by joystick \\
-\code{FR-DRV-002} & \code{joy}, \code{joy\_teleop} & bench: \code{/teleop} only while a trigger is pressed; RB holds speed 0 until Start \\
+\code{FR-DRV-002} & \code{joy}, \code{joy\_teleop} & bench: \code{/teleop} drives only while a trigger is pressed, then sends speed 0 for 1\,s (DEC-17) \planned; RB holds speed 0 until Start \\
 \code{FR-DRV-003} & \code{orbbec\_camera} & \code{make jet-status}: rates of \code{/scan}, image, IMU \\
 \code{FR-DRV-004} & \code{car.launch.py} (DEC-09) & \code{tf2\_echo base\_link laser} matches \code{laser\_mount.yaml}, its yaw minus \code{front\_deg} (T-03) \\
 \code{FR-DRV-005} & calibration runbook in \code{docs/software/} & the procedure run on the car; its result in \code{camera\_mount.yaml} \\
 \code{FR-MAP-001}, \code{002} & \code{slam\_toolbox} & AC-V1-01 \\
-\code{FR-LOC-001}, \code{002} & AMCL (default, OI-07) & AC-V1-01 \\
+\code{FR-MAP-003} to \code{005} & floor picture, \code{slam\_toolbox}, mode node (DEC-19) \planned & AC-V1-01; in the simulator the track against the tape's true centre line \\
+\code{FR-LOC-001}, \code{002}, \code{005} & AMCL, localization helper (DEC-18) \planned & AC-V1-01, 06; in the simulator a symmetric room and a wrong map \\
 \code{FR-LOC-003} & EKF (DEC-10, DEC-15) & simulator: heading error of \code{odom} against the truth, with and without the IMU \\
 \code{FR-LOC-004} & EKF, AMCL (DEC-15) & AC-V1-05: start without the IMU, then stop it while driving; in the simulator first \\
-\code{FR-LIN-001}, \code{002} & \code{polimi\_lines} & recorded camera data; AC-V1-02 \\
-\code{FR-PTH-001} to \code{009} & \code{polimi\_control} & unit tests on the error and window search; error topics while driving; AC-V1-02, 03 \\
-\code{FR-MOD-001} to \code{005}, \code{007}, \code{008} & mode node \planned, mux locks & AC-V1-04; every mode change, and the loss of the joystick in every mode, in the simulator first \\
-\code{FR-MOD-006} & \tbd: exploration, later & \tbd \\
-\code{FR-VIW-001}, \code{002} & \code{foxglove\_bridge} in \code{car.launch.py}, \code{make jet-view} & each topic shown in Foxglove as its node is built; the bridge accepts no publishing (unit test) \\
+\code{FR-LIN-001}, \code{002} & \code{polimi\_lines} & recorded camera data; AC-V1-01 \\
+\code{FR-PTH-001} to \code{009} & \code{polimi\_control} & unit tests on the error and window search; a path with a hole; error topics while driving; AC-V1-02 \\
+\code{FR-MOD-001} to \code{005}, \code{007} to \code{011} & mode node \planned, mux locks & AC-V1-04, 06; every mode change, and the loss of the joystick in every mode, in the simulator first \\
+\code{FR-MOD-006} & line planner, mode node (DEC-21) \planned & AC-V1-07, in the simulator first \\
+\code{FR-VIW-001}, \code{002} & \code{foxglove\_bridge} in \code{car.launch.py}, \code{make jet-view} & each topic shown in Foxglove as its node is built; the bridge accepts no publishing (unit test), but for the choice of the pose, with DEC-18 \planned \\
 \code{FR-SAF-001} to \code{005} & \code{ackermann\_mux}, \code{mux.yaml}, \code{polimi\_safety} & AC-V1-04, in the simulator first \\
+\code{FR-SAF-006}, \code{007} & mode node, localization helper, AMCL's covariance \planned & AC-V1-06, in the simulator first \\
 \code{FR-SIM-001} to \code{003} & car interface, \code{sim.launch.py} & \code{ros2 topic info} on both sides; AC-V1-02 \\
 \code{FR-DOC-001} & runbooks, RASD, TDD & review by someone outside the team \\
 \code{FR-ADV-001} to \code{003} & none: option A not chosen (OI-01) & none \\
@@ -464,9 +481,9 @@ TF \code{base\_link}\arrowto\code{camera\_link} & static TF & \code{car.launch.p
 \code{NFR-PER-002} & \code{orbbec\_camera} LiDAR & bench: \code{ros2 topic hz /scan} \\
 \code{NFR-PER-003} & \code{orbbec\_camera} camera & bench: \code{ros2 topic hz} on the image, $\geq$ 30\,fps. 60\,Hz measured at 848\x480 YUYV (24 Dec 2026); the camera has no YUYV at 1280\x720 and 60\,Hz \\
 \code{NFR-PER-004} & \code{orbbec\_camera}, \code{vesc\_driver} & \tbd: method defined with the car's measurement session \\
-\code{NFR-PER-005} & \code{mux.yaml}, VESC & stop sending \code{/drive}: the mux drops it after 0.2\,s and the VESC timeout stops the motor (0.5\,s in the simulator, the VESC app value on the car) [VERIFY] \\
+\code{NFR-PER-005} & \code{mux.yaml}, VESC & stop sending \code{/drive}: the mux drops it after 0.2\,s and the VESC timeout stops the motor (0.5\,s in the simulator, the VESC app value on the car, T-17) [VERIFY] \\
 \code{NFR-SAF-001} & mux, locks, modes, AEB & AC-V1-04, in the simulator and on the car \\
-\code{NFR-SAF-002} & test plan & AC-V1-04 passed on the car before autonomous laps \\
+\code{NFR-SAF-002} & test plan & AC-V1-04 passed on the car before it drives by itself \\
 \code{NFR-MNT-001}, \code{002} & development standards (DEC-12) & PR review \\
 \code{FR-OFF-001} & \tbd[OI-11] & optional \\
 \bottomrule
@@ -495,11 +512,18 @@ Python & system Python of the image; \code{uv} on the host & house rule \\
 \begin{enumerate}
   \item \textbf{Jazzy migration} (\cref{sec:migration}): Jazzy images, the JAX gym, the simulator fork as a submodule. Done (9 Nov 2026).
   \item \textbf{\code{polimi\_bringup}:} done (11 Dec 2026). The car interface README, \code{common.launch.py}, \code{car.launch.py}, our \code{mux.yaml}; \code{simcar} calls \code{sim.launch.py}, in \code{polimi\_sim\_bringup} since 28 Dec 2026; with DEC-08 the mux leaves the simulator fork. It starts with the simulator's own names (\code{TDD\_Gym} DEC-10), done: truth under \code{sim\_world}, the gym's map and reset input on \code{/sim/map} and \code{/sim/initialpose}, so \code{/map}, \code{map} and \code{/initialpose} are free for SLAM and AMCL.
-  \item \textbf{Safety:} OI-09 locks, the operating modes (FR-MOD) and AEB, before the VESC joins \code{hardware.launch.py}, tested in the simulator on \code{/joy} from a gamepad on the host (T-01, built 18 Dec 2026).
+  \item \textbf{Safety:} OI-09 locks, the operating modes (FR-MOD) and AEB, before the VESC joins \code{hardware.launch.py}, tested in the simulator on \code{/joy} from a gamepad on the host (T-01, built 18 Dec 2026). In this order: the mode node with the \code{/drive} lock (DEC-16), the silent joystick (DEC-17), the A, X and Y buttons.
   \item \textbf{Camera on the bench}, before the car is built: the 335L with \code{orbbec\_camera}, its topic names (T-02) and profiles (\code{TDD\_Gym} S-06), the tape and floor chosen (RASD A-002, A-003; \code{TDD\_Gym} S-04), the first bags of the real tape, each with the stand's camera pose in \code{/tf\_static} (\code{TDD\_Gym}).
   \item \textbf{Simulator camera} (\code{TDD\_Gym}): the drawn camera, for AC-V1-02 in the simulator: done (26 Nov 2026), ahead of the bag replay, which waits for the bench bags. The room world with a taped track and \code{track\_monitor} came first, after the \code{/sim} names: done.
-  \item \textbf{Logic:} mapping and localization (AMCL on \code{/odom} first, then the EKF with the IMU, OI-08), line detection (on replayed camera bags of the real tape and on the drawn camera, \code{TDD\_Gym}), path following (PID and Pure Pursuit, error topics), as the base platform needs.
-  \item \textbf{Car bringup.} Done (27 Dec 2026), to confirm with the real sensors: \code{car.launch.py} with the LiDAR, camera, IMU, mounts and gamepad, in its own container from boot. When the car is built: the VESC nodes, udev rules, measured configs, the camera calibration procedure, safety tests on the car.
+  \item \textbf{Logic}, in this order; each step works before the next one starts:
+  \begin{enumerate}
+    \item \code{slam\_toolbox}, then AMCL with the whole-map search (DEC-18), on the odometry as it is.
+    \item Real odometry covariances (T-13) and wheelbase (T-05), then the EKF with the IMU (OI-08).
+    \item The floor picture and the saved track, mapping by joystick (DEC-19), with line detection tried on replayed camera bags of the real tape and on the drawn camera (\code{TDD\_Gym}); path following on the saved track (PID and Pure Pursuit, error topics). The base platform is then complete.
+    \item V1b: the automatic lines (DEC-21).
+  \end{enumerate}
+  As soon as SLAM runs on the Jetson, measure the load (T-16).
+  \item \textbf{Car bringup.} Done (27 Dec 2026), to confirm with the real sensors: \code{car.launch.py} with the LiDAR, camera, IMU, mounts and gamepad, in its own container from boot. When the car is built: the VESC nodes, udev rules, measured configs, the VESC timeout (T-17), the camera calibration procedure, safety tests on the car.
   \item \textbf{Advanced topic} \target{V2}: hybrid localization (option B, OI-01), once the base platform runs: AMCL and then the tape lines as inputs of an EKF in the map, each optional input switched off in turn to test it.
 \end{enumerate}
 
@@ -535,13 +559,13 @@ Rollback: none since 10 Nov 2026; the Humble branches, images and volumes are de
 \midrule
 Unit & Controller math, line fitting, AEB time to collision & \code{colcon test}, pytest \\
 Contract & The car interface on both sides & \code{ros2 topic info} and \code{tf2\_echo}: same names, types, frames on the car and in the simulator. For the simulator, a test in \code{polimi\_sim\_bringup} \\
-System, simulator & Full flows: map, localize, laps, safety & AC-V1-01 to 05 in the simulator first \\
-System, car & The same flows on the car & AC-V1-01 to 05 on the car; safety before autonomous laps (NFR-SAF-002) \\
+System, simulator & Full flows: map, localize, laps, safety & every AC-V1 criterion in the simulator first \\
+System, car & The same flows on the car & every AC-V1 criterion on the car; safety before the car drives by itself (NFR-SAF-002) \\
 \bottomrule
 \end{tabularx}
 
 \subsection{Acceptance Criteria}
-As in \code{RASD\_F1tenth}: AC-V1-01 to 05 for the base platform, AC-V2-B for the advanced topic. Leaving the lines is judged by the people watching on the car, and measured in the simulator.
+As in \code{RASD\_F1tenth}: AC-V1-01 to 06 for the base platform, AC-V1-07 for automatic mapping, AC-V2-B for the advanced topic. Leaving the lines is judged by the people watching on the car, and measured in the simulator.
 
 % ============================================================================
 \section{Open Items}
@@ -551,11 +575,11 @@ As in \code{RASD\_F1tenth}: AC-V1-01 to 05 for the base platform, AC-V2-B for th
 \hd{ID} & \hd{Topic} & \hd{Notes} \\
 \midrule
 \endhead
-T-01 & Joystick and e-stop in the simulator & Docker Desktop on macOS has no USB or Bluetooth passthrough, so there is no joystick in the container. Built (18 Dec 2026): \code{make joy} reads a gamepad on the host with SDL and sends it over UDP to \code{joy\_udp}, which publishes \code{/joy} as \code{joy\_node} would; the common layer's \code{joy\_shaper} and the car's \code{joy\_teleop} run on it (DEC-14). When the host stops sending, \code{/joy} stops and the mux drops the input. Open: SDL on macOS numbers the pad's buttons and axes differently from Linux; matched with \code{JOY\_ARGS} once \code{/joy} is read on the Jetson with the same pad. \\
+T-01 & Joystick and e-stop in the simulator & Docker Desktop on macOS has no USB or Bluetooth passthrough, so there is no joystick in the container. Built (18 Dec 2026): \code{make joy} reads a gamepad on the host with SDL and sends it over UDP to \code{joy\_udp}, which publishes \code{/joy} as \code{joy\_node} would; the common layer's \code{joy\_shaper} and the car's \code{joy\_teleop} run on it (DEC-14). When the host stops sending, \code{/joy} stops and the mux drops the input. SDL on macOS numbers the pad's buttons and axes differently from Linux: matched with the Jetson's since 28 Dec 2026, one file per pad (DEC-14). \\
 T-02 & Camera and IMU topic names & Done (24 Dec 2026): checked on the bench with \code{orbbec\_camera} 2.10.7 and camera firmware 1.4.60. Image \code{/camera/color/image\_raw} (\code{rgb8}) and \code{/camera/color/camera\_info}, frame \code{camera\_color\_optical\_frame}, the names the simulator uses. IMU \code{/camera/gyro\_accel/sample}, frame \code{camera\_accel\_gyro\_optical\_frame}, about 202\,Hz; it needs \code{enable\_accel}, \code{enable\_gyro} and \code{enable\_sync\_output\_accel\_gyro} set to true, and gives no orientation (covariance $-1$). \textbf{One thing the stack must handle:} IMU messages arrive in bursts, 0 to 18\,ms apart, so use the time in the header, not the arrival time. \\
 T-03 & LiDAR topic, frame and rate & Done (24 Dec 2026): checked on the bench with \code{orbbec\_camera} 2.10.7. \code{/lidar/scan/points}, frame \code{lidar\_lidar\_frame}, 40\,Hz with \code{lidar\_rate:=40}, 1350 beams. \code{polimi\_car} remaps the topic to \code{/scan} and sets \code{lidar\_frame\_id} to \code{laser}, \code{lidar\_rate} to 40 and \code{lidar\_format} to \code{LIDAR\_SCAN}. \textbf{Two things the stack must handle:} the driver counts angles from the sensor's cable, so the scan runs from 45\textdegree\ to 315\textdegree\ and the front is at 180\textdegree\ (counter-clockwise, not mirrored); and a beam with no echo is 0.0, not infinity. The simulator does the same (\code{front\_deg} in \code{config/car/lidar.yaml}, \code{no\_return\_value} in \code{config/sim/lidar/sl450.yaml}), and \code{car.launch.py} turns the \code{laser} frame by \code{front\_deg}. \\
 T-04 & Confirm DEC-03 to DEC-10 & Done (11 Dec 2026): all confirmed. DEC-08 had been decided to follow the Jazzy migration (8 Nov 2026). With DEC-06, \code{RASD\_F1tenth} C-022 is reworded, again on 28 Dec 2026. \\
-T-05 & Wheelbase & \code{vesc.yaml} has 0.25\,m, the simulated odometry the gym's 0.3302\,m. Measure the car and align both. \\
+T-05 & Wheelbase [MEASURE] & \code{vesc.yaml} has 0.25\,m, upstream's value; the stock chassis is listed at 0.324\,m, and the simulated odometry uses the gym's 0.3302\,m, which hides the difference. The yaw rate is $v\tan\delta/L$, so 0.25 instead of 0.324 reads about 30\,\% too high, more than any error the EKF is meant to correct. Measure the car and set both before AMCL or the EKF is tuned on it, together with T-13. Our value goes in \code{config/car/}, where today only \code{joy\_teleop.yaml} can replace a file of \code{f1tenth\_stack}. \\
 T-06 & Mount measurements [MEASURE] & \code{laser\_mount.yaml} holds f1tenth's defaults; the camera mount comes from the calibration procedure (FR-DRV-005). \\
 T-07 & VESC device & udev rule on the Jetson for \code{/dev/sensors/vesc}, expected by \code{vesc.yaml}. \\
 T-08 & \code{orbbec\_camera} version & Done (24 Dec 2026): 2.10.7, from the Jazzy apt repo and not pinned, works with our SL450's firmware V2.2.4.5. No minimum firmware is documented. \\
@@ -564,7 +588,12 @@ T-10 & CUDA in the container [VERIFY] & With JetPack 7.2.1 (DEC-13), check at br
 T-11 & Battery wiring and fit & The VESC has XT90 and the Zeee 3S packs have EC5. One Y cable feeds the VESC and the powerboard's barrel jack J10, with a 60\,A main fuse and a 5\,A fuse on the powerboard leg; J9 cannot carry the load. A 3S alarm is required. The parts are in the BOM, not ordered yet. The pack is 37\,mm tall: test-fit it under the platform deck [MEASURE]. See \code{docs/hardware/electronics/wiring\_issues.md}, P04 to P06 and P15 (\cref{sec:chassis}). \\
 T-12 & Steering limits [MEASURE] & \code{vesc.yaml}'s servo clamp gives +0.31\,rad left and $-$0.26\,rad right (minimum turning radius about 1.0 / 1.2\,m); the simulator clamps each side from \code{config/car/body.yaml}, with these values (\code{TDD\_Gym}). Measure on the car and update that file. \\
 T-13 & Odometry covariance for the EKF [MEASURE] & \code{vesc\_to\_odom} leaves the twist covariance at 0, and the simulator copies it. The EKF would read that as a near-perfect speed and yaw rate and all but ignore the IMU. Set real values before the EKF: a parameter in the simulator; on the car an upstreamable fix, or a node of ours in between (DEC-12). \\
-T-14 & Losing wheel odometry & Without \code{/odom} nothing measures the forward speed: the EKF only extrapolates the last one. \tbd: stop the car, or add a second speed source (LiDAR scan matching, or the commanded speed). The motor shares the VESC with the odometry, so losing both at once is the likely case. \\
+T-14 & Losing wheel odometry & Decided (29 Dec 2026): the car stops driving by itself, and nothing replaces the odometry (DEC-15, RASD FR-SAF-007). Without \code{/odom} nothing measures the forward speed: the EKF only extrapolates the last one. The motor shares the VESC with the odometry, so losing both at once is the likely case. \\
+T-15 & Saved maps on the car & The car's container mounts only \code{config/} and \code{runs/} from the Jetson (\code{scripts/jetson/home/f1tenth/docker-compose.yaml}). A map saved in \code{maps/} would stay in the container and be lost at the next deploy. Mount \code{maps/} too, before the first map is made on the car, and keep it out of what the sync and deploy commands replace. \\
+T-16 & Load on the Jetson [MEASURE] & Not measured yet. The heaviest cases: SLAM, the EKF and the floor picture in MAPPING; AMCL, both EKFs, line detection and the controller with option B. \\
+T-17 & VESC timeout [MEASURE] & The motor stops this long after the last command: 0.5\,s in the simulator, unknown on the car, and the driver never sets it. Read it in VESC Tool before the car first drives by itself: it is all that is left if the mode node dies while the car drives. \\
+T-18 & Continuing a saved map [VERIFY] & \code{slam\_toolbox} loads a saved pose graph and starts at a given pose. The camera views belong to the graph's nodes by number: check that the numbers survive a save and a load. \\
+T-19 & Planner of the automatic lines [VERIFY] & \code{opennav\_coverage} lists holes in the field, and turns that stay inside it, as not done. Try it on the simulator's room before building on it. It needs a new package in the image. \\
 \bottomrule
 \end{tabularx}
 
