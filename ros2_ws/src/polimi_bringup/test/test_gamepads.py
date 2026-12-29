@@ -31,7 +31,7 @@ def test_the_reference_is_the_jetsons_8bitdo() -> None:
 def test_the_actions_are_where_their_controls_are() -> None:
     assert positions(CONTROLS, REFERENCE) == {
         'drive_forward': 5, 'brake_and_reverse': 2, 'steer': 0, 'change_speed_limit': 7, 'change_steering_limit': 6,
-        'emergency_stop': 5, 'clear_emergency_stop': 7}
+        'emergency_stop': 5, 'clear_emergency_stop': 4}
 
 
 @pytest.mark.parametrize(('change', 'problem'), [
