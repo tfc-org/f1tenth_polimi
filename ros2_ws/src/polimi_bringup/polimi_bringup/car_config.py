@@ -1,4 +1,5 @@
-"""The car's measured files (config_dir) as launch arguments: plain data, tested on the host, where ROS is not installed."""
+"""The car's files (config_dir), checked, for the launch files and the nodes: plain data, tested on the host, where ROS is not
+installed."""
 from __future__ import annotations
 
 import math
@@ -7,13 +8,17 @@ from typing import Any
 
 import yaml
 
-from polimi_bringup.gamepads import load_gamepads, load_reference
+from polimi_bringup.gamepads import Numbers, load_controls, load_gamepads, load_reference, positions
+from polimi_bringup.joy_shaping import DECIMALS, INTEGERS, setting_problems
 
 CAMERA_DRIVER = 'car/camera.yaml'
 LASER_MOUNT = 'car/laser_mount.yaml'
 CAMERA_MOUNT = 'car/camera_mount.yaml'
 LIDAR = 'car/lidar.yaml'
 GAMEPADS = 'car/gamepads'
+JOY_SHAPER = 'car/joy_shaper.yaml'
+JOY_REFERENCE = 'car/joy_reference.yaml'
+MUX = 'car/mux.yaml'
 OVERRIDES = 'car/f1tenth_stack'
 # The files of f1tenth_stack that our launch files use. vesc.yaml joins with the VESC.
 OVERRIDABLE = ('joy_teleop.yaml',)
@@ -38,13 +43,68 @@ def camera_driver_file(config_dir: str) -> str:
     return os.path.join(config_dir, CAMERA_DRIVER)
 
 
-def gamepads_folder(config_dir: str, reference: str) -> str:
+def joy_reference(config_dir: str) -> Numbers:
+    _load(config_dir, JOY_REFERENCE)
+    return load_reference(os.path.join(config_dir, JOY_REFERENCE))
+
+
+def controls(config_dir: str) -> dict[str, str]:
+    _load(config_dir, JOY_SHAPER)
+    return load_controls(os.path.join(config_dir, JOY_SHAPER))
+
+
+def gamepads_folder(config_dir: str) -> str:
     """The gamepads' files, all checked: a wrong one stops the launch, also for a pad that is not connected."""
     folder = os.path.join(config_dir, GAMEPADS)
     if not os.path.isdir(folder):
         raise RuntimeError(f'{folder} is missing: make jet-sync, on the laptop')
-    load_gamepads(folder, load_reference(reference))
+    load_gamepads(folder, joy_reference(config_dir))
     return folder
+
+
+def _shaper(config_dir: str) -> dict[str, Any]:
+    """joy_shaper's settings. A wrong one stops the launch: in the node it would crash and start again for ever."""
+    path = os.path.join(config_dir, JOY_SHAPER)
+    try:
+        settings = dict(_load(config_dir, JOY_SHAPER)['joy_shaper']['ros__parameters'])
+    except (KeyError, TypeError) as ex:
+        raise RuntimeError(f'{path} must start with joy_shaper: and ros__parameters:') from ex
+    settings.pop('controls', None)
+    if wrong := sorted(set(settings) ^ {*INTEGERS, *DECIMALS}):
+        raise RuntimeError(f'{path}: missing or unknown: {", ".join(wrong)}')
+    problems = [f'{n} must be a whole number, not {settings[n]}' for n in INTEGERS if type(settings[n]) is not int]
+    problems += [f'{n} must be a number with a decimal point, like 3.0, not {settings[n]}' for n in DECIMALS
+                 if type(settings[n]) is not float]
+    if problems := problems or setting_problems(settings):
+        raise RuntimeError(f'{path}: {"; ".join(problems)}')
+    return settings
+
+
+def joy_shaper_file(config_dir: str) -> str:
+    _shaper(config_dir)
+    positions(controls(config_dir), joy_reference(config_dir))
+    return os.path.join(config_dir, JOY_SHAPER)
+
+
+def mux_file(config_dir: str) -> str:
+    """The gamepad has to win over every other input, and let go when it is lost: for the mux, a timeout of 0 is no timeout."""
+    path = os.path.join(config_dir, MUX)
+    try:
+        inputs = _load(config_dir, MUX)['ackermann_mux']['ros__parameters']['topics']
+        rows = {str(name): (row['topic'], row['timeout'], row['priority']) for name, row in inputs.items()}
+    except (KeyError, TypeError, AttributeError) as ex:
+        raise RuntimeError(f'{path}: every input under ackermann_mux: ros__parameters: topics: needs topic, timeout and '
+                           f'priority: {ex}') from ex
+    for name, (_, timeout, priority) in rows.items():
+        if type(timeout) is not float or not timeout > 0.0:
+            raise RuntimeError(f'{path}: {name}: timeout must be above 0, with a decimal point, like 0.2, not {timeout}')
+        if type(priority) is not int or not 1 <= priority <= 255:
+            raise RuntimeError(f'{path}: {name}: priority must be a whole number from 1 to 255, not {priority}')
+    gamepad = [priority for topic, _, priority in rows.values() if topic == 'teleop']
+    others = [priority for topic, _, priority in rows.values() if topic != 'teleop']
+    if len(gamepad) != 1 or gamepad[0] <= max(others, default=0):
+        raise RuntimeError(f'{path}: the gamepad (topic teleop) must be there once, with the highest priority')
+    return path
 
 
 def _fork_file(config_dir: str, name: str, fork: str) -> str:
@@ -56,12 +116,12 @@ def _fork_file(config_dir: str, name: str, fork: str) -> str:
     return os.path.join(folder, name) if name in found else fork
 
 
-def joy_teleop_file(config_dir: str, fork: str, shaper: str) -> str:
+def joy_teleop_file(config_dir: str, fork: str) -> str:
     """For joy_node and joy_teleop: ours if it is there, else the fork's. It has to fit joy_shaper, which writes what joy_teleop
     reads: with a larger scale the car goes faster than the gamepad's speed limit, and joy_shaper's emergency stop is
     the speed 0 that the default block sends."""
     path = _fork_file(config_dir, 'joy_teleop.yaml', fork)
-    ours, theirs = _load('', path), _load('', shaper)['joy_shaper']['ros__parameters']
+    ours, theirs = _load('', path), _shaper(config_dir)
     if missing := [block for block in ('joy', 'joy_teleop') if block not in ours]:
         raise RuntimeError(f'{path} has no {" and no ".join(missing)} block: copy the whole file of f1tenth_stack, then edit it')
     try:

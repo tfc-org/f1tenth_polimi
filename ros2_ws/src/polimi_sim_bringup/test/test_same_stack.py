@@ -44,7 +44,8 @@ SIM = [
 
 def test_the_cars_package_does_not_name_the_simulator() -> None:
     car = SRC / 'polimi_bringup'
-    files = [car / 'setup.py', car / 'package.xml', *(f for d in ('launch', 'polimi_bringup', 'config') for f in (car / d).glob('*.*'))]
+    files = [car / 'setup.py', car / 'package.xml', *(f for d in ('launch', 'polimi_bringup') for f in (car / d).glob('*.*')),
+             *(ROS2_WS / 'config' / 'car' / f for f in ('joy_shaper.yaml', 'joy_reference.yaml', 'mux.yaml'))]
     assert len(files) > 10
     named = {f.name: found for f in files if (found := re.findall(r'polimi_sim|\bsim(?:_car)?\.launch|joy_udp|hw:=', f.read_text()))}
     assert not named

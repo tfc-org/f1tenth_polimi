@@ -59,7 +59,7 @@ def test_the_joystick_chain_is_common() -> None:
 
 def test_the_bridge_starts_after_every_file_is_checked() -> None:
     # make jet-start takes a running bridge as proof that every file is good.
-    car = (LAUNCH_DIR / 'car.launch.py').read_text().partition('return [')[2]
+    car = (LAUNCH_DIR / 'car.launch.py').read_text().partition('def _setup(')[2]
     checks = ("'common.launch.py'", 'camera_driver_file(', 'gamepads_folder(', 'laser_tf_arguments(', 'camera_tf_arguments(')
     assert all(0 < car.find(check) < car.index('FOXGLOVE_VIEW') for check in checks)
 
@@ -87,11 +87,12 @@ def test_joy_teleop_reads_the_shaped_joy() -> None:
     assert 'remappings=JOY_TELEOP_REMAPS' in (LAUNCH_DIR / 'common.launch.py').read_text()
 
 
-def test_the_shapers_top_speed_is_within_joy_teleops_scale() -> None:
-    import yaml
-
-    shaper = yaml.safe_load((LAUNCH_DIR.parent / 'config' / 'joy_shaper.yaml').read_text())['joy_shaper']['ros__parameters']
-    assert shaper['speed_step'] <= shaper['max_speed'] <= shaper['speed_scale']
+def test_our_packages_hold_no_configs() -> None:
+    # In a package a config is built into the car's image: every edit takes a new one. They go in ros2_ws/config.
+    packages = sorted((LAUNCH_DIR.parents[1]).glob('polimi_*'))
+    assert len(packages) >= 2 or not (LAUNCH_DIR.parents[1] / 'polimi_sim_bringup').exists()
+    found = [str(f) for p in packages for f in p.rglob('*') if f.suffix in ('.yaml', '.yml', '.json') and '_cache' not in str(f)]
+    assert not found
 
 
 @pytest.mark.parametrize('launch_file', ['common.launch.py', 'car.launch.py'])

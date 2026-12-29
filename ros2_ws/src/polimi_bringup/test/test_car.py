@@ -14,15 +14,16 @@ from polimi_bringup.car_config import (
     camera_fps,
     camera_tf_arguments,
     gamepads_folder,
+    joy_shaper_file,
     laser_tf_arguments,
     lidar_arguments,
     lidar_rate,
+    mux_file,
 )
 from polimi_bringup.selection import FOXGLOVE_VIEW
 
 REPO = pathlib.Path(__file__).parents[4]
 CONFIG = REPO / 'ros2_ws' / 'config'
-REFERENCE = str(pathlib.Path(__file__).parents[1] / 'config' / 'joy_reference.yaml')
 JETSON = REPO / 'scripts' / 'jetson' / 'home' / 'jetson' / 'common.sh'
 CAR_LAUNCH = pathlib.Path(__file__).parents[1] / 'launch' / 'car.launch.py'
 HARDWARE = pathlib.Path(__file__).parents[2] / 'f1tenth_system' / 'polimi_car' / 'launch' / 'hardware.launch.py'
@@ -106,7 +107,11 @@ def test_a_missing_file_says_how_to_send_it(tmp_path: pathlib.Path) -> None:
     with pytest.raises(RuntimeError, match='laser_mount.yaml is missing: make jet-sync'):
         laser_tf_arguments(str(tmp_path))
     with pytest.raises(RuntimeError, match='gamepads is missing: make jet-sync'):
-        gamepads_folder(str(tmp_path), REFERENCE)
+        gamepads_folder(str(tmp_path))
+    with pytest.raises(RuntimeError, match='joy_shaper.yaml is missing: make jet-sync'):
+        joy_shaper_file(str(tmp_path))
+    with pytest.raises(RuntimeError, match='mux.yaml is missing: make jet-sync'):
+        mux_file(str(tmp_path))
 
 
 @repo_only
@@ -117,7 +122,9 @@ def test_the_cars_folder_alone_is_complete(tmp_path: pathlib.Path) -> None:
     camera_tf_arguments(config)
     lidar_arguments(config)
     assert camera_fps(config)
-    assert gamepads_folder(config, REFERENCE) == str(tmp_path / 'car/gamepads')
+    assert gamepads_folder(config) == str(tmp_path / 'car/gamepads')
+    assert joy_shaper_file(config) == str(tmp_path / 'car/joy_shaper.yaml')
+    assert mux_file(config) == str(tmp_path / 'car/mux.yaml')
     assert yaml.safe_load(pathlib.Path(camera_driver_file(config)).read_text())['enumerate_net_device'] is False
 
 

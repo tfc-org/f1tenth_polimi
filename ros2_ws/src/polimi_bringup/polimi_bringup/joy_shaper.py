@@ -4,39 +4,40 @@ joy_shaper.yaml gives an action another control.
 Raw /joy stays as it is for anything else that reads it."""
 from __future__ import annotations
 
-import os
 import time
 from collections.abc import Callable
 
 import rclpy
-from ament_index_python.packages import get_package_share_directory
 from rcl_interfaces.msg import SetParametersResult
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from sensor_msgs.msg import Joy
 
-from polimi_bringup.gamepads import load_controls, load_reference, positions
-from polimi_bringup.joy_shaping import arm, armed_after, drive, next_estop, step_limit
-
-PARAMETERS = (
-    ('speed_axis', 1), ('steer_axis', 2), ('enable_button', 6), ('speed_scale', 5.0),
-    ('enable_threshold', 0.05),
-    ('max_speed', 2.5), ('speed_step', 0.5), ('max_reverse', 1.0),
-    ('max_steer', 1.0), ('steer_step', 0.1), ('steer_deadzone', 0.05), ('steer_expo', 0.6),
+from polimi_bringup.car_config import controls, joy_reference
+from polimi_bringup.gamepads import positions
+from polimi_bringup.joy_shaping import (
+    DECIMALS,
+    INTEGERS,
+    arm,
+    armed_after,
+    drive,
+    next_estop,
+    setting_problems,
+    step_limit,
 )
-
 
 class JoyShaper(Node):
 
     def __init__(self) -> None:
         super().__init__('joy_shaper')
-        for name, default in PARAMETERS:
-            self.declare_parameter(name, default)
+        for names, kind in ((INTEGERS, Parameter.Type.INTEGER), (DECIMALS, Parameter.Type.DOUBLE)):
+            for name in names:
+                self.declare_parameter(name, kind)
         self.add_on_set_parameters_callback(self._check)
-        config = os.path.join(get_package_share_directory('polimi_bringup'), 'config')
-        self._controls = load_controls(os.path.join(config, 'joy_shaper.yaml'))
-        self._at = positions(self._controls, load_reference(os.path.join(config, 'joy_reference.yaml')))
+        config_dir: str = self.declare_parameter('config_dir', Parameter.Type.STRING).value
+        self._controls = controls(config_dir)
+        self._at = positions(self._controls, joy_reference(config_dir))
         self._last_joy = 0.0
         self._last_dpad = 0.0
         self._last_dpad_x = 0.0
@@ -57,23 +58,11 @@ class JoyShaper(Node):
         return value
 
     def _check(self, params: list[Parameter]) -> SetParametersResult:
-        values: dict[str, bool | int | float] = {p.name: p.value for p in params}
-
-        def now(name: str) -> bool | int | float:
-            return values.get(name, self._p(name))
-
-        problems = []
-        if 'max_speed' in values and not now('speed_step') <= values['max_speed'] <= now('speed_scale'):
-            problems.append(f"max_speed must be in [{now('speed_step')}, {now('speed_scale')}] m/s")
-        if 'max_reverse' in values and not 0.0 <= values['max_reverse'] <= now('speed_scale'):
-            problems.append(f"max_reverse must be in [0, {now('speed_scale')}] m/s")
-        if 'max_steer' in values and not now('steer_step') <= values['max_steer'] <= 1.0:
-            problems.append(f"max_steer must be in [{now('steer_step')}, 1.0]")
-        if 'steer_expo' in values and not 0.0 <= values['steer_expo'] <= 1.0:
-            problems.append('steer_expo must be in [0, 1]')
-        if 'steer_deadzone' in values and not 0.0 <= values['steer_deadzone'] < 1.0:
-            problems.append('steer_deadzone must be in [0, 1)')
+        problems = setting_problems(self._settings() | {p.name: p.value for p in params})
         return SetParametersResult(successful=not problems, reason='; '.join(problems))
+
+    def _settings(self) -> dict[str, bool | int | float]:
+        return {name: self._p(name) for name in (*INTEGERS, *DECIMALS)}
 
     def _shape(self, joy: Joy) -> None:
         # One /joy_shaped per /joy and nothing in between: when /joy stops, joy_teleop stops, as before.
@@ -108,7 +97,7 @@ class JoyShaper(Node):
         self._step('max_steer', -axis('change_steering_limit', 0.0), '_last_dpad_x', self._p('steer_step'), 1.0,
                    lambda v: f'max steer {v:.0%} of full lock')
 
-        p = {name: self._p(name) for name, _ in PARAMETERS} | self._at
+        p = self._settings() | self._at
         joy.axes, joy.buttons = drive(axes, buttons, p, p['max_speed'], p['max_steer'], self._estop, self._armed)
         self._pub.publish(joy)
 

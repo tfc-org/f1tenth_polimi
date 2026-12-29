@@ -2,16 +2,16 @@
 is found by its ID, so pads can be swapped while the car runs."""
 from __future__ import annotations
 
-import os
 import time
 
 import rclpy
-from ament_index_python.packages import get_package_share_directory
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.parameter import Parameter
 from sensor_msgs.msg import Joy
 
-from polimi_bringup.gamepads import Gamepad, connected_gamepads, convert, load_controls, load_gamepads, load_reference, pick
+from polimi_bringup.car_config import controls, gamepads_folder, joy_reference
+from polimi_bringup.gamepads import Gamepad, connected_gamepads, convert, load_gamepads, pick
 
 # joy_node does not say which pad it opened, so Linux is asked. Shorter than any swap by hand.
 LOOK_S = 0.1
@@ -21,10 +21,10 @@ class JoyRemap(Node):
 
     def __init__(self) -> None:
         super().__init__('joy_remap')
-        config = os.path.join(get_package_share_directory('polimi_bringup'), 'config')
-        self._reference = load_reference(os.path.join(config, 'joy_reference.yaml'))
-        self._used = set(load_controls(os.path.join(config, 'joy_shaper.yaml')).values())
-        self._pads = load_gamepads(self.declare_parameter('gamepads', '').value, self._reference)
+        config_dir: str = self.declare_parameter('config_dir', Parameter.Type.STRING).value
+        self._reference = joy_reference(config_dir)
+        self._used = set(controls(config_dir).values())
+        self._pads = load_gamepads(gamepads_folder(config_dir), self._reference)
         self._pad: Gamepad | None = None
         self._said = ''
         self._looked = 0.0

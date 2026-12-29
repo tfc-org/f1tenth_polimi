@@ -28,17 +28,16 @@ def _setup(context: LaunchContext) -> Sequence[LaunchDescriptionEntity]:
     config_dir = os.path.expanduser(LaunchConfiguration('config_dir').perform(context))
     hardware = os.path.join(get_package_share_directory('polimi_car'), 'launch', 'hardware.launch.py')
     bringup = get_package_share_directory('polimi_bringup')
-    reference = os.path.join(bringup, 'config', 'joy_reference.yaml')
     package, path = JOY_TELEOP_CONFIG
-    joy = joy_teleop_file(config_dir, os.path.join(get_package_share_directory(package), path),
-                          os.path.join(bringup, 'config', 'joy_shaper.yaml'))
+    joy = joy_teleop_file(config_dir, os.path.join(get_package_share_directory(package), path))
+    gamepads_folder(config_dir)
     return [
         # These two first: they check their files, and make jet-start takes a running bridge as proof that every file is good.
         IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(bringup, 'launch', 'common.launch.py')),
                                  launch_arguments=[('config_dir', config_dir)]),
         GroupAction([SetRemap(*JOY_RAW), IncludeLaunchDescription(PythonLaunchDescriptionSource(hardware), launch_arguments=[
             *lidar_arguments(config_dir).items(), ('camera_config', camera_driver_file(config_dir)), ('joy_config', joy)])]),
-        Node(**JOY_REMAP, parameters=[{'gamepads': gamepads_folder(config_dir, reference)}], output='screen', **RESPAWN),
+        Node(**JOY_REMAP, parameters=[{'config_dir': config_dir}], output='screen', **RESPAWN),
         Node(package='tf2_ros', executable='static_transform_publisher', name='laser_mount',
              arguments=laser_tf_arguments(config_dir), **RESPAWN),
         Node(package='tf2_ros', executable='static_transform_publisher', name='camera_mount',
@@ -50,6 +49,6 @@ def _setup(context: LaunchContext) -> Sequence[LaunchDescriptionEntity]:
 
 def generate_launch_description() -> LaunchDescription:
     return LaunchDescription([
-        DeclareLaunchArgument('config_dir', default_value='~/ws/config', description="The car's measured configs."),
+        DeclareLaunchArgument('config_dir', default_value='~/ws/config', description="The car's configs."),
         OpaqueFunction(function=_setup),
     ])
