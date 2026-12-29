@@ -16,7 +16,7 @@ Every command goes through the stack's mux ([`mux.yaml`](../../ros2_ws/config/ca
 - The gamepad beats the keyboard; both beat autonomy.
 - On the car the keyboard has no source by default (keyboard teleop over the laptop link); in the simulator it is `make teleop` or the Foxglove panel ([Keyboard and Foxglove](#keyboard-and-foxglove)).
 
-**Operating modes are planned, not built:** IDLE at start, then DRIVE, MAPPING and SELF-DRIVE, changed with a button (`RASD_F1tenth`, FR-MOD). Until then nothing below depends on a mode.
+**Operating modes are planned, not built:** IDLE at start, then DRIVE, MAPPING and LAPS, changed with a button (`RASD_F1tenth`, FR-MOD). Until then nothing below depends on a mode.
 
 ## Gamepad
 
