@@ -10,7 +10,7 @@
 \input{doc}
 \docbrand{polimi}
 
-\docsetup{Technical Design Document (TDD)}{F1tenth PoliMI}{The car: stack, car interface and deployment}{0.11}{F1tenth PoliMI team}
+\docsetup{Technical Design Document (TDD)}{F1tenth PoliMI}{The car: stack, car interface and deployment}{0.12}{F1tenth PoliMI team}
 \docclassification{Public}
 
 \newcommand{\prop}{\target{Proposed}}
@@ -29,6 +29,7 @@
 0.09 & 2026-11-10 & F1tenth PoliMI team & Matched to the repo: the Jazzy migration is done and the Humble images and volumes are removed; rollback by revert and rebuild; our track maps \tbd, the fork defaults until then \\
 0.10 & 2026-11-10 & F1tenth PoliMI team & Protected branches are the Jazzy ones only, as the rulesets \\
 0.11 & 2026-11-11 & F1tenth PoliMI team & The car-interface figure (shared with \code{TDD\_Gym}); the simulator's \code{/sim} names come first within plan step 2; fork edits stay additive; each change updates the figure; the Humble branches are gone \\
+0.12 & 2026-12-29 & F1tenth PoliMI team & DEC-03 to DEC-10 confirmed; mark for decided but not built. \code{polimi\_bringup} built, the mux is the stack's (DEC-07, DEC-08); one launch file per side, the simulator's in \code{polimi\_sim\_bringup} (DEC-04, DEC-05). The car's hardware starts from \code{polimi\_car} in the fork (DEC-06), at boot, from finished images (DEC-11). Joystick shaping, one file per gamepad (DEC-14); every sensor but wheel odometry and the LiDAR optional (DEC-15). Configs split into \code{car/} and \code{sim/}, none in the image. Operating modes in the plan; LiDAR, camera and IMU checked on the bench (T-02, T-03, T-08); battery wiring (T-11) \\
 }
 
 % ============================================================================
