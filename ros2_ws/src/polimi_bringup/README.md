@@ -65,7 +65,7 @@ The shaping is input logic, not driving logic: it lives here so the car and the 
 
 The mux publishes `/ackermann_cmd`. The launch stops if the gamepad does not have the highest priority, or if a timeout is 0: for the mux that means none, and a lost gamepad would keep control. Hold teleop to drive: it wins while it sends, and the input drops 0.2 s after the last message. `joystick` and `navigation` keep `f1tenth_stack`'s values; `keyboard` is ours, below the gamepad so the gamepad always takes over.
 
-The car's `joy_teleop.yaml` sends speed 0 on `/teleop` whenever no button is held: with the pad connected, autonomy drives only while a face button is held (any button but the enable 6, which `joy_shaper` drives from the triggers), and the keyboard not at all. How to drive and map the buttons: [Driving](../../../docs/software/driving.md). The e-stop and self-drive locks and the AEB input (OI-09) join `mux.yaml` and this layer with the safety step (`TDD_F1tenth` plan step 3).
+The car's `joy_teleop.yaml` sends speed 0 on `/teleop` whenever no button is held: with the pad connected, autonomy drives only while a face button is held (any button but the enable 6, which `joy_shaper` drives from the triggers), and the keyboard not at all. How to drive and map the buttons: [Driving](../../../docs/software/driving.md). The e-stop and LAPS locks and the AEB input (OI-09) join `mux.yaml` and this layer with the safety step (`TDD_F1tenth` plan step 3).
 
 ## Tests
 
