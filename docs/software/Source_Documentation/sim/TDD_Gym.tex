@@ -9,7 +9,7 @@
 \input{doc}
 \docbrand{polimi}
 
-\docsetup{Technical Design Document (TDD)}{F1tenth PoliMI}{The simulator: gym, bridge and car models}{0.09}{F1tenth PoliMI team}
+\docsetup{Technical Design Document (TDD)}{F1tenth PoliMI}{The simulator: gym, bridge and car models}{0.10}{F1tenth PoliMI team}
 \docclassification{Public}
 
 \newcommand{\prop}{\target{Proposed}}
@@ -27,6 +27,7 @@
 0.07 & 2026-11-09 & F1tenth PoliMI team & Jazzy migration done for the simulator: JAX gym \code{dev-jax}, our fork of the \code{dev-jazzy} bridge as a submodule with \code{polimi\_sim} inside, one \code{SegmentScanSimulator2D} per LiDAR block, rear-axle poses, labelled defaults and the config overlay (DEC-15) \\
 0.08 & 2026-11-10 & F1tenth PoliMI team & Matched to the repo: \code{polimi\_sim} and its defaults in the fork, a file in \code{config\_dir} wins; rear-axle poses done; \code{demo\_room} not built yet; S-05, the migration is done \\
 0.09 & 2026-11-11 & F1tenth PoliMI team & Review of plan 01.5 against the migrated code: the car-interface figure (shared with \code{TDD\_F1tenth}); remaps scoped to their node instead of a Foxglove patch (DEC-10); laps decided (S-09); contacts and resets as the JAX gym reports them (S-11); the room's collision map; known limits \\
+0.10 & 2026-12-29 & F1tenth PoliMI team & Built: the \code{/sim} names and the \code{sim\_world} truth frame (DEC-10), room worlds, \code{track\_monitor} and \code{sim\_reset} (DEC-11, DEC-14), the drawn camera (DEC-12). The mux and the joystick chain are the stack's (DEC-09); a gamepad on the host drives it (S-01). LiDAR and camera as measured on the bench: angles, no-echo value, factory lens values, 848\x480 at 60\,Hz (S-03, S-06). Configs split into \code{car/} and \code{sim/} (DEC-15). IMU model and localization monitor planned, not deferred (S-12, S-13) \\
 }
 
 % ============================================================================
