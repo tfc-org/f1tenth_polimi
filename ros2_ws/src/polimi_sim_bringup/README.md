@@ -24,7 +24,7 @@ ros2 launch polimi_sim_bringup sim.launch.py [map:=demo_room] [any sim_car.launc
 
 Docker Desktop on macOS cannot pass a gamepad into the container. So `joy_udp` publishes one `/joy` per UDP datagram from `scripts/sim/joy_bridge.py` on the host (`make joy`), on port `JOY_PORT` (default 8770). From `/joy` on it is the driving stack, as on the car.
 
-- No datagram, no `/joy`: when the host stops sending, `joy_teleop` stops and the mux drops the gamepad after 0.2 s. `joy_udp` never repeats the last one.
+- No datagram, no `/joy`: when the host stops sending, `joy_shaper` stops and the mux drops the gamepad after 0.2 s. `joy_udp` never repeats the last one.
 - A datagram that `joy_packet.py` rejects (not JSON, axes outside [-1, 1], buttons not 0 / 1, more than 64 entries) is dropped with a warning. Float rounding past full travel (within 1e-6) is clamped to ±1, not dropped: a value further out is a sender bug, and clamping it would turn the bug into full throttle.
 
 ## Tests

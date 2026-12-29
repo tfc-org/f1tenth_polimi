@@ -1,4 +1,4 @@
-"""joy_shaper.yaml and mux.yaml are edited without a new image, so the launch checks them: a wrong one stops it by name."""
+"""joy_node.yaml, joy_shaper.yaml and mux.yaml are edited without a new image, so the launch checks them: a wrong one stops it by name."""
 import pathlib
 import re
 import shutil
@@ -6,7 +6,7 @@ import shutil
 import pytest
 import yaml
 
-from polimi_bringup.car_config import joy_shaper_file, mux_file
+from polimi_bringup.car_config import joy_node_file, joy_node_values, joy_shaper_file, mux_file
 
 CAR = pathlib.Path(__file__).parents[3] / 'config' / 'car'
 
@@ -14,7 +14,7 @@ CAR = pathlib.Path(__file__).parents[3] / 'config' / 'car'
 @pytest.fixture
 def config(tmp_path: pathlib.Path) -> pathlib.Path:
     (tmp_path / 'car').mkdir()
-    for name in ('joy_shaper.yaml', 'joy_reference.yaml', 'mux.yaml'):
+    for name in ('joy_node.yaml', 'joy_shaper.yaml', 'joy_reference.yaml', 'mux.yaml'):
         shutil.copy(CAR / name, tmp_path / 'car')
     return tmp_path
 
@@ -26,6 +26,8 @@ def _change(config: pathlib.Path, name: str, old: str, new: str) -> None:
 
 
 def test_our_files_are_good(config: pathlib.Path) -> None:
+    assert joy_node_file(str(config)) == str(config / 'car/joy_node.yaml')
+    assert joy_node_values(str(config)) == (0.01, 20.0)
     assert joy_shaper_file(str(config)) == str(config / 'car/joy_shaper.yaml')
     assert mux_file(str(config)) == str(config / 'car/mux.yaml')
 
@@ -33,7 +35,7 @@ def test_our_files_are_good(config: pathlib.Path) -> None:
 @pytest.mark.parametrize(('old', 'new', 'message'), [
     ('max_speed: 2.5', 'max_speed: 3', 'max_speed must be a number with a decimal point, like 3.0, not 3'),
     ('max_speed: 2.5', 'max_speed: 2,5', 'max_speed must be a number with a decimal point, like 3.0, not 2,5'),
-    ('max_speed: 2.5', 'max_speed: 6.0', r'max_speed must be in \[speed_step, speed_scale\], now \[0.5, 5.0\]'),
+    ('max_speed: 2.5', 'max_speed: 6.0', r'max_speed must be in \[speed_step, top_speed_mps\], now \[0.5, 5.0\]'),
     ('max_speed: 2.5', 'max_sped: 2.5', 'missing or unknown: max_sped, max_speed'),
     ('speed_step: 0.5', 'speed_step: 0.0', 'max_speed must be in'),
     ('max_reverse: 1.0', 'max_reverse: 5.5', r'max_reverse must be in \[0, 5.0\]'),
@@ -41,8 +43,7 @@ def test_our_files_are_good(config: pathlib.Path) -> None:
     ('steer_expo: 0.6', 'steer_expo: 1.5', 'steer_expo must be in'),
     ('steer_deadzone: 0.05', 'steer_deadzone: 1.0', 'steer_deadzone must be in'),
     ('enable_threshold: 0.05', 'enable_threshold: 1.0', 'enable_threshold must be in'),
-    ('speed_axis: 1', 'speed_axis: 1.0', 'speed_axis must be a whole number, not 1.0'),
-    ('enable_button: 6', 'enable_button: -1', 'must be 0 or more'),
+    ('full_lock_rad: 0.34', 'full_lock_rad: 0.0', 'full_lock_rad must be above 0'),
     ('emergency_stop: RB', 'emergency_stop: RBB', 'emergency_stop: RBB is not one of the buttons'),
     ('^joy_shaper:', 'shaper:', 'must start with joy_shaper:'),
 ])
@@ -50,6 +51,19 @@ def test_a_wrong_joy_shaper_file_stops(config: pathlib.Path, old: str, new: str,
     _change(config, 'joy_shaper.yaml', ('(?<!clear_)' if old.startswith('emergency') else '') + old, new)
     with pytest.raises(RuntimeError, match=f'joy_shaper.yaml.*{message}'):
         joy_shaper_file(str(config))
+
+
+@pytest.mark.parametrize(('old', 'new', 'message'), [
+    ('autorepeat_rate: 20.0', 'autorepeat_rate: 0.0', 'autorepeat_rate must be above 5 Hz'),
+    ('autorepeat_rate: 20.0', 'autorepeat_rate: 20', 'with a decimal point, like 20.0, not 20'),
+    ('deadzone: 0.01', 'deadzone: 1.0', r'deadzone must be in \[0, 1\)'),
+    ('deadzone: 0.01', 'dedzone: 0.01', "needs deadzone and autorepeat_rate: 'deadzone'"),
+    ('^joy:', 'pad:', "'joy'"),
+])
+def test_a_wrong_joy_node_file_stops(config: pathlib.Path, old: str, new: str, message: str) -> None:
+    _change(config, 'joy_node.yaml', old, new)
+    with pytest.raises(RuntimeError, match=f'joy_node.yaml.*{message}'):
+        joy_node_file(str(config))
 
 
 @pytest.mark.parametrize(('old', 'new', 'message'), [

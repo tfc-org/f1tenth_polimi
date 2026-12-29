@@ -17,22 +17,12 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'polimi_bringup'))
-import yaml
-
-from polimi_bringup.car_config import controls, joy_reference, joy_teleop_file
+from polimi_bringup.car_config import controls, joy_node_values, joy_reference
 from polimi_bringup.gamepads import convert, load_gamepads, pick
 
 CONFIG_DIR = str(ROOT / 'ros2_ws' / 'config')
 # macOS numbers a pad in its own way. On Linux the numbers should be the Jetson's, so its files are used.
 GAMEPADS = ROOT / ('scripts/sim/gamepads' if sys.platform == 'darwin' else 'ros2_ws/config/car/gamepads')
-JOY_TELEOP = ROOT / 'ros2_ws' / 'src' / 'f1tenth_system' / 'f1tenth_stack' / 'config' / 'joy_teleop.yaml'
-
-
-def joy_node_values(config_dir: str) -> tuple[float, float]:
-    """joy_node's deadzone and rate on the car, or its own defaults. The rate matters: a held stick must keep sending."""
-    path = joy_teleop_file(config_dir, str(JOY_TELEOP))
-    values = yaml.safe_load(pathlib.Path(path).read_text())['joy']['ros__parameters']
-    return float(values.get('deadzone', 0.05)), float(values.get('autorepeat_rate') or 20.0)
 
 
 def gamepad_id(guid: str) -> str:

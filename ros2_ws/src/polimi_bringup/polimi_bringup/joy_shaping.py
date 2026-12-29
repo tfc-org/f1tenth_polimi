@@ -1,26 +1,33 @@
-"""How joy_shaper turns /joy into /joy_shaped: plain functions, tested on the host, where ROS is not installed."""
+"""How /joy becomes a driving command: no ROS here, so it is tested on the host."""
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Any
+from collections.abc import Mapping, Sequence
+from typing import Any, NamedTuple
 
-# A trigger counts as released below this much travel: arming, and the enable threshold's floor.
+# A trigger counts as released below this much travel.
 RELEASED = 0.05
 # The mux's timeout for the gamepad.
 LOST_S = 0.2
 # joy_shaper's settings. Their values are only in joy_shaper.yaml.
-INTEGERS = ('speed_axis', 'steer_axis', 'enable_button')
-DECIMALS = ('speed_scale', 'enable_threshold', 'max_speed', 'speed_step', 'max_reverse', 'max_steer', 'steer_step',
-            'steer_deadzone', 'steer_expo')
+SETTINGS = ('top_speed_mps', 'full_lock_rad', 'max_speed', 'speed_step', 'max_reverse', 'max_steer', 'steer_step',
+            'steer_deadzone', 'steer_expo', 'enable_threshold')
+
+
+class Command(NamedTuple):
+    speed: float      # m/s, negative backwards
+    steering: float   # rad, positive to the left
+
+
+STOP = Command(0.0, 0.0)
 
 
 def setting_problems(p: Mapping[str, Any]) -> list[str]:
     """What is wrong with these settings, at the start and in ros2 param set."""
     rules = (
-        (min(p[name] for name in INTEGERS) >= 0, 'speed_axis, steer_axis and enable_button must be 0 or more'),
-        (0.0 < p['speed_step'] <= p['max_speed'] <= p['speed_scale'],
-         f"max_speed must be in [speed_step, speed_scale], now [{p['speed_step']}, {p['speed_scale']}] m/s"),
-        (0.0 <= p['max_reverse'] <= p['speed_scale'], f"max_reverse must be in [0, {p['speed_scale']}] m/s"),
+        (0.0 < p['speed_step'] <= p['max_speed'] <= p['top_speed_mps'],
+         f"max_speed must be in [speed_step, top_speed_mps], now [{p['speed_step']}, {p['top_speed_mps']}] m/s"),
+        (0.0 <= p['max_reverse'] <= p['top_speed_mps'], f"max_reverse must be in [0, {p['top_speed_mps']}] m/s"),
+        (p['full_lock_rad'] > 0.0, 'full_lock_rad must be above 0'),
         (0.0 < p['steer_step'] <= p['max_steer'] <= 1.0, f"max_steer must be in [steer_step, 1], now [{p['steer_step']}, 1]"),
         (0.0 <= p['steer_expo'] <= 1.0, 'steer_expo must be in [0, 1]'),
         (0.0 <= p['steer_deadzone'] < 1.0, 'steer_deadzone must be in [0, 1)'),
@@ -51,46 +58,73 @@ def pressed(trigger: float) -> float:
     return min(1.0, max(0.0, (1.0 - trigger) / 2.0))
 
 
-def arm(armed: bool, trigger: float) -> bool:
-    """A trigger drives only once it has been seen released: SDL can report 0 (half travel) before the first event."""
-    return armed or pressed(trigger) < RELEASED
-
-
-def armed_after(armed: tuple[bool, bool], gap_s: float) -> tuple[bool, bool]:
-    """After a gap in /joy it may be another pad, whose triggers SDL can report at half travel at first: arm again."""
-    return armed if gap_s <= LOST_S else (False, False)
-
-
-def next_estop(latched: bool, estop: bool, reset: bool, reset_before: bool) -> bool:
-    """The emergency stop latches on its button and clears only on a new press of the reset button, with its own released:
-    a hand that squeezes both and lets go of one first does not clear it."""
-    if estop:
-        return True
-    return latched and not (reset and not reset_before)
-
-
-def drive(axes: list[float], buttons: list[int], p: dict[str, Any], max_speed: float, max_steer: float,
-          estop: bool, armed: tuple[bool, bool]) -> tuple[list[float], list[int]]:
-    """/joy in game layout to /joy_shaped in joy_teleop's layout.
-
-    RT is forward up to max_speed. LT brakes RT's speed, down to 0 when fully pressed; with RT released it reverses up to
-    max_reverse. The left stick steers up to max_steer of full lock. joy_teleop's enable button is set while a trigger is
-    pressed; the latched emergency stop clears every button and axis that drives, so joy_teleop sends speed 0 (its default
-    command)."""
-    def axis(index: int, rest: float) -> float:
-        return axes[index] if 0 <= index < len(axes) else rest
-
-    throttle = pressed(axis(p['drive_forward'], 1.0)) if armed[0] else 0.0
-    brake = pressed(axis(p['brake_and_reverse'], 1.0)) if armed[1] else 0.0
-    out_axes = list(axes) + [0.0] * max(0, max(p['speed_axis'], p['steer_axis']) + 1 - len(axes))
-    out_buttons = list(buttons) + [0] * max(0, p['enable_button'] + 1 - len(buttons))
-    if estop:
-        out_axes[p['speed_axis']] = out_axes[p['steer_axis']] = 0.0
-        return out_axes, [0] * len(out_buttons)
-    threshold = max(RELEASED, p['enable_threshold'])
+def drive(throttle: float, brake: float, stick: float, p: Mapping[str, float]) -> Command:
+    """RT is forward up to max_speed. LT brakes RT's speed, down to 0 when fully pressed; with RT released it reverses up to
+    max_reverse. The stick steers up to max_steer of full lock. Both triggers released: speed 0 and straight wheels."""
     # A released trigger may still read a little travel: without the threshold LT would never reverse.
-    speed = max_speed * throttle * (1.0 - brake) if throttle > threshold else -p['max_reverse'] * brake
-    out_axes[p['speed_axis']] = speed / p['speed_scale']
-    out_axes[p['steer_axis']] = steer(axis(p['steer'], 0.0), p['steer_deadzone'], p['steer_expo']) * max_steer
-    out_buttons[p['enable_button']] = int(throttle > threshold or brake > threshold)
-    return out_axes, out_buttons
+    threshold = max(RELEASED, p['enable_threshold'])
+    if throttle > threshold:
+        speed = p['max_speed'] * throttle * (1.0 - brake)
+    elif brake > threshold:
+        speed = -p['max_reverse'] * brake
+    else:
+        return STOP
+    return Command(speed, steer(stick, p['steer_deadzone'], p['steer_expo']) * p['max_steer'] * p['full_lock_rad'])
+
+
+class Shaper:
+    """What has to be remembered from one /joy to the next."""
+
+    def __init__(self, at: Mapping[str, int]) -> None:
+        self._at = at   # each action's place in /joy
+        self.stopped = False
+        self._clear_was_held = False
+        self._armed = dict.fromkeys(('drive_forward', 'brake_and_reverse'), False)
+        self._last_dpad = dict.fromkeys(('change_speed_limit', 'change_steering_limit'), 0.0)
+        self._last_joy = 0.0
+
+    def limits(self, axes: Sequence[float], p: Mapping[str, float]) -> dict[str, float]:
+        """max_speed and max_steer after the D-pad."""
+        # joy_node reports D-pad left as +1: right raises the steering limit, as up raises the speed.
+        return {'max_speed': self._step('change_speed_limit', self._axis(axes, 'change_speed_limit'),
+                                        p['max_speed'], p['speed_step'], p['top_speed_mps']),
+                'max_steer': self._step('change_steering_limit', -self._axis(axes, 'change_steering_limit'),
+                                        p['max_steer'], p['steer_step'], 1.0)}
+
+    def command(self, axes: Sequence[float], buttons: Sequence[int], p: Mapping[str, float], now_s: float) -> Command:
+        if now_s - self._last_joy > LOST_S:
+            self._release_first()   # it may be another pad
+        self._last_joy = now_s
+        self._update_stop(self._button(buttons, 'emergency_stop'), self._button(buttons, 'clear_emergency_stop'))
+        throttle, brake = self._trigger(axes, 'drive_forward'), self._trigger(axes, 'brake_and_reverse')
+        return STOP if self.stopped else drive(throttle, brake, self._axis(axes, 'steer'), p)
+
+    def _update_stop(self, stop: bool, clear: bool) -> None:
+        """Only a new press clears: a hand that squeezes both bumpers and lets go of the stop first does not."""
+        if stop:
+            self.stopped = True
+        elif self.stopped and clear and not self._clear_was_held:
+            self.stopped = False
+            self._release_first()
+        self._clear_was_held = clear
+
+    def _release_first(self) -> None:
+        self._armed = dict.fromkeys(self._armed, False)
+
+    def _trigger(self, axes: Sequence[float], action: str) -> float:
+        """A trigger drives only once it has been seen released: SDL can report 0 (half travel) before the first event."""
+        travel = pressed(self._axis(axes, action, rest=1.0))
+        self._armed[action] = self._armed[action] or travel < RELEASED
+        return travel if self._armed[action] else 0.0
+
+    def _step(self, action: str, dpad: float, limit: float, step: float, top: float) -> float:
+        last, self._last_dpad[action] = self._last_dpad[action], dpad
+        return step_limit(limit, dpad, last, step, top)
+
+    def _axis(self, axes: Sequence[float], action: str, rest: float = 0.0) -> float:
+        index = self._at[action]
+        return axes[index] if index < len(axes) else rest
+
+    def _button(self, buttons: Sequence[int], action: str) -> bool:
+        index = self._at[action]
+        return index < len(buttons) and buttons[index] == 1

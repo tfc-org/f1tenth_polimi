@@ -26,7 +26,7 @@ class JoyUdp(Node):
 
     def _drain(self) -> None:
         # One /joy per datagram and nothing in between: when the host stops sending, /joy stops, as joy_node's
-        # does when the pad is lost, so joy_teleop goes quiet and the mux drops the gamepad after 0.2 s.
+        # does when the pad is lost, so joy_shaper goes quiet and the mux drops the gamepad after 0.2 s.
         while True:
             try:
                 data = self._sock.recv(4096)

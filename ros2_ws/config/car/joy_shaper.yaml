@@ -1,18 +1,10 @@
-# Game-style gamepad driving between /joy and joy_teleop (common layer: the same on the car and in the simulator).
-#   RT forward, LT brakes to 0 with RT pressed and reverses with RT released, left stick steers; a pressed trigger is the
-#   drive enable: release both to stop.
-#   RB emergency stop (latched, speed 0 at the joystick's mux priority), LB clears it.
+# Game-style gamepad driving, /joy to /teleop (common layer: the same on the car and in the simulator).
+#   RT forward, LT brakes to 0 with RT pressed and reverses with RT released, left stick steers; both triggers released: speed 0.
+#   RB emergency stop (latched, speed 0 at the joystick's mux priority), a new press of LB clears it.
 #   D-pad up / down steps max_speed, right / left steps max_steer.
 # Live: ros2 param set /joy_shaper max_speed 3.0 (also max_reverse, max_steer, steer_deadzone, steer_expo).
-# speed_axis, steer_axis, enable_button and speed_scale must match joy_teleop.yaml (f1tenth_stack's, or ours in
-# ros2_ws/config/car/f1tenth_stack): the launch checks them, and stops if they differ.
 joy_shaper:
   ros__parameters:
-    # joy_teleop's side, in /joy_shaped
-    speed_axis: 1          # joy_teleop's drive-speed axis
-    steer_axis: 2          # joy_teleop's drive-steering_angle axis
-    enable_button: 6       # joy_teleop's human_control deadman button
-    speed_scale: 5.0       # joy_teleop's drive-speed scale: m/s at a full axis
     # Which control does what. The names are joy_reference.yaml's; a wrong one stops the launch.
     controls:
       drive_forward: RT              # a trigger only: a stick at rest reads as half pressed
@@ -22,12 +14,14 @@ joy_shaper:
       clear_emergency_stop: LB       # not start ("+"): it will change the mode
       change_speed_limit: dpad_y     # up: faster
       change_steering_limit: dpad_x  # right: more
-    enable_threshold: 0.05 # trigger travel that enables driving (at least 0.05)
+    enable_threshold: 0.05 # trigger travel that counts as pressed (at least 0.05)
     # Limits
-    max_speed: 2.5         # m/s at full RT at start, in [speed_step, speed_scale]
+    top_speed_mps: 5.0     # the D-pad and max_reverse never go above it
+    full_lock_rad: 0.34    # steering angle at 100 %
+    max_speed: 2.5         # m/s at full RT at start, in [speed_step, top_speed_mps]
     speed_step: 0.5        # m/s per D-pad up / down press
-    max_reverse: 1.0       # m/s backwards at full LT with RT released, in [0, speed_scale]
-    max_steer: 1.0         # fraction of full lock (joy_teleop's 0.34 rad) at full stick at start, in [steer_step, 1]
+    max_reverse: 1.0       # m/s backwards at full LT with RT released, in [0, top_speed_mps]
+    max_steer: 1.0         # fraction of full lock at full stick at start, in [steer_step, 1]
     steer_step: 0.1        # fraction of full lock per D-pad right / left press
     steer_deadzone: 0.05   # stick travel ignored around the centre
     steer_expo: 0.6        # 0 linear, 1 cubic: gentle near the centre, full lock at full stick

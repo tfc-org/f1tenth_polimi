@@ -9,19 +9,17 @@ from typing import Any
 import yaml
 
 from polimi_bringup.gamepads import Numbers, load_controls, load_gamepads, load_reference, positions
-from polimi_bringup.joy_shaping import DECIMALS, INTEGERS, setting_problems
+from polimi_bringup.joy_shaping import LOST_S, SETTINGS, setting_problems
 
 CAMERA_DRIVER = 'car/camera.yaml'
 LASER_MOUNT = 'car/laser_mount.yaml'
 CAMERA_MOUNT = 'car/camera_mount.yaml'
 LIDAR = 'car/lidar.yaml'
 GAMEPADS = 'car/gamepads'
+JOY_NODE = 'car/joy_node.yaml'
 JOY_SHAPER = 'car/joy_shaper.yaml'
 JOY_REFERENCE = 'car/joy_reference.yaml'
 MUX = 'car/mux.yaml'
-OVERRIDES = 'car/f1tenth_stack'
-# The files of f1tenth_stack that our launch files use. vesc.yaml joins with the VESC.
-OVERRIDABLE = ('joy_teleop.yaml',)
 MOUNT_KEYS = ('x', 'y', 'z', 'roll', 'pitch', 'yaw')
 
 
@@ -62,26 +60,40 @@ def gamepads_folder(config_dir: str) -> str:
     return folder
 
 
-def _shaper(config_dir: str) -> dict[str, Any]:
-    """joy_shaper's settings. A wrong one stops the launch: in the node it would crash and start again for ever."""
+def joy_node_values(config_dir: str) -> tuple[float, float]:
+    """joy_node's deadzone and rate."""
+    path = os.path.join(config_dir, JOY_NODE)
+    try:
+        settings = _load(config_dir, JOY_NODE)['joy']['ros__parameters']
+        deadzone, rate = settings['deadzone'], settings['autorepeat_rate']
+    except (KeyError, TypeError) as ex:
+        raise RuntimeError(f'{path}: joy: ros__parameters: needs deadzone and autorepeat_rate: {ex}') from ex
+    if type(deadzone) is not float or not 0.0 <= deadzone < 1.0:
+        raise RuntimeError(f'{path}: deadzone must be in [0, 1), with a decimal point, like 0.01, not {deadzone}')
+    if type(rate) is not float or not rate > 1.0 / LOST_S:
+        raise RuntimeError(f'{path}: autorepeat_rate must be above {1.0 / LOST_S:.0f} Hz, with a decimal point, like 20.0, not {rate}')
+    return deadzone, rate
+
+
+def joy_node_file(config_dir: str) -> str:
+    joy_node_values(config_dir)
+    return os.path.join(config_dir, JOY_NODE)
+
+
+def joy_shaper_file(config_dir: str) -> str:
+    """joy_shaper's file. A wrong setting stops the launch: in the node it would crash and start again for ever."""
     path = os.path.join(config_dir, JOY_SHAPER)
     try:
         settings = dict(_load(config_dir, JOY_SHAPER)['joy_shaper']['ros__parameters'])
     except (KeyError, TypeError) as ex:
         raise RuntimeError(f'{path} must start with joy_shaper: and ros__parameters:') from ex
     settings.pop('controls', None)
-    if wrong := sorted(set(settings) ^ {*INTEGERS, *DECIMALS}):
+    if wrong := sorted(set(settings) ^ set(SETTINGS)):
         raise RuntimeError(f'{path}: missing or unknown: {", ".join(wrong)}')
-    problems = [f'{n} must be a whole number, not {settings[n]}' for n in INTEGERS if type(settings[n]) is not int]
-    problems += [f'{n} must be a number with a decimal point, like 3.0, not {settings[n]}' for n in DECIMALS
-                 if type(settings[n]) is not float]
+    problems = [f'{n} must be a number with a decimal point, like 3.0, not {settings[n]}' for n in SETTINGS
+                if type(settings[n]) is not float]
     if problems := problems or setting_problems(settings):
         raise RuntimeError(f'{path}: {"; ".join(problems)}')
-    return settings
-
-
-def joy_shaper_file(config_dir: str) -> str:
-    _shaper(config_dir)
     positions(controls(config_dir), joy_reference(config_dir))
     return os.path.join(config_dir, JOY_SHAPER)
 
@@ -104,46 +116,6 @@ def mux_file(config_dir: str) -> str:
     others = [priority for topic, _, priority in rows.values() if topic != 'teleop']
     if len(gamepad) != 1 or gamepad[0] <= max(others, default=0):
         raise RuntimeError(f'{path}: the gamepad (topic teleop) must be there once, with the highest priority')
-    return path
-
-
-def _fork_file(config_dir: str, name: str, fork: str) -> str:
-    """Our copy in car/f1tenth_stack if it is there, else the fork's file. A name that replaces nothing stops the launch."""
-    folder = os.path.join(config_dir, OVERRIDES)
-    found = [n for n in os.listdir(folder) if not n.startswith('.')] if os.path.isdir(folder) else []
-    if wrong := sorted(set(found) - {*OVERRIDABLE, 'README.md'}):
-        raise RuntimeError(f'{folder}: {", ".join(wrong)} replaces nothing. The names that do: {", ".join(OVERRIDABLE)}')
-    return os.path.join(folder, name) if name in found else fork
-
-
-def joy_teleop_file(config_dir: str, fork: str) -> str:
-    """For joy_node and joy_teleop: ours if it is there, else the fork's. It has to fit joy_shaper, which writes what joy_teleop
-    reads: with a larger scale the car goes faster than the gamepad's speed limit, and joy_shaper's emergency stop is
-    the speed 0 that the default block sends."""
-    path = _fork_file(config_dir, 'joy_teleop.yaml', fork)
-    ours, theirs = _load('', path), _shaper(config_dir)
-    if missing := [block for block in ('joy', 'joy_teleop') if block not in ours]:
-        raise RuntimeError(f'{path} has no {" and no ".join(missing)} block: copy the whole file of f1tenth_stack, then edit it')
-    try:
-        blocks = ours['joy_teleop']['ros__parameters']
-        human, default = blocks['human_control'], blocks['default']
-        speed, steer = (human['axis_mappings'][name] for name in ('drive-speed', 'drive-steering_angle'))
-        at_rest = default['axis_mappings']['drive-speed']
-        rows = [
-            ('human_control: topic_name', human['topic_name'], 'teleop'),
-            ('human_control: deadman_buttons', human['deadman_buttons'], [theirs['enable_button']]),
-            ('human_control: drive-speed axis', speed['axis'], theirs['speed_axis']),
-            ('human_control: drive-speed scale', speed['scale'], theirs['speed_scale']),
-            ('human_control: drive-speed offset', speed['offset'], 0.0),
-            ('human_control: drive-steering_angle axis', steer['axis'], theirs['steer_axis']),
-            ('default: topic_name', default['topic_name'], 'teleop'),
-            ('default: drive-speed scale', at_rest['scale'], 0.0),
-            ('default: drive-speed offset', at_rest['offset'], 0.0),
-        ]
-    except (KeyError, TypeError) as ex:
-        raise RuntimeError(f'{path}: joy_teleop is not complete: {ex}') from ex
-    if wrong := [f'{name} is {value}, not {wanted}' for name, value, wanted in rows if value != wanted]:
-        raise RuntimeError(f'{path} does not fit joy_shaper: {"; ".join(wrong)}')
     return path
 
 
