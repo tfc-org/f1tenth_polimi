@@ -92,7 +92,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
      -2.2/cam/{\code{/camera/color/image\_raw},\\\code{camera\_info}}/built,
      -3.3/imu/{\code{/camera/gyro\_accel/sample}}/built,
      -4.4/stf/{static TF \code{base\_link}\arrowto\\\code{laser}, \code{camera\_link}}/built,
-     -5.5/joy/{\code{/joy} (deadman, e-stop)}/built,
+     -5.5/joy/{\code{/joy} (modes, e-stop)}/built,
      -6.6/tel/{\code{/teleop\_key} (keyboard, 90)}/built,
      -7.7/ack/{\code{/ackermann\_cmd}}/built} {
     \node[port, \s] (p\n) at (8.6,\y) {\t};
@@ -537,7 +537,7 @@ By design, also after the planned work:
 \hd{ID} & \hd{Topic} & \hd{Notes} \\
 \midrule
 \endhead
-S-01 & Deadman and e-stop stand-in & No USB or Bluetooth passthrough on Docker Desktop for macOS, so no joystick in the container. Built (18 Dec 2026): a gamepad on the host sends \code{/joy} through \code{joy\_udp}, and the stack's \code{joy\_shaper} and the car's \code{joy\_teleop} run on it; the button numbers still have to be matched to the Jetson's (\code{TDD\_F1tenth} T-01). \\
+S-01 & Joystick and e-stop stand-in & No USB or Bluetooth passthrough on Docker Desktop for macOS, so no joystick in the container. Built (18 Dec 2026): a gamepad on the host sends \code{/joy} through \code{joy\_udp}, and the stack's \code{joy\_shaper} and the car's \code{joy\_teleop} run on it; the button numbers still have to be matched to the Jetson's (\code{TDD\_F1tenth} T-01). \\
 S-02 & Measured values [MEASURE] & Laser and camera mounts, actuation parameters, wheelbase, steering limits, track width, tyre patch, roof height, from the car once built. \\
 S-03 & Driver behaviour [VERIFY] & SL450: \code{stamp\_at} and \code{publish\_delay} are open; \code{no\_return\_value} and the angles were checked on the bench (24 Dec 2026). Small differences left as they are: the driver gives 1350 beams (ours 1351), \code{range\_max} 30\,m (ours 25\,m) and \code{time\_increment} 18.5\,\textmu s, which spreads the 270\textdegree\ over a whole turn (ours 13.9\,\textmu s, from the 72\,kHz of the datasheet). The VESC timeout. Gemini 335L: the image stamp point is open; the distortion model (\cref{sec:camera}) and the IMU's orientation field (not given, covariance $-1$) were checked on the bench (24 Dec 2026). The colour sensor is also turned by about 0.2\textdegree\ from \code{camera\_link}, which is not drawn. \\
 S-04 & Real room and track [DECIDE] & Layout, tape, floor and room; \code{demo\_room} stands in until surveyed. \\
