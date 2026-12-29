@@ -179,7 +179,7 @@ ros2 launch orbbec_camera gemini_330_series.launch.py enable_accel:=true enable_
 
 The LiDAR's address is [set once](jetson.md#the-lidars-address), with `make lidar` on the Jetson.
 
-By hand, the scan is on `/lidar/scan/points` in frame `lidar_lidar_frame`, which the driver does not publish. `polimi_car`'s `hardware.launch.py` gives it the stack's names, `/scan` and `laser`; `car.launch.py` turns the frame by 180°, since the sensor counts its angles from the cable (`TDD_F1tenth` T-03).
+By hand, the scan is on `/lidar/scan/points` in frame `lidar_lidar_frame`, which the driver does not publish. `polimi_car`'s `hardware.launch.py` gives it the stack's names, `/scan` and `laser`; `car.launch.py` turns the frame by 180°, since the sensor counts its angles from the cable (`TDD_F1tenth`, *The car interface*).
 
 ### Is everything running (`make jet-status`)
 

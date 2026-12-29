@@ -118,7 +118,7 @@ C-020 & ROS~2 Jazzy on every image, Mac and car. Humble ends on 31 May 2027, bef
 C-021 & The stack runs in Docker, the same on the simulator and on the car. & S \\
 C-022 & The car's hardware starts from our fork of \code{f1tenth\_system} (branch \code{jazzy-polimi}): its driver packages, and our package \code{polimi\_car}, which starts them for our car (\code{TDD\_F1tenth} DEC-06); the LiDAR and the camera are driven by Orbbec's \code{orbbec\_camera}. & S, D \\
 C-023 & The simulator is upstream's JAX gym (\code{dev-jax}) and bridge (\code{dev-jazzy}) with our extensions in our fork of \code{f1tenth\_gym\_ros} (OI-13). & D \\
-C-024 & The Orin Nano runs JetPack 7.2.1 (Jetson Linux 39.2.1, Ubuntu 24.04, CUDA 13), so the stack's container can use the GPU (decided 8 Nov 2026). & D \\
+C-024 & The Orin Nano runs JetPack 7.2.2 (Jetson Linux 39.2.2, Ubuntu 24.04, CUDA 13), so the stack's container can use the GPU (decided 8 Nov 2026). & D \\
 \bottomrule
 \end{tabularx}
 
@@ -401,7 +401,7 @@ Advanced topic & FR-ADV \\
 \section{Implementation Guidelines}
 % ============================================================================
 \subsection{Technology Stack}
-ROS~2 Jazzy, \code{rmw\_zenoh\_cpp}, JetPack 7.2.1 on the car (C-024), Docker images per machine type (\code{arm} Apple Silicon, \code{x86} PC, \code{jet} Orin Nano), \code{f1tenth\_system} drivers, \code{orbbec\_camera}, \code{slam\_toolbox}, \code{nav2\_amcl}, \code{robot\_localization}. Details in \code{TDD\_F1tenth}.
+ROS~2 Jazzy, \code{rmw\_zenoh\_cpp}, JetPack 7.2.2 on the car (C-024), Docker images per machine type (\code{arm} Apple Silicon, \code{x86} PC, \code{jet} Orin Nano), \code{f1tenth\_system} drivers, \code{orbbec\_camera}, \code{slam\_toolbox}, \code{nav2\_amcl}, \code{robot\_localization}. Details in \code{TDD\_F1tenth}.
 
 \subsection{Development Standards}
 Every change goes through a pull request; the shared branches are protected. Python through \code{uv}. Runbooks in \code{docs/software/}.
