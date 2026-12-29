@@ -118,14 +118,23 @@ def test_a_gap_in_joy_disarms_the_triggers_since_it_may_be_another_pad() -> None
 
 
 def test_estop_latches_until_reset_and_clears_everything() -> None:
-    assert next_estop(False, True, False) and next_estop(True, False, False)
-    assert next_estop(True, True, True)          # both held: stays stopped
-    assert not next_estop(True, False, True)
-    assert not next_estop(False, False, False)
+    assert next_estop(False, True, False, False) and next_estop(True, False, False, False)
+    assert next_estop(True, True, True, False)   # both held: stays stopped
+    assert not next_estop(True, False, True, False)
+    assert not next_estop(False, False, False, False)
     everything = pad(left_x=1.0, rt=1.0)
     everything[1] = everything[2] = 1.0   # joy_teleop's own slots, as raw sticks would leave them
     axes, buttons = run(everything, buttons=[1] * 16, estop=True)
     assert speed(axes) == 0.0 and axes[2] == 0.0 and sum(buttons) == 0
+
+
+def test_estop_holds_when_both_bumpers_were_pressed_and_rb_is_let_go_first() -> None:
+    stopped, lb_before, seen = False, False, []
+    for rb, lb in ((True, False), (True, True), (False, True), (False, False), (False, True)):
+        stopped = next_estop(stopped, rb, lb, lb_before)
+        lb_before = lb
+        seen.append(stopped)
+    assert seen == [True, True, True, True, False]   # only the new press of LB clears it
 
 
 def test_short_messages_read_missing_controls_as_rest() -> None:
