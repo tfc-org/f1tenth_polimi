@@ -291,7 +291,9 @@ folder=$(stat -c %i "$car/config")
 echo mine >>"$car/.env"
 echo gone >"$car/config/old.yaml"
 echo tuned >"$car/config/car/body.yaml"
+echo room >"$car/maps/room.yaml"
 t "sync: config edited on the car" sync c2
+t "  a map saved on the car stays" grep -qx room "$car/maps/room.yaml"
 t "  the laptop's is there" config c2
 t "  a file it does not have is gone" fails ls "$car/config/old.yaml"
 t "  how to use it is said" said 'make jet-start'

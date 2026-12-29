@@ -11,7 +11,7 @@ cp -a --remove-destination "$new/Makefile" "$new/jetson" "$new/f1tenth" .
 rm -f jetson/update.sh jetson/sensors_view.sh   # deploy.sh and start.sh took their place
 
 cd f1tenth
-mkdir -p config runs
+mkdir -p config runs maps
 if ! diff -r config "$new/config" >/dev/null; then
     if [ -n "$(ls -A config)" ]; then
         old=config.$(date +%F_%H%M%S)
