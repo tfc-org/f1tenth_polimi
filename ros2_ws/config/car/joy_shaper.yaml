@@ -1,5 +1,6 @@
 # Game-style gamepad driving between /joy and joy_teleop (common layer: the same on the car and in the simulator).
-#   RT forward, LT brake then reverse, left stick steers; a pressed trigger is the drive enable: release both to stop.
+#   RT forward, LT brakes to 0 with RT pressed and reverses with RT released, left stick steers; a pressed trigger is the
+#   drive enable: release both to stop.
 #   RB emergency stop (latched, speed 0 at the joystick's mux priority), Start clears it.
 #   D-pad up / down steps max_speed, right / left steps max_steer.
 # Live: ros2 param set /joy_shaper max_speed 3.0 (also max_reverse, max_steer, steer_deadzone, steer_expo).
@@ -25,7 +26,7 @@ joy_shaper:
     # Limits
     max_speed: 2.5         # m/s at full RT at start, in [speed_step, speed_scale]
     speed_step: 0.5        # m/s per D-pad up / down press
-    max_reverse: 1.0       # m/s backwards at full LT, in [0, speed_scale]
+    max_reverse: 1.0       # m/s backwards at full LT with RT released, in [0, speed_scale]
     max_steer: 1.0         # fraction of full lock (joy_teleop's 0.34 rad) at full stick at start, in [steer_step, 1]
     steer_step: 0.1        # fraction of full lock per D-pad right / left press
     steer_deadzone: 0.05   # stick travel ignored around the centre

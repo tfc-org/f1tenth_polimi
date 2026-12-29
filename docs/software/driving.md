@@ -25,7 +25,7 @@ Game style, like most driving games. `joy_shaper` turns `/joy` into `joy_teleop`
 | Control | Does |
 |---|---|
 | **RT** (analog) | Forward, up to the speed limit (2.5 m/s at start). Pressed = drive enabled |
-| **LT** (analog) | Brake, then reverse, up to 1.0 m/s backwards (`max_reverse`). Both triggers: they subtract |
+| **LT** (analog) | **With RT pressed: brake.** Half LT halves the speed, full LT is speed 0, and it never reverses. **With RT released: reverse**, up to 1.0 m/s (`max_reverse`). So full LT held while RT is let go starts to reverse |
 | **Left stick** left / right | Steering: 0.05 deadzone, expo 0.6 (about 0.12 of the lock at a third of the stick instead of 0.26), up to the steering limit |
 | Release both triggers | Speed 0: the drive enable is off and `joy_teleop` sends its `default` command |
 | **RB** | **Emergency stop**, latched: speed 0 and steering 0 at the gamepad's priority 100, whatever the triggers do. The sim log prints `EMERGENCY STOP` |
