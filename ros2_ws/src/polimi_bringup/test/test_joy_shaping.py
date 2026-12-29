@@ -74,8 +74,19 @@ def test_rt_drives_forward_up_to_max_speed_and_enables() -> None:
 def test_lt_reverses_up_to_max_reverse_and_enables() -> None:
     axes, buttons = run(pad(lt=1.0))
     assert speed(axes) == pytest.approx(-1.0) and buttons[6] == 1
-    axes, _ = run(pad(rt=1.0, lt=1.0))
-    assert speed(axes) == pytest.approx(1.5)   # both: braking against the throttle
+    assert speed(run(pad(lt=0.5))[0]) == pytest.approx(-0.5)
+
+
+@pytest.mark.parametrize('max_speed', [2.5, 5.0])
+@pytest.mark.parametrize(('rt', 'lt', 'left'), [(1.0, 1.0, 0.0), (0.5, 1.0, 0.0), (0.06, 1.0, 0.0), (1.0, 0.5, 0.5), (0.5, 0.5, 0.25)])
+def test_with_rt_pressed_lt_brakes_down_to_0_and_never_reverses(max_speed: float, rt: float, lt: float, left: float) -> None:
+    axes, buttons = run(pad(rt=rt, lt=lt), max_speed=max_speed)
+    assert speed(axes) == pytest.approx(left * max_speed)
+    assert buttons[6] == 1   # still the gamepad's: a commanded 0, not an input the mux drops
+
+
+def test_a_released_rt_that_reads_a_little_travel_does_not_stop_the_reverse() -> None:
+    assert speed(run(pad(rt=0.04, lt=1.0))[0]) == pytest.approx(-1.0)
 
 
 def test_released_triggers_disable_and_stop() -> None:

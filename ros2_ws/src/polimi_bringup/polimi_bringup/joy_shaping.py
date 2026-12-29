@@ -72,9 +72,10 @@ def drive(axes: list[float], buttons: list[int], p: dict[str, Any], max_speed: f
           estop: bool, armed: tuple[bool, bool]) -> tuple[list[float], list[int]]:
     """/joy in game layout to /joy_shaped in joy_teleop's layout.
 
-    RT is forward up to max_speed, LT brakes and reverses up to max_reverse, the left stick steers up to max_steer of
-    full lock. joy_teleop's enable button is set while a trigger is pressed; the latched emergency stop clears every
-    button and axis that drives, so joy_teleop sends speed 0 (its default command)."""
+    RT is forward up to max_speed. LT brakes RT's speed, down to 0 when fully pressed; with RT released it reverses up to
+    max_reverse. The left stick steers up to max_steer of full lock. joy_teleop's enable button is set while a trigger is
+    pressed; the latched emergency stop clears every button and axis that drives, so joy_teleop sends speed 0 (its default
+    command)."""
     def axis(index: int, rest: float) -> float:
         return axes[index] if 0 <= index < len(axes) else rest
 
@@ -85,9 +86,10 @@ def drive(axes: list[float], buttons: list[int], p: dict[str, Any], max_speed: f
     if estop:
         out_axes[p['speed_axis']] = out_axes[p['steer_axis']] = 0.0
         return out_axes, [0] * len(out_buttons)
-    speed = max_speed * throttle - p['max_reverse'] * brake
+    threshold = max(RELEASED, p['enable_threshold'])
+    # A released trigger may still read a little travel: without the threshold LT would never reverse.
+    speed = max_speed * throttle * (1.0 - brake) if throttle > threshold else -p['max_reverse'] * brake
     out_axes[p['speed_axis']] = speed / p['speed_scale']
     out_axes[p['steer_axis']] = steer(axis(p['steer'], 0.0), p['steer_deadzone'], p['steer_expo']) * max_steer
-    threshold = max(RELEASED, p['enable_threshold'])
     out_buttons[p['enable_button']] = int(throttle > threshold or brake > threshold)
     return out_axes, out_buttons
