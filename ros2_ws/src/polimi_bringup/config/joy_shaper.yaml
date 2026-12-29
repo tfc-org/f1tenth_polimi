@@ -3,7 +3,8 @@
 #   RB emergency stop (latched, speed 0 at the joystick's mux priority), Start clears it.
 #   D-pad up / down steps max_speed, right / left steps max_steer.
 # Live: ros2 param set /joy_shaper max_speed 3.0 (also max_reverse, max_steer, steer_deadzone, steer_expo).
-# speed_axis, steer_axis, enable_button and speed_scale must match f1tenth_stack's joy_teleop.yaml (a test checks them).
+# speed_axis, steer_axis, enable_button and speed_scale must match joy_teleop.yaml (f1tenth_stack's, or ours in
+# ros2_ws/config/car/f1tenth_stack): the launch checks them, and stops if they differ.
 joy_shaper:
   ros__parameters:
     # joy_teleop's side, in /joy_shaped

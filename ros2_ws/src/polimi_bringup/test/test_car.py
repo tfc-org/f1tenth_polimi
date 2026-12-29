@@ -140,8 +140,9 @@ def test_the_hardware_launch_takes_exactly_what_we_give_it(config: pathlib.Path)
     declared = [node.args[0].value for node in ast.walk(ast.parse(HARDWARE.read_text()))
                 if isinstance(node, ast.Call) and getattr(node.func, 'id', None) == 'DeclareLaunchArgument'
                 and isinstance(node.args[0], ast.Constant)]
-    assert sorted(map(str, declared)) == sorted([*lidar_arguments(str(config)), 'camera_config'])
-    assert "*lidar_arguments(config_dir).items(), ('camera_config'," in CAR_LAUNCH.read_text()
+    assert sorted(map(str, declared)) == sorted([*lidar_arguments(str(config)), 'camera_config', 'joy_config'])
+    assert ("*lidar_arguments(config_dir).items(), ('camera_config', camera_driver_file(config_dir)), ('joy_config', joy)]"
+            in CAR_LAUNCH.read_text())
 
 
 def test_foxglove_cannot_publish_and_is_not_on_the_network() -> None:
