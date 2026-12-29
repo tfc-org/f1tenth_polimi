@@ -29,10 +29,10 @@ Game style, like most driving games. `joy_shaper` turns `/joy` into `joy_teleop`
 | **Left stick** left / right | Steering: 0.05 deadzone, expo 0.6 (about 0.12 of the lock at a third of the stick instead of 0.26), up to the steering limit |
 | Release both triggers | Speed 0: the drive enable is off and `joy_teleop` sends its `default` command |
 | **RB** | **Emergency stop**, latched: speed 0 and steering 0 at the gamepad's priority 100, whatever the triggers do. The sim log prints `EMERGENCY STOP` |
-| **Start** ("+") | Clears the emergency stop. Release the triggers before driving again: a trigger held through the reset does nothing |
+| **LB** | Clears the emergency stop. Release the triggers before driving again: a trigger held through the reset does nothing |
 | **D-pad up / down** | Speed limit ±0.5 m/s per press, 0.5 to 5.0 m/s; the log prints `max speed 3.0 m/s` |
 | **D-pad right / left** | Steering limit ±10% of full lock (0.34 rad) per press, 10% to 100% (start 100%); the log prints `max steer 80% of full lock` |
-| Right stick, "-", L4, R4 | Nothing |
+| Right stick, "-", "+", L4, R4 | Nothing |
 
 - Live: `ros2 param set /joy_shaper max_speed 3.0` (also `max_reverse`, `max_steer`, `steer_deadzone`, `steer_expo`; out-of-range values are refused). It lasts until the node restarts. For good: edit [`joy_shaper.yaml`](../../ros2_ws/config/car/joy_shaper.yaml), then `make jet-sync jet-start` for the car. Write speeds with a decimal point, `3.0`: a wrong value stops the launch and is named. The car's ceiling is 5.0 m/s (the scale in `joy_teleop.yaml` and `joy_shaper.yaml`; the VESC's `speed_max` allows about 5.04 m/s).
 - A trigger drives only after it has once been seen released: SDL can report a trigger at half travel before its first event.

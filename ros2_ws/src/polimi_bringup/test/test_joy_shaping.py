@@ -1,5 +1,5 @@
 """joy_shaper's game layout: RT forward, LT brake and reverse, left stick steering, a pressed trigger enables, RB latches
-an emergency stop until Start, and the D-pad steps the speed and steering limits once per press."""
+an emergency stop until it is cleared, and the D-pad steps the speed and steering limits once per press."""
 import pytest
 
 from polimi_bringup.joy_shaping import arm, armed_after, drive, next_estop, pressed, steer, step_limit
