@@ -9,7 +9,7 @@ import yaml
 from polimi_bringup.gamepads import (Gamepad, connected_gamepads, convert, load_controls, load_gamepads, load_reference, pick,
                                      positions)
 
-CONFIG = pathlib.Path(__file__).parents[1] / 'config'
+CONFIG = pathlib.Path(__file__).parents[3] / 'config' / 'car'
 REPO = pathlib.Path(__file__).parents[4]
 REFERENCE = load_reference(CONFIG / 'joy_reference.yaml')
 CONTROLS = load_controls(CONFIG / 'joy_shaper.yaml')

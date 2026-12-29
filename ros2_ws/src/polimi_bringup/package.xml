@@ -3,7 +3,7 @@
 <package format="3">
   <name>polimi_bringup</name>
   <version>0.1.0</version>
-  <description>The car interface and how the car starts: car.launch.py, the common layer (our mux), our configs.</description>
+  <description>The car interface and how the car starts: car.launch.py, the common layer.</description>
   <maintainer email="tommasofabrizio.costantini@mail.polimi.it">TF-Costantini</maintainer>
   <license>MIT</license>
 

@@ -42,9 +42,9 @@ f1tenth_polimi/
 │   ├── src/
 │   │   ├── f1tenth_system/   # Submodule: the car's hardware (our fork: upstream's drivers + polimi_car)
 │   │   ├── f1tenth_gym_ros/  # Submodule: the simulator (our fork: bridge + polimi_sim)
-│   │   ├── polimi_bringup/   # The car: the car interface (README), car.launch.py, the driving stack (common.launch.py), our mux.yaml
+│   │   ├── polimi_bringup/   # The car: the car interface (README), car.launch.py, the driving stack (common.launch.py)
 │   │   └── polimi_sim_bringup/  # The simulator with the same driving stack: sim.launch.py. Not on the car
-│   ├── config/               # car/: the car's configs, for the car and the simulator; sim/: only the simulator's. No rebuild
+│   ├── config/               # All our configs. car/: for the car and the simulator; sim/: only the simulator's. No rebuild, no new image
 │   ├── maps/src/             # room world sources (demo_room); make_world writes next to them (git-ignored)
 │   └── runs/                 # lap CSVs from the simulator (git-ignored)
 └── scripts/              # setup_git.sh, sim/ (start, teleop, gamepad, reset, stop the simulator), jetson/ (flash, set up and update the Jetson, what is in its home)

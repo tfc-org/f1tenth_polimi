@@ -1,12 +1,32 @@
 """How joy_shaper turns /joy into /joy_shaped: plain functions, tested on the host, where ROS is not installed."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 # A trigger counts as released below this much travel: arming, and the enable threshold's floor.
 RELEASED = 0.05
 # The mux's timeout for the gamepad.
 LOST_S = 0.2
+# joy_shaper's settings. Their values are only in joy_shaper.yaml.
+INTEGERS = ('speed_axis', 'steer_axis', 'enable_button')
+DECIMALS = ('speed_scale', 'enable_threshold', 'max_speed', 'speed_step', 'max_reverse', 'max_steer', 'steer_step',
+            'steer_deadzone', 'steer_expo')
+
+
+def setting_problems(p: Mapping[str, Any]) -> list[str]:
+    """What is wrong with these settings, at the start and in ros2 param set."""
+    rules = (
+        (min(p[name] for name in INTEGERS) >= 0, 'speed_axis, steer_axis and enable_button must be 0 or more'),
+        (0.0 < p['speed_step'] <= p['max_speed'] <= p['speed_scale'],
+         f"max_speed must be in [speed_step, speed_scale], now [{p['speed_step']}, {p['speed_scale']}] m/s"),
+        (0.0 <= p['max_reverse'] <= p['speed_scale'], f"max_reverse must be in [0, {p['speed_scale']}] m/s"),
+        (0.0 < p['steer_step'] <= p['max_steer'] <= 1.0, f"max_steer must be in [steer_step, 1], now [{p['steer_step']}, 1]"),
+        (0.0 <= p['steer_expo'] <= 1.0, 'steer_expo must be in [0, 1]'),
+        (0.0 <= p['steer_deadzone'] < 1.0, 'steer_deadzone must be in [0, 1)'),
+        (0.0 <= p['enable_threshold'] < 1.0, 'enable_threshold must be in [0, 1)'),
+    )
+    return [problem for good, problem in rules if not good]
 
 
 def step_limit(limit: float, dpad: float, last_dpad: float, step: float, top: float) -> float:

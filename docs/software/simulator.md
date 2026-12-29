@@ -49,6 +49,7 @@ A file missing there comes from polimi_sim's labelled defaults, under the same p
 | `car/camera_mount.yaml` | `base_link → camera_link`: x, y, z, roll, pitch, yaw; a placeholder until the mount is chosen | – |
 | `car/camera.yaml` | The camera's size and rate, 848×480 at 60 Hz; the driver's other settings, for the car only | – |
 | `car/camera_calibration.yaml` | The camera's lens values, for each size | – |
+| `car/joy_shaper.yaml`, `car/joy_reference.yaml`, `car/mux.yaml` | The driving stack's: gamepad limits, feel and buttons, and who wins in the mux ([Driving](driving.md)). No defaults: without them the launch stops | – |
 | `car/f1tenth_stack/joy_teleop.yaml` | Only when we override the fork's file: the gamepad's settings ([how](../../ros2_ws/config/car/f1tenth_stack/README.md)) | – |
 | `sim/maps/<map>.yaml` | `map_path`, start pose `sx`, `sy`, `stheta` | `simcar <map>` |
 | `sim/lidar/<lidar>.yaml` | The rest of the laser: FOV, resolution, ranges, effects | `lidar:=<lidar>` (default `sl450`) |

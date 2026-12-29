@@ -1,5 +1,6 @@
 """A file in car/f1tenth_stack replaces the fork's, if it has the right name and still fits joy_shaper."""
 import pathlib
+import shutil
 
 import pytest
 
@@ -7,7 +8,6 @@ from polimi_bringup.car_config import joy_teleop_file
 
 SRC = pathlib.Path(__file__).parents[2]
 FORK = SRC / 'f1tenth_system' / 'f1tenth_stack' / 'config' / 'joy_teleop.yaml'
-SHAPER = str(SRC / 'polimi_bringup' / 'config' / 'joy_shaper.yaml')
 CONFIG = SRC.parent / 'config'
 pytestmark = pytest.mark.skipif(not FORK.exists(), reason='f1tenth_system submodule not checked out')
 
@@ -18,16 +18,18 @@ def folder(tmp_path: pathlib.Path) -> pathlib.Path:
     path.mkdir(parents=True)
     (path / 'README.md').touch()
     (path / '.DS_Store').touch()
+    shutil.copy(CONFIG / 'car' / 'joy_shaper.yaml', tmp_path / 'car')
     return path
 
 
 def _file(folder: pathlib.Path) -> str:
-    return joy_teleop_file(str(folder.parents[1]), str(FORK), SHAPER)
+    return joy_teleop_file(str(folder.parents[1]), str(FORK))
 
 
-def test_without_ours_the_forks_file_is_used(folder: pathlib.Path, tmp_path: pathlib.Path) -> None:
+def test_without_ours_the_forks_file_is_used(folder: pathlib.Path) -> None:
     assert _file(folder) == str(FORK)
-    assert joy_teleop_file(str(tmp_path / 'no_folder'), str(FORK), SHAPER) == str(FORK)
+    shutil.rmtree(folder)
+    assert _file(folder) == str(FORK)
 
 
 def test_ours_is_used_when_it_is_there(folder: pathlib.Path) -> None:
@@ -70,6 +72,5 @@ def test_a_file_that_does_not_fit_stops(folder: pathlib.Path, old: str, new: str
         _file(folder)
 
 
-@pytest.mark.skipif(not (CONFIG / 'car').exists(), reason='only src is mounted')
 def test_the_repos_own_folder_is_good() -> None:
-    joy_teleop_file(str(CONFIG), str(FORK), SHAPER)
+    joy_teleop_file(str(CONFIG), str(FORK))
