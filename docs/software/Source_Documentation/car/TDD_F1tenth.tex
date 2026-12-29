@@ -113,7 +113,7 @@ localization helper \planned & Finds the pose in the whole map, then checks abou
 floor picture \planned & Joins the camera's views into one picture of the floor in the map (DEC-19) & camera image, info, SLAM's poses \arrowto\ floor picture \\
 line planner \planned & Later (V1b): the parallel lines of automatic mapping (DEC-21) & free floor, floor picture \arrowto\ path \\
 EKF (\code{robot\_localization}) & Fused \code{odom}, on wheel odometry alone when there is no IMU (DEC-15) \planned & \code{/odom}, IMU (optional) \arrowto\ TF \code{odom}\arrowto\code{base\_link} \\
-\code{polimi\_lines} & Line detection (FR-LIN): the tape in the floor picture (DEC-19), and in each image for option B (V2) & floor picture \arrowto\ track; camera image, info \arrowto\ lines on the floor, form \tbd[RASD OI-02] \\
+\code{polimi\_lines} & Line detection (FR-LIN): the tape in the floor picture (DEC-19), and in each image for option B (V2) & floor picture \arrowto\ track; camera image, info \arrowto\ points of the tape on the floor, in \code{base\_link}, at the image's time stamp (RASD OI-02) \\
 \code{polimi\_control} & PID and Pure Pursuit, same interface (FR-PTH) & saved track, TF \arrowto\ \code{/drive}, tracking errors. It knows no mode \\
 \multicolumn{3}{@{}l}{\textit{Common}} \\
 \code{ackermann\_mux} & Pick the highest-priority input still sending; one lock, on \code{/drive} \planned\ (FR-SAF, DEC-22) & \code{/teleop}, \code{/teleop\_key}, \code{/drive}; \code{/emergency\_command}, \code{/system\_command}, AEB \planned\ \arrowto\ \code{/ackermann\_cmd} \\
@@ -292,12 +292,12 @@ The measured car lives in \code{ros2\_ws/config/car/}, written once and read by 
 \code{config/car/}\allowbreak\code{camera\_calibration.yaml} & simulator & the camera's factory lens values for each size; the real driver publishes its own \\
 \code{config/sim/camera/*.yaml} & simulator & other camera modes it can draw (\code{TDD\_Gym}) \\
 \code{config/sim/maps/*.yaml} \tbd & simulator & our track maps; until then the fork's \code{polimi\_sim/config/defaults/sim/maps/} (\code{spielberg}, \code{levine}) \\
-\code{maps/} & SLAM, AMCL, controller & saved maps, one set each (DEC-19) \planned. The newest is loaded, unless \code{map\_name} in the config names another. On the car, a folder of the Jetson (T-15) \\
-\code{config/car/joy\_shaper.yaml} & car bringup, simulator & which control does what, by name; speed, reverse and steering limits, steering deadzone and expo; axes, scale and enable button have to match \code{joy\_teleop.yaml}, or the launch stops; so does a wrong name, type or range. The time it sends zeros after a release joins it with DEC-17 \planned \\
+\code{maps/} & SLAM, AMCL, controller & saved maps, one set each (DEC-19) \planned. The newest is loaded, unless \code{map\_name} in \code{mode\_node.yaml} names another. On the car, a folder of the Jetson (T-15) \\
+\code{config/car/joy\_shaper.yaml} & car bringup, simulator & which control does what, by name; speed, reverse and steering limits, steering deadzone and expo; axes, scale and enable button have to match \code{joy\_teleop.yaml}, or the launch stops; so does a wrong name, type or range. The time it sends zeros after a release joins it with DEC-17 \planned. The mode node's buttons join it too, so every button is in one file: \code{change\_mode: start}, \code{idle: back}, \code{start\_pause: A}, \code{finish\_map: X}, \code{new\_map: Y}, \code{new\_map\_hold\_seconds: 5.0} \planned \\
 \code{config/car/joy\_reference.yaml} & \code{joy\_remap}, \code{joy\_shaper}, \code{make joy} & what each number in \code{/joy} means \\
 \code{config/car/gamepads/*.yaml} & \code{joy\_remap} & one file per gamepad: its ID and its own numbers on the Jetson; a wrong one stops the launch \\
 \code{config/car/mux.yaml} & car bringup, simulator & priorities (joystick 100, keyboard 90, autonomy 10), timeouts (0.2\,s); the two stops, AEB and the \code{/drive} lock with DEC-22 \planned \\
-\code{config/car/}, file \tbd\ \planned & mode node & \code{start\_pause: A}, \code{finish\_map: X}, \code{new\_map: Y}, \code{new\_map\_hold\_seconds: 5.0}, \code{map\_name} \\
+\code{config/car/mode\_node.yaml} \planned & mode node & \code{map\_name}, the saved map to load. Its buttons are in \code{joy\_shaper.yaml} \\
 \code{config/car/} slam, amcl, ekf \planned & logic & node parameters \\
 \code{vesc.yaml} (\code{f1tenth\_stack}) & VESC driver & gains, servo offset, wheelbase (T-05) \\
 \code{joy\_teleop.yaml} (\code{f1tenth\_stack}) & joystick teleop & button map: button 6 enables \code{/teleop}, set by \code{joy\_shaper} from the triggers; with no button pressed it sends zero speed, which holds \code{/drive} back until DEC-17; any other button lets \code{/drive} through (OI-09). The simulator runs the same file \\
