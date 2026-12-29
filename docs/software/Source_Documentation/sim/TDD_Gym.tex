@@ -207,7 +207,7 @@ f1tenth\_gym & Physics: single-track model, collisions, ray caster & Python API 
 \code{actuation\_model} & The VESC and servo: delays, rates, limits, timeout & \code{/ackermann\_cmd} \arrowto\ \code{/sim/drive}, \code{/sim/steering\_command} \\
 \code{teleop\_bridge} & Keyboard and Foxglove teleop & \code{/cmd\_vel} \arrowto\ \code{teleop\_topic}: \code{/teleop\_key} into the stack's mux under \code{simcar}, \code{/ackermann\_cmd} alone \\
 \code{ackermann\_mux} & Not the simulator's: \code{polimi\_bringup}'s common layer, which \code{sim.launch.py} starts too (DEC-09) & \code{/teleop}, \code{/teleop\_key}, \code{/drive} \arrowto\ \code{/ackermann\_cmd} \\
-\code{joy\_udp} & Not \code{polimi\_sim}'s: from \code{polimi\_sim\_bringup}, \code{joy\_node}'s stand-in: a gamepad on the host (\code{make joy}) over UDP (S-01) & UDP \arrowto\ \code{/joy} \\
+\code{joy\_udp} & Not \code{polimi\_sim}'s: from \code{polimi\_sim\_bringup}, \code{joy\_node}'s stand-in: a gamepad on the host (\code{make joy}) over UDP, since Docker Desktop on macOS has no USB or Bluetooth passthrough (\code{TDD\_F1tenth} DEC-14) & UDP \arrowto\ \code{/joy} \\
 \code{joy\_shaper}, \code{joy\_teleop} & Not the simulator's: the stack's common layer, the same on the car (\code{TDD\_F1tenth} DEC-14). Game style: RT forward, LT brake and reverse, left stick steering, RB latched stop; D-pad speed and steering limits; then the car's \code{joy\_teleop} & \code{/joy} \arrowto\ \code{/joy\_shaped} \arrowto\ \code{/teleop} \\
 \code{make\_world} & World source file \arrowto\ every generated file (\cref{sec:world}) & CLI; run by the launch at every start \\
 \code{world\_publisher} & The tape as markers, for Foxglove & \code{/sim/truth/tape} \\
@@ -215,7 +215,7 @@ f1tenth\_gym & Physics: single-track model, collisions, ray caster & Python API 
 \code{camera\_model} & The Gemini 335L colour stream, drawn from the world (\cref{sec:camera}) & truth pose \arrowto\ \code{/camera/color/image\_raw}, \code{camera\_info}, preview \\
 \code{render\_frame} & One frame without ROS, and the mount's footprint (\cref{sec:camera}) & CLI \\
 \code{sim\_reset} & One way to put the car somewhere & \code{/sim/reset}, \code{/sim/reset\_pose} \arrowto\ \code{/sim/initialpose}, \code{/odom\_model/reset} \\
-truth-jump detector & Tells resets (teleports) from wall contacts, so no model interpolates across them; a teleport is a move faster than \code{v\_max} over at most 0.05\,s, so a reset less than about 1\,m from a parked car is not seen; a contact starts on a rising edge of the collision flag and ends after it stays false for 0.3\,s: along a wall the flag drops for up to 0.19\,s between hits (gate G-A, S-11) & truth pose, \code{/ego\_racecar/collision} \\
+truth-jump detector & Tells resets (teleports) from wall contacts, so no model interpolates across them; a teleport is a move faster than \code{v\_max} over at most 0.05\,s, so a reset less than about 1\,m from a parked car is not seen; a contact starts on a rising edge of the collision flag and ends after it stays false for 0.3\,s: along a wall the flag drops for up to 0.19\,s between hits (gate G-A, 11 Nov 2026) & truth pose, \code{/ego\_racecar/collision} \\
 \code{sim\_car.launch.py} & Regenerates a room world, merges the configs, starts all of the above (the world's nodes only on a map with a \code{world:} block); \code{map:=}, \code{lidar:=}, \code{config\_dir:=}, \code{maps\_dir:=}, \code{ideal:=true}, \code{debug\_map\_to\_odom:=}, \code{camera:=}, \code{camera\_profile:=}, \code{teleop\_topic:=}, \code{foxglove\_port:=}, the model files (\code{*\_params:=}); \code{camera\_source:=} \planned & launch arguments \\
 \bottomrule
 \end{tabularx}
@@ -468,7 +468,7 @@ The stack may use \code{/scan}, \code{/odom}, the camera and IMU topics, TF \cod
 \code{/sim/truth/tape} & \code{MarkerArray} & out, evaluation only \\
 \code{/sim/eval/*}, \code{/sim/health/*} & \code{std\_msgs} values & out, evaluation only \\
 \code{/ego\_racecar/odom} & \code{Odometry}, truth & out, evaluation only \\
-\code{/ego\_racecar/collision} & \code{Bool} & out, evaluation only \\
+\code{/ego\_racecar/collision} & \code{Bool} & out at 250\,Hz, evaluation only: true on every physics step with penetration, not latched \\
 \code{/ackermann\_cmd}, \code{/sim/drive}, \code{/sim/steering\_command}, \code{/sim/scan\_unused} & internal & -- \\
 \bottomrule
 \end{tabularx}
@@ -538,13 +538,11 @@ By design, also after the planned work:
 \hd{ID} & \hd{Topic} & \hd{Notes} \\
 \midrule
 \endhead
-S-01 & Joystick and e-stop stand-in & No USB or Bluetooth passthrough on Docker Desktop for macOS, so no joystick in the container. Built (18 Dec 2026): a gamepad on the host sends \code{/joy} through \code{joy\_udp}, and the stack's \code{joy\_shaper} and the car's \code{joy\_teleop} run on it; the button numbers match the Jetson's since 28 Dec 2026 (\code{TDD\_F1tenth} T-01). \\
 S-02 & Measured values [MEASURE] & Laser and camera mounts, actuation parameters, wheelbase, steering limits, track width, tyre patch, roof height, from the car once built. \\
 S-03 & Driver behaviour [VERIFY] & SL450: \code{stamp\_at} and \code{publish\_delay} are open; \code{no\_return\_value} and the angles were checked on the bench (24 Dec 2026). Small differences left as they are: the driver gives 1350 beams (ours 1351), \code{range\_max} 30\,m (ours 25\,m) and \code{time\_increment} 18.5\,\textmu s, which spreads the 270\textdegree\ over a whole turn (ours 13.9\,\textmu s, from the 72\,kHz of the datasheet). The VESC timeout. Gemini 335L: the image stamp point is open; the distortion model (\cref{sec:camera}) and the IMU's orientation field (not given, covariance $-1$) were checked on the bench (24 Dec 2026). The colour sensor is also turned by about 0.2\textdegree\ from \code{camera\_link}, which is not drawn. \\
 S-04 & Real room and track [DECIDE] & Layout, tape, floor and room; \code{demo\_room} stands in until surveyed. \\
 S-07 & Camera mount [DECIDE] & Height, pitch and position. Decided (30 Dec 2026): the stack is built first, on the placeholder mount, then run in the simulator with different mounts, and the results choose. \code{render\_frame --footprint} only tells which mounts are worth a run. The bracket is designed after that, then the mount is measured. \\
 S-10 & Camera imperfections (optional) & Deferred: noise, blur, YUYV colour, latency, drops, body pitch, IR and depth are added only when a real-versus-simulated comparison shows the stack needs one. \\
-S-11 & Contacts on the JAX gym & Read in the code (10 Nov 2026): \code{/ego\_racecar/collision} is true on every physics step with penetration, not latched, sent at 250\,Hz, and may chatter during a long push; the truth-jump detector debounces it. Gate G-A (11 Nov 2026), full lock along spielberg's wall: it chatters, false for up to 0.19\,s between hits while the car slides, so the debounce is 0.3\,s (0.2\,s and above count one contact). \\
 S-12 & IMU model \planned & Build \code{imu\_model} (\cref{sec:imu}), before the EKF: RASD OI-08 is yes and option B is chosen (24 Dec 2026). It can be left out at launch, to test localization without it (RASD FR-LOC-004). \\
 S-13 & Localization monitor \planned & Build with option B (chosen 24 Dec 2026), to score AC-V2-B in the simulator. \\
 S-14 & Camera extras \deferred & Label images (for tuning segmentation; detection is scored on its lines), \code{rational\_polynomial}, the car's nose in the image, colour randomisation: each when a consumer exists. \\
@@ -552,6 +550,6 @@ S-15 & World extras \deferred & Height ranges and furniture macros, the surveyed
 \bottomrule
 \end{tabularx}
 
-Settled, and the numbers are not used again: S-05 (the migration, done on 9 Nov 2026: \code{TDD\_F1tenth}), S-06 (\cref{sec:camera}), S-09 (\cref{sec:eval}).
+Settled, and the numbers are not used again: S-01 (\code{joy\_udp} in \cref{tab:components}), S-05 (the migration, done on 9 Nov 2026: \code{TDD\_F1tenth}), S-06 (\cref{sec:camera}), S-09 (\cref{sec:eval}), S-11 (the truth-jump detector in \cref{tab:components}).
 
 \end{document}
