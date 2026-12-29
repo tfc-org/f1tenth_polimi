@@ -219,7 +219,7 @@ FR-LOC-005 & About once a second, the stack shall check that the scan fits the l
 \begin{tabularx}{\textwidth}{Q}
 \reqhead
 FR-LIN-001 & The stack shall detect the tape lines in the floor picture (FR-MAP-003). Method \tbd[OI-06]. & V1 & S \\
-FR-LIN-002 & The stack shall also detect the lines in each camera image and give them as points on the floor, in \code{base\_link}, with the time stamp of the image. They correct the pose in option B (FR-ADV-012); the car does not drive on them, and the saved track comes from the floor picture instead (FR-MAP-003). & V2 & S, D \\
+FR-LIN-002 & The stack shall also detect the lines in each camera image and give them as points on the floor, in \code{base\_link}, with the time stamp of the image, so the camera's latency cancels. Points hold in curves, over gaps and with one line missing. They correct the pose in option B (FR-ADV-012); the car does not drive on them, and the saved track comes from the floor picture instead (FR-MAP-003). & V2 & S, D \\
 \bottomrule
 \end{tabularx}
 
@@ -280,7 +280,7 @@ FR-VIW-002 & The live view shall only show: it shall not send commands to the ca
 \begin{tabularx}{\textwidth}{Q}
 \reqhead
 FR-SAF-001 & A person with the joystick shall always be able to override the autonomy: the joystick has priority over \code{/drive}. & V1 & S \\
-FR-SAF-002 & An emergency stop shall stop the car whatever is driving, and hold until the operator clears it, also when the joystick is lost (OI-09). & V1 & S, D \\
+FR-SAF-002 & An emergency stop shall stop the car whatever is driving, and hold until the operator clears it, also when the joystick is lost. RB sets it and LB clears it (settings). & V1 & S, D \\
 FR-SAF-003 & The autonomy shall drive only in LAPS (or FR-MOD-006), and only after the operator presses A. The operator holds no button for it (no deadman, 29 Dec 2026): the car drives until A pauses it, the IDLE button, the emergency stop, the loss of the joystick, AEB, a takeover, or FR-SAF-006 and 007, so the operator keeps a finger on the emergency stop (OI-09). & V1 & S, C, D \\
 FR-SAF-004 & Automatic emergency braking (AEB) shall stop the autonomy's commands when the time to collision computed from the LiDAR falls under a threshold. It does not brake a person: whoever drives by joystick or keyboard keeps control and can drive the car away. & V1 & S, D \\
 FR-SAF-005 & Each command input shall time out: a source that stops sending loses control of the car. & V1 & C \\
@@ -308,7 +308,7 @@ FR-DOC-001 & The platform shall be documented: setup, how to run each part, and 
 \paragraph{Advanced topic (ADV)}
 \begin{tabularx}{\textwidth}{Q}
 \reqhead
-FR-ADV-001 & \textbf{Option A, racing line (not chosen, OI-01).} The stack shall get the track boundaries in map coordinates by mapping the tape lines seen by the camera into the room map. & Ref & S \\
+FR-ADV-001 & \textbf{Option A, racing line (not chosen, OI-01).} The stack shall get the track boundaries in map coordinates by mapping the tape lines seen by the camera into the room map. It is easy to prove, with lap times and line crossings, but its gain is small in a small room. If it is picked up later, it also needs the vehicle parameters (friction, CoG height) and a localization that keeps up at speed. & Ref & S \\
 FR-ADV-002 & \textbf{Option A.} It shall optimize the racing line (minimum curvature, then minimum lap time) within the car's limits, with TUM's \code{global\_racetrajectory\_optimization} as the reference, and compute the speed profile along it. & Ref & S \\
 FR-ADV-003 & \textbf{Option A.} It shall track the line at speed with a controller that copes with high speed (tuned Pure Pursuit, or MPC). & Ref & S \\
 FR-ADV-011 & \textbf{Option B, hybrid localization (chosen, OI-01).} The stack shall fuse wheel odometry, IMU and LiDAR localization in the room map with an EKF (for example \code{robot\_localization}). & V2 & S \\
@@ -320,7 +320,7 @@ FR-ADV-013 & \textbf{Option B.} When one sensor drops out or gives a wrong readi
 \paragraph{Off-track report (OFF)}
 \begin{tabularx}{\textwidth}{Q}
 \reqhead
-FR-OFF-001 & Dropped (29 Dec 2026): a node that reports when the stack believes the car is off the track (OI-11). & -- & D \\
+FR-OFF-001 & Dropped (29 Dec 2026): a node that reports when the stack believes the car is off the track (OI-11). On the car the people watching judge it; the simulator measures it against the truth. & -- & D \\
 \bottomrule
 \end{tabularx}
 
@@ -473,7 +473,7 @@ A sensor with a wrong error value makes the fused pose worse than without it & M
 % ============================================================================
 \section{Open Items}
 % ============================================================================
-Decisions and checks the requirements leave open, folded from the scope with their options and suggested answers. Nothing is decided until the row says so. [DECIDE] is a choice for the team, [VERIFY] a fact to check.
+Decisions and checks the requirements leave open, folded from the scope with their options and suggested answers. An item that is settled leaves this table for the one below. [DECIDE] is a choice for the team, [VERIFY] a fact to check.
 
 \begin{small}
 \begin{tabularx}{\textwidth}{@{}L{1.1cm} L{3.4cm} Y L{1.9cm}@{}}
@@ -483,12 +483,33 @@ Decisions and checks the requirements leave open, folded from the scope with the
 \endhead
 OI-05 & [DECIDE] Form of the PID. A PID on the lateral error alone oscillates as speed rises. & Lateral and heading error with a look-ahead point (Stanley-like); Pure Pursuit as the drop-in for higher speed. To be decided in the simulator, with the forms tried on the same track (29 Dec 2026). & FR-PTH-001 \\
 OI-06 & [DECIDE] Line detection method. & (a) Image space: colour threshold, bird's-eye view, sliding windows, polynomial fit (the classic exercise 2). (b) Floor points: segment the tape, project the pixels onto the floor, fit and track the lines in \code{odom}. (c) A learned segmentation, only if thresholds fail on the real floor; it can run on the Orin's GPU (C-024). Hard cases for all: hairpins with three or four lines in view, one line in view, glare. First data: bags of the real tape from the camera. The floor picture is already seen from above, so there (a) needs no bird's-eye view. To be decided later (29 Dec 2026). & FR-LIN-001, FR-MAP-003 \\
-OI-09 & [VERIFY] Safety with \code{ackermann\_mux}. & Decided (29 Dec 2026), \code{TDD\_F1tenth} DEC-22: a stop is an input above the joystick that keeps sending speed 0, \code{/emergency\_command} for the emergency stop and \code{/system\_command} for the mode node. AEB brakes on an input below the joystick and the keyboard, so a person can still drive the car away. The one lock is on \code{/drive}: held by the mode node, with a timeout, open only during a run (LAPS, or FR-MOD-006), so it closes if that node dies. Alternative: a lock for the emergency stop. A lock sends nothing and hides every input below it, the joystick's speed 0 included, so the car would keep its last command until the VESC timeout. Today the gate on \code{/drive} is indirect: while no button is pressed, \code{joy\_teleop} sends zero speed on \code{/teleop}, which outranks \code{/drive}. Any button except RB (the emergency stop) and ``-'' (the drive enable's number) lets \code{/drive} through, and so does a joystick that goes silent, once \code{/teleop} times out (0.2\,s). The silent joystick of FR-DRV-002 removes this gate, and A, X and Y would open it, so the lock is built before both. To confirm in the simulator, from the mux source (13 Dec 2026): a lock masks the inputs below its priority while its message is true or, with a timeout set, while it is silent; with no timeout, a dead lock publisher leaves the last state. & FR-SAF-002 to 004, FR-MOD \\
+OI-09 & [VERIFY] How the locks of \code{ackermann\_mux} behave. & The design is settled: \code{TDD\_F1tenth} DEC-22. To confirm in the simulator, read in the mux source (13 Dec 2026): a lock masks the inputs below its priority while its message is true or, with a timeout set, while it is silent; with no timeout, a dead lock publisher leaves the last state. & FR-SAF-002, FR-SAF-003, FR-MOD \\
 \bottomrule
 \end{tabularx}
 \end{small}
 
-Decided: OI-02 (line detection gives points of the tape on the floor, in \code{base\_link}, at the time stamp of the image, so the camera's latency cancels; points hold in curves, over gaps and with one line missing, and the correction of option B, FR-ADV-012, matches them with the saved track; 30 Dec 2026), OI-11 (no off-track report: on the car the people watching judge it, in the simulator it is measured against the truth; 29 Dec 2026), OI-14 (``-'' goes to IDLE, ``+'' changes the mode, and LB clears the emergency stop, instead of ``+''; 29 Dec 2026), OI-03 (the path comes from the tape: while mapping, the camera's views are joined into one floor picture in the map and the track is taken from it; the fallback is one lap driven by joystick and recorded; 29 Dec 2026), OI-07 (\code{nav2\_amcl}, started by our own whole-map search instead of an initial pose; MIT \code{particle\_filter} stays the alternative if AMCL is too slow at speed; 29 Dec 2026), OI-12 (the exercises are reference only; 29 Dec 2026), OI-01 (the advanced topic is option B, hybrid localization; 24 Dec 2026. It needs a ground truth to be proven on the car, and overlaps exercise 5; option A is easy to prove, with lap times and line crossings, but its gain is small in a small room. If it is picked up later, option A needs the tape lines in map coordinates (FR-MAP-003), the vehicle parameters (friction, CoG height), the TUM optimizer, a controller that holds at speed and a localization that keeps up), OI-08 (EKF for \code{odom} in the base platform, from wheel odometry and the camera IMU, with every sensor beyond wheel odometry and the LiDAR optional, FR-LOC-004; 24 Dec 2026), OI-04 (no open-path mode, 8 Nov 2026; changed on 29 Dec 2026: the track is a closed loop, but a saved track may have a hole. It is never closed: the car drives up to it and stops), OI-10 (one image rebuild with \code{nav2\_amcl}, \code{robot\_localization}, \code{image\_transport\_plugins}, \code{cv\_bridge}; 22 Oct 2026) and OI-13 (Jazzy, C-020; 21 Oct 2026).
+\textbf{Settled items.} Each one is written where it belongs; the numbers are not used again.
+
+\begin{small}
+\begin{tabularx}{\textwidth}{@{}L{1.1cm} Y L{2.2cm} L{4.2cm}@{}}
+\toprule
+\hd{ID} & \hd{Outcome} & \hd{Date} & \hd{Now in} \\
+\midrule
+\endhead
+OI-01 & The advanced topic is option B, hybrid localization & 24 Dec 2026 & FR-ADV-001, FR-ADV-011 \\
+OI-02 & Line detection gives points on the floor, in \code{base\_link} & 30 Dec 2026 & FR-LIN-002 \\
+OI-03 & The path comes from the tape, seen while mapping & 29 Dec 2026 & FR-MAP-003, FR-PTH-002, \code{TDD\_F1tenth} DEC-19 \\
+OI-04 & A hole in the saved track is not closed: the car stops there & 29 Dec 2026 & FR-PTH-005, \code{TDD\_F1tenth} DEC-20 \\
+OI-07 & AMCL, started by our own search of the map & 29 Dec 2026 & FR-LOC-001, FR-LOC-002, \code{TDD\_F1tenth} DEC-18 \\
+OI-08 & An EKF gives \code{odom}; the IMU and the camera are optional & 24 Dec 2026 & FR-LOC-003, FR-LOC-004, \code{TDD\_F1tenth} DEC-15 \\
+OI-10 & One image rebuild for the localization packages & 22 Oct 2026 & \code{TDD\_F1tenth} DEC-02 \\
+OI-11 & No off-track report from the stack & 29 Dec 2026 & FR-OFF-001 \\
+OI-12 & The course exercises are a reference only & 29 Dec 2026 & \cref{sec:exercises} \\
+OI-13 & ROS~2 Jazzy & 21 Oct 2026 & C-020, \code{TDD\_F1tenth} DEC-01 \\
+OI-14 & Buttons: ``-'' for IDLE, ``+'' for the mode, LB clears the emergency stop & 29 Dec 2026 & FR-MOD-002, FR-MOD-003, FR-SAF-002 \\
+\bottomrule
+\end{tabularx}
+\end{small}
 
 % ============================================================================
 \section{Glossary and References}
