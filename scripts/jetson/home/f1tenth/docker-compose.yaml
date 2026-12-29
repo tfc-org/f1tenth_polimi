@@ -24,6 +24,7 @@ x-car: &car
   volumes:
     - ./config:/home/jetson/ws/config   # not ${USER}: with sudo that is root, and recordings would stay in the container
     - ./runs:/home/jetson/ws/runs
+    - ./maps:/home/jetson/ws/maps
     - /dev:/dev
 
 services:

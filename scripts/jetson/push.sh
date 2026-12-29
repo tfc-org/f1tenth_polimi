@@ -22,7 +22,7 @@ cleanup() {
 trap cleanup EXIT
 "${ssh[@]}" -f -N -o ControlMaster=yes "$JET_HOST"
 
-# The image is built for this user. Another one could not write to config/ and runs/.
+# The image is built for this user. Another one could not write to config/, runs/ and maps/.
 # shellcheck disable=SC2016  # the Jetson expands it
 who=$("${ssh[@]}" "$JET_HOST" 'command -v docker >/dev/null || echo "no Docker,"; echo "$(id -un) $(id -u) $(id -g)"')
 case $who in

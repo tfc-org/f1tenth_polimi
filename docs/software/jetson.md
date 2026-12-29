@@ -99,10 +99,11 @@ In `~/f1tenth` on the Jetson:
 |---|---|
 | `docker-compose.yaml` | How the two containers run. Edit it in the repo |
 | `config/car/` | `ros2_ws/config/car`. Can be edited there, to tune: nodes read it when they start. `jet-sync` replaces it, but first saves an edited `config/` as `config.<date>` and shows the difference |
-| `runs/` | What the nodes record. Never touched. A shell in the container opens here (`~/ws/runs`), so `ros2 bag record` and a saved map land here |
+| `runs/` | What the nodes record. Never touched. A shell in the container opens here (`~/ws/runs`), so `ros2 bag record` lands here |
+| `maps/` | The maps made on the car. Never touched. To save one by hand, give the full path, `~/ws/maps/<name>`: a shell opens in `runs/` |
 | `.env` | `SHA`, the image to run, set by `jet-deploy`; `ZENOH_LAPTOP_LINK` and `ROS_DOMAIN_ID`, set by hand. The first `jet-sync` copies it from `~/f1tenth_polimi`, if that has one |
 
-**Save only in `config/` and `runs/`.** Every `jet-deploy` makes a new container, and a file anywhere else in the old one is deleted.
+**Save only in `config/`, `runs/` and `maps/`.** Every `jet-deploy` makes a new container, and a file anywhere else in the old one is deleted.
 
 `docker compose up -d` in that folder runs the same image as the last `jet-deploy`, without its checks. After a reboot both containers start by themselves, `bringup` only if it was not stopped.
 
