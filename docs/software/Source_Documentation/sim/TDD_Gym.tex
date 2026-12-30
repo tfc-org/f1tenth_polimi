@@ -84,7 +84,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
 
   \node[font=\sffamily\scriptsize, align=center, text width=5.1cm] at (8.6,1.35) {%
     logic: SLAM / AMCL, line detection,\\PID / Pure Pursuit\\
-    common: mode node, AEB, mux, lock,\\\code{joy\_shaper}\\
+    common: mode node, safety node, AEB,\\mux, lock, \code{joy\_shaper}\\
     owns \code{/map}, \code{/initialpose}, \code{/drive},\\TF \code{map}\arrowto\code{odom}};
 
   \foreach \y/\n/\t/\s in {
@@ -483,7 +483,7 @@ Every pose the simulator takes or gives (\code{sx}, \code{sy}, \code{stheta}, \c
 \hd{Requirement} & \hd{Component(s)} & \hd{Test(s)} \\
 \midrule
 \code{FR-SIM-001} & model nodes, camera model, configs (DEC-01, DEC-02, DEC-11); IMU model planned (S-12) & \code{ros2 topic info} and \code{tf2\_echo} against the car interface \\
-\code{FR-SIM-002} & mux, \code{actuation\_model} timeouts; the stops, the \code{/drive} lock and AEB with \code{TDD\_F1tenth} DEC-22 & AC-V1-04 in the simulator \\
+\code{FR-SIM-002} & mux, \code{actuation\_model} timeouts; the stops, the \code{/drive} lock and AEB with \code{TDD\_F1tenth} DEC-22, the safety node with DEC-25 & AC-V1-04 in the simulator \\
 \code{FR-SIM-003} & two frame trees, \code{/sim} namespace (DEC-04, DEC-10) & no stack node subscribes to \code{ego\_racecar/*}, \code{/sim/*} or looks up \code{sim\_world} \\
 \code{NFR-POR-001} & \code{arm} and \code{x86} images & the same \code{simcar} on both \\
 \code{FR-LIN-001}, \code{002} & \code{camera\_model}, bag replay, \code{track\_monitor} & the saved track, and in V2 the lines of each image, against the tape with \code{render}; bags of the real tape \\

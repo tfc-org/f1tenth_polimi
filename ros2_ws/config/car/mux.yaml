@@ -1,7 +1,8 @@
 # The stack's command mux (common layer, TDD_F1tenth DEC-07): the same on the car and in the simulator.
 # navigation and joystick keep the values of f1tenth_stack/config/mux.yaml. keyboard is ours: keyboard and Foxglove
 # teleop (teleop_bridge in the simulator), below the gamepad so the gamepad always takes over.
-# Planned with safety (DEC-22): emergency_command 200, system_command 150, AEB 50 and the lock on /drive.
+# Planned with safety (DEC-22, DEC-25): emergency_command 200, system_command 150, AEB 50, safety_stop 40,
+# the lock on /drive 30, safety_drive 20.
 # The top key is the node's name: common.launch.py starts it as ackermann_mux, or no parameter loads.
 ackermann_mux:
   ros__parameters:
