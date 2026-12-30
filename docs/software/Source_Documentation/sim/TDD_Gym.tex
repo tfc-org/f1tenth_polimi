@@ -323,7 +323,7 @@ First guesses from datasheets and upstream defaults. \code{actuation\_model}, \c
 \code{rate\_hz} & 40 & From \code{config/car/lidar.yaml}. SL450 rates: 15, 20, 25, 30, 40\,Hz \\
 \code{fov\_deg}, \code{resolution\_deg} & 270, 0.2 & 1351 beams; \code{time\_increment} $= 1/(\mathrm{rate}\cdot1800)$, \code{scan\_time} $= 1/\mathrm{rate}$: the sweep lasts 18.75\,ms at 40\,Hz \\
 \code{front\_deg} & 180\textdegree & From \code{config/car/lidar.yaml}. Angle the sensor calls its front: the SL450 counts from its cable, so \code{/scan} runs from 45\textdegree\ to 315\textdegree. The launch turns the \code{laser} frame by the same angle; the gym's own scan keeps 0 at the front \\
-\code{blocks} & 8 & Groups cast from the truth pose at their own time; 1 = no motion distortion \\
+\code{blocks} & 8 & Groups cast from the truth pose at their own time. 1 = no motion distortion: the whole scan at the middle of the sweep, so with \code{stamp\_at: start} it is still 9.4\,ms late \\
 \code{stamp\_at}, \code{publish\_delay} & \code{start}, 0.002\,s & [VERIFY] against the SL450 driver \\
 \code{no\_return\_value} & \code{'0.0'} & What the SL450 driver gives for a beam with no echo (24 Dec 2026), not REP 117's infinity \\
 \code{noise\_std} & 0.01\,m & Range noise \\
@@ -538,13 +538,13 @@ By design, also after the planned work:
 \hd{ID} & \hd{Topic} & \hd{Notes} \\
 \midrule
 \endhead
-S-02 & Measured values [MEASURE] & Laser and camera mounts, actuation parameters, wheelbase, steering limits, track width, tyre patch, roof height, from the car once built. \\
+S-02 & Measured values [MEASURE] & Laser and camera mounts, actuation parameters (servo: \code{TDD\_F1tenth} T-24), tyre friction (the gym's 1.0489 until measured, \code{TDD\_F1tenth} T-23), wheelbase, steering limits, track width, tyre patch, roof height, from the car once built. \\
 S-03 & Driver behaviour [VERIFY] & SL450: \code{stamp\_at} and \code{publish\_delay} are open; \code{no\_return\_value} and the angles were checked on the bench (24 Dec 2026). Small differences left as they are: the driver gives 1350 beams (ours 1351), \code{range\_max} 30\,m (ours 25\,m) and \code{time\_increment} 18.5\,\textmu s, which spreads the 270\textdegree\ over a whole turn (ours 13.9\,\textmu s, from the 72\,kHz of the datasheet). The VESC timeout. Gemini 335L: the image stamp point is open; the distortion model (\cref{sec:camera}) and the IMU's orientation field (not given, covariance $-1$) were checked on the bench (24 Dec 2026). The colour sensor is also turned by about 0.2\textdegree\ from \code{camera\_link}, which is not drawn. \\
 S-04 & Real room and track [DECIDE] & Layout, tape, floor and room; \code{demo\_room} stands in until surveyed. \\
 S-07 & Camera mount [DECIDE] & Height, pitch and position. Decided (30 Dec 2026): the stack is built first, on the placeholder mount, then run in the simulator with different mounts, and the results choose. \code{render\_frame --footprint} only tells which mounts are worth a run. The bracket is designed after that, then the mount is measured. \\
 S-10 & Camera imperfections (optional) & Deferred: noise, blur, YUYV colour, latency, drops, IR and depth are added only when a real-versus-simulated comparison shows the stack needs one. Body pitch is not optional: it is added before AC-V2-B is scored, from the pitch measured on the car (\code{TDD\_F1tenth} T-20). \\
 S-12 & IMU model \planned & Build \code{imu\_model} (\cref{sec:imu}), before EKF 1: RASD OI-08 is yes and option B is chosen (24 Dec 2026). It can be left out at launch, to test localization without it (RASD FR-LOC-004). \\
-S-13 & Localization monitor \planned & Build with AMCL, in V1 (30 Dec 2026): the limits of RASD FR-SAF-006 and the baseline of AC-V2-B come from it. \\
+S-13 & Localization monitor \planned & Build with AMCL, in V1 (30 Dec 2026): the limits of RASD FR-SAF-006 and the baseline of AC-V2-B come from it, and so does the effect of the car's motion during a scan (\code{TDD\_F1tenth} T-22). \\
 S-14 & Camera extras \deferred & Label images (for tuning segmentation; detection is scored on its lines), \code{rational\_polynomial}, the car's nose in the image, colour randomisation: each when a consumer exists. \\
 S-15 & World extras \deferred & Height ranges and furniture macros, the surveyed tape lines (with S-04), missing stretches of tape, floor marks and photo. \\
 \bottomrule
