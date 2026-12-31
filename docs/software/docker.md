@@ -77,6 +77,19 @@ On the car, every change goes through [a new image](jetson.md#update-the-car).
 
 A `package.xml` needs a rebuild because rosdep runs at build time. Bump `GYM_REF` on purpose, never follow the branch. The bridge is the submodule `ros2_ws/src/f1tenth_gym_ros`, built by `cb`: bumping its pointer needs no rebuild unless its `package.xml` changes.
 
+### Run the tests (`make test`)
+
+`make test` runs every test of the repo and ends with an error if one fails. It goes on after a failure and names the failed ones at the end. Nothing runs the tests by itself on a pull request: run it before you open one.
+
+| Tests | Run |
+|---|---|
+| `polimi_sim_bringup`, `polimi_car`, `polimi_sim` | In the container, after a `cb`. It starts the container if needed |
+| `scripts/jetson/test.sh` | In a new `ubuntu:22.04` container |
+| `polimi_bringup`, `scripts/jetson/test_laptop.sh`, `test_lidar_ip.py`, `scripts/sim/test_joy_bridge.py` | On this computer, the Python ones with `uv` |
+
+- **Each suite runs where none of its tests is skipped.** `pytest` by hand in the wrong place skips some: on the computer those that need ROS, such as the one that the car and the simulator start the same driving nodes; in the container those that read files outside `src`. `SKIPPED` says why.
+- A simulator that already runs is not disturbed. The car is not needed.
+
 ### Check the Python code (`make lint`)
 
 `make lint` checks style with `ruff` and types with `mypy`, in a container of its own that goes away at the end. It changes nothing, and fails if either finds something. The rules are in each package's `pyproject.toml`.
@@ -142,7 +155,7 @@ Two containers run on it, from the same image. Both start by themselves after a 
 
 - **A missing sensor does not stop the others:** without a LiDAR or a camera the rest runs, and the driver keeps looking for it.
 - **A program that crashes** starts again alone after 2 s, the others go on. Not the LiDAR and camera drivers, whose launch files cannot do it: they stay down until `make jet-start`. The log says `process has died`, and `make jet-status` names what is missing.
-- **A wrong config stops all of it:** a missing file, an unknown camera setting, a mount value that is not a number, or a tilted LiDAR (its roll and pitch must be 0). `make jet-start` then shows the log. Docker keeps trying, so a corrected file is picked up.
+- **A wrong config stops all of it:** a missing file, an unknown camera setting, a mount value that is empty or not a number, a LiDAR rate it does not have (15, 20, 25, 30 or 40 Hz), a gamepad that sends more slowly than its timeout in `mux.yaml`, or a tilted LiDAR (its roll and pitch must be 0). `make jet-start` then shows the log. Docker keeps trying, so a corrected file is picked up.
 - **Log:** `docker compose logs -f bringup`, in `~/f1tenth` on the Jetson.
 - **To run a driver by hand**, `make jet-stop` first: two drivers cannot share a sensor.
 

@@ -32,7 +32,7 @@ SIM_standard = start.real.sh $(MAP) $(ARGS)
 SIM_truth = start.real.sh $(MAP) debug_map_to_odom:=truth $(ARGS)
 SIM_ideal = start.ideal.sh $(MAP) $(ARGS)
 
-.PHONY: help env setup sim shell teleop joy reset stop stop-volumes pose-rate scan-compare lint \
+.PHONY: help env setup sim shell teleop joy reset stop stop-volumes pose-rate scan-compare test lint \
 	jet-ssh jet-key jet-forget jet-sync jet-build jet-push jet-deploy jet-start jet-stop jet-status jet-clock jet-serial jet-view
 
 help: ## Show this help
@@ -65,7 +65,7 @@ env:
 
 ##@ Setup
 
-setup: ## One-time git setup of a fresh clone (submodules, upstreams, branches)
+setup: ## One-time git setup of a fresh clone (submodules, upstreams)
 	bash scripts/setup_git.sh
 
 ##@ Simulator
@@ -94,6 +94,9 @@ stop-volumes: env ## Stop and delete the build/install/log volumes (next start r
 	bash $(SIM)/stop.sh --volumes
 
 ##@ Checks
+
+test: env ## Run every test: those that need ROS in the container (builds the workspace first), the others on this computer
+	bash scripts/test.sh
 
 lint: env ## Check our Python code in the container: style (ruff) and types (mypy). Changes nothing
 	@docker compose run --rm -T --no-deps $(SERVICE) bash -c 'cd ~/ws/src; \

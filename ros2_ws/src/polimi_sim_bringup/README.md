@@ -35,7 +35,7 @@ Docker Desktop on macOS cannot pass a gamepad into the container. So `joy_udp` p
 | `test_car_interface.py` | The running simulator does not serve a row of the [car interface](../polimi_bringup/README.md#the-car-interface): name, type, direction, frame, or a second node on the same topic. Rows marked *planned* are left out |
 | `test_joy_packet.py` | `joy_udp` would publish a bad datagram |
 
-They need ROS and the built workspace (`cb`), so run them in the container. On the host, those that need ROS are skipped.
+They need ROS and the built workspace (`cb`), so run them in the container: `make test` does it, with all the others. On the host, those that need ROS are skipped.
 
 ```bash
 docker compose exec arm bash -c 'source /etc/bashrc_polimi && cd ~/ws/src/polimi_sim_bringup && python3 -m pytest test -q -rs'

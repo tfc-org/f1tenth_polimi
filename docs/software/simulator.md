@@ -192,7 +192,7 @@ rviz2 -d ~/ws/src/f1tenth_gym_ros/config/rviz/gym_bridge.rviz   # in the contain
 
 ## Tests
 
-The model logic is plain Python without ROS, unit-tested on synthetic data:
+The model logic is plain Python without ROS, unit-tested on synthetic data. With all the other tests: `make test`. Alone:
 
 ```bash
 docker compose exec arm bash -c "source /etc/bashrc_polimi && cd ~/ws/src/f1tenth_gym_ros/polimi_sim && python3 -m pytest test -q"
