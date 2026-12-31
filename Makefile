@@ -17,6 +17,7 @@ JOY_ARGS ?=
 JET_HOST ?= jetson@192.168.55.1
 JET_KEY ?=
 JET_PROXY_PORT ?= 1080
+JET_VIEW_PORT ?= 8764
 SHA ?=
 JET_SERIAL ?= $(firstword $(wildcard /dev/cu.usbmodem* /dev/ttyACM*))
 export SERVICE FOXGLOVE_PORT FOXGLOVE JOY_PORT
@@ -49,13 +50,14 @@ help: ## Show this help
 		ARGS "$(ARGS)" "sim: more launch args, e.g. 'lidar:=sl450'; they go last, so they beat the mode's" \
 		POSE "$(POSE)" "reset: 'x y yaw' of the rear axle in sim_world, in m, m, rad; beats MAP" \
 		WINDOW "$(WINDOW)" "pose-rate: how long to measure, in s" \
-		FOXGLOVE_PORT "$(FOXGLOVE_PORT)" "sim, jet-view: Foxglove port on this computer (sim: the same in the container)" \
+		FOXGLOVE_PORT "$(FOXGLOVE_PORT)" "sim: Foxglove port, the same on this computer and in the container" \
 		FOXGLOVE "$(FOXGLOVE)" "sim, jet-view: 1 = open Foxglove in the browser at start, 0 = don't" \
 		JOY_PORT "$(JOY_PORT)" "sim, joy: UDP port for the gamepad, the same on the host and in the container" \
 		JOY_ARGS "$(JOY_ARGS)" "joy: '--show' prints the pad's own numbers, to write its file" \
 		JET_HOST "$(JET_HOST)" "jet-*: the Jetson, user@address; this default is the USB-C cable" \
 		JET_KEY "$(JET_KEY)" "all jet- commands but jet-build, jet-forget and jet-serial: SSH private key; empty = ssh's own keys, or the password" \
 		JET_PROXY_PORT "$(JET_PROXY_PORT)" "jet-ssh: port on the Jetson that leads to this computer's internet" \
+		JET_VIEW_PORT "$(JET_VIEW_PORT)" "jet-view: Foxglove port on this computer, not the simulator's, so both can run" \
 		SHA "$(SHA)" "jet-build, jet-push, jet-deploy: a commit; empty = the main that the last jet-build or git fetch saw" \
 		JET_SERIAL "$(JET_SERIAL)" "jet-serial: the Jetson's serial port; found when unset"
 	@printf "\nDefaults for this checkout: local.mk (see local.mk.example). Details: \033[4mscripts/sim/README.md\033[0m, docs/software/simulator.md, docs/software/jetson.md\n\n"
@@ -149,8 +151,8 @@ jet-status: ## Show what works on the running car: nodes, gamepad, sensors and t
 jet-clock: ## Set the Jetson's clock from this computer (it can restart in 1970 without internet)
 	$(JET_SSH) -t $(JET_HOST) "sudo date -s @$$(date +%s)"
 
-jet-view: ## Show the running car in Foxglove: sensors, who drives, speed, steering. Starts and stops nothing there
-	@JET_HOST="$(JET_HOST)" bash scripts/jetson/view.sh $(JET_SSH)
+jet-view: ## Show the running car in Foxglove: sensors, who drives, speed, steering. Starts and stops nothing there [JET_VIEW_PORT]
+	@JET_HOST="$(JET_HOST)" FOXGLOVE_PORT="$(JET_VIEW_PORT)" bash scripts/jetson/view.sh $(JET_SSH)
 
 jet-serial: ## Log in over the USB serial port, when SSH is down [JET_SERIAL]
 	@test -n "$(JET_SERIAL)" || { echo "no serial port found: is the Jetson on, and its USB-C port connected?" >&2; exit 1; }

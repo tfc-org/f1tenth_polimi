@@ -4,10 +4,10 @@ set -euo pipefail
 
 # shellcheck source=../sim/.utils/common.sh
 source "$(dirname "$0")/../sim/.utils/common.sh"
-port=${FOXGLOVE_PORT:-8765}
+port=$FOXGLOVE_PORT   # JET_VIEW_PORT, from the Makefile
 
 if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
-    echo "Port $port is taken on this computer, by the simulator? Stop it (make stop), or: FOXGLOVE_PORT=8766 make jet-view" >&2
+    echo "Port $port is taken on this computer, by another make jet-view? Stop it, or: make jet-view JET_VIEW_PORT=8763" >&2
     exit 1
 fi
 

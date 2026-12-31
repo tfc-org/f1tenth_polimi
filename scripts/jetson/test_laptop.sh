@@ -169,8 +169,8 @@ t "  act on the bringup only" logged 'docker compose stop bringup'
 t "make: status" make -s jet-status >"$T/out" 2>&1
 t "  asks the running bringup" logged 'polimi_bringup car_status'
 t "  starts and stops nothing" fails logged 'docker compose [urs]'   # up, restart, stop
-view() { : >"$T/log"; FOXGLOVE=0 FOXGLOVE_PORT=48765 make -s jet-view >"$T/out" 2>&1; }
+view() { : >"$T/log"; FOXGLOVE=0 FOXGLOVE_PORT=48765 make -s jet-view JET_VIEW_PORT=48764 >"$T/out" 2>&1; }
 t "make: view" view
-t "  only opens the tunnel" logged '-L localhost:48765:127.0.0.1:8765'
+t "  only opens the tunnel, on its own port, not the simulator's" logged '-L localhost:48764:127.0.0.1:8765'
 t "  starts and stops nothing" fails logged 'docker'
 echo "all passed"
