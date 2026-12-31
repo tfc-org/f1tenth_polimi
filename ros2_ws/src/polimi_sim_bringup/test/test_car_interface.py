@@ -70,7 +70,8 @@ def _layout_topics() -> set[str]:
 def test_the_layout_is_read() -> None:
     assert {'/scan', '/ego_robot_description', '/camera/color/image_raw/compressed', '/odom', '/diagnostics'} <= _layout_topics()
     layout = json.loads(LAYOUT.read_text())
-    assert set(re.findall(r'\w+!\w+', json.dumps(layout['layout']))) == set(layout['configById'])
+    placed = [layout['layout'], *(panel.get('tabs') for panel in layout['configById'].values())]
+    assert set(re.findall(r'\w+!\w+', json.dumps(placed))) == set(layout['configById'])
 
 
 @pytest.fixture
