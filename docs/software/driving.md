@@ -9,7 +9,7 @@ Every command goes through the stack's mux ([`mux.yaml`](../../ros2_ws/config/ca
 | Input | Topic | Priority | From |
 |---|---|---|---|
 | Gamepad | `/manual/joy/drive` | 100 | `joy_shaper`, from `/joy` ([Gamepad](#gamepad)) |
-| Keyboard, Foxglove | `/manual/key/drive` | 90 | `teleop_bridge`, from `/cmd_vel` |
+| Keyboard, Foxglove | `/manual/key/drive` | 99 | `teleop_bridge`, from `/cmd_vel` |
 | Autonomy | `/auto/drive` | 10 | the stack |
 
 - An input wins while its messages arrive and drops 0.2 s after the last one.
@@ -36,7 +36,7 @@ Game style, like most driving games. `joy_shaper` turns each `/joy` into one dri
 
 - Live: `ros2 param set /joy_shaper max_speed 3.0` (also `max_reverse`, `max_steer`, `steer_deadzone`, `steer_expo`; out-of-range values are refused). It lasts until the node restarts. For good: edit [`joy_shaper.yaml`](../../ros2_ws/config/car/joy_shaper.yaml), then `make jet-sync jet-start` for the car. Write speeds with a decimal point, `3.0`: a wrong value stops the launch and is named. The car's ceiling is 5.0 m/s (`top_speed_mps` in `joy_shaper.yaml`; the VESC's `speed_max` allows about 5.04 m/s).
 - A trigger drives only after it has once been seen released: SDL can report a trigger at half travel before its first event.
-- **The emergency stop is the gamepad's, not the car's:** it holds speed 0 only while the pad keeps sending. Pad lost (or `make joy` stopped): the mux drops the gamepad after 0.2 s, and autonomy (`/auto/drive`) could drive again. The stop that also holds without the gamepad, `/emergency_command`, is planned (`TDD_F1tenth` DEC-22, plan step 3).
+- **The emergency stop is the gamepad's, not the car's:** it holds speed 0 only while the pad keeps sending. Pad lost (or `make joy` stopped): the mux drops the gamepad after 0.2 s, and autonomy (`/auto/drive`) could drive again. The stop that also holds without the gamepad, `/emergency/drive`, is planned (`TDD_F1tenth` DEC-22, plan step 3).
 - **While the pad is connected, neither the keyboard nor autonomy can drive:** with no trigger pressed the pad sends speed 0 at priority 100, whatever button is held. That speed 0 is all that holds autonomy back until `/auto/lock` is built (`TDD_F1tenth` DEC-22). To drive with the keyboard or try a controller, disconnect the pad (in the simulator: stop `make joy`).
 - Pad lost (or `make joy` stopped): nothing is sent, `/joy` stops, the mux drops the input after 0.2 s and the car stops. Nothing repeats the last command.
 
