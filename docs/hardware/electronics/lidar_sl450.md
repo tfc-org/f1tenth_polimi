@@ -70,4 +70,4 @@ Measured on the bench on 24 December 2026, with `orbbec_camera` 2.10.7 and firmw
 ## Mounting
 
 - Bottom: two M3 holes (7 mm of thread) and two locating holes (6 mm). Side: two more M3 holes. A shock-absorbing base is supplied.
-- The bracket is still to design: [wiring and power, P13](wiring_issues.md#p13-platform-deck-and-mounts-are-not-in-the-bom).
+- The bracket is decided, not drawn yet: [wiring and power, P13](wiring_issues.md#p13-base-and-brackets-decided-not-drawn-yet).

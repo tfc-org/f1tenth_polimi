@@ -2,7 +2,7 @@
 
 Only what is still open. A solved problem is removed from here, and this file goes when the last one is solved. What stays true is in [LiDAR](lidar_sl450.md), [Powerboard](powerboard.md) and [Jetson](../../software/jetson.md).
 
-Checked claim by claim against the sources on 21 and 22 December 2026, updated on 24 December 2026.
+Checked claim by claim against the sources on 21 and 22 December 2026, updated on 31 December 2026.
 
 ## How to read this document
 
@@ -21,7 +21,7 @@ Checked claim by claim against the sources on 21 and 22 December 2026, updated o
 | P06 | LiPo voltage alarm and VESC cut-off | CAR | Medium: the alarm is required |
 | P07 | The charger has no EC5 lead | CAR | Medium |
 | P09 | Wi-Fi and antennas: the Superbat antennas do not fit | BOTH | Medium |
-| P13 | Platform deck and mounts are not in the BOM | CAR | High |
+| P13 | Base and brackets: decided, not drawn yet | CAR | High |
 | P15 | Battery fit and retention | CAR | Medium |
 
 Solved and removed (the BOM's notes still name some; the full text is in git, commit `2ed5d25`):
@@ -83,7 +83,7 @@ Solved and removed (the BOM's notes still name some; the full text is in git, co
 
 Then set SW1 to **VJACK**: SW1 connects either J9 or J10 to the board, SW2 is power on/off (**verified**, schematic sheet 2 and manual). Check the polarity of every end with the multimeter before connecting, then J7 (19 V) before the Jetson.
 
-**To buy.** EC5 and XT90 connectors, the 5.5×2.5 plug with leads, 12 AWG and 18 AWG silicone wire, heat-shrink.
+**To buy.** EC5 and XT90 connectors, the 5.5×2.5 plug with leads, 12 AWG and 18 AWG silicone wire. The team has the heat-shrink.
 
 **To fetch from the lab.** Soldering iron, multimeter.
 
@@ -178,19 +178,19 @@ The powerboard's J8 ("Balancing Leads") only repeats the four pins of J9 (**veri
 
 ---
 
-## P13. Platform deck and mounts are not in the BOM
+## P13. Base and brackets: decided, not drawn yet
 
-**In general, car only.** Without the platform deck and brackets the car cannot be assembled, ever. Nothing to do with the test at home.
+**In general, car only.** Without the platform deck (our base) and the brackets the car cannot be assembled, ever. Nothing to do with the test at home.
 
-**Difference from RoboRacer.** The guide mounts the VESC, the Jetson, the powerboard and the LiDAR on a laser-cut **Platform Deck** ("The Platform Deck is the laser cut piece"), with 25 mm standoffs and M3/M5 screws; the files are in a [Google Drive folder](https://drive.google.com/drive/u/1/folders/1o3jRww0UwfmjTBDACD8qu7SDabRzpr5g) (**verified**, chassis page). The deck stands on 45 mm M3 standoffs screwed into the chassis (TDD, chassis study; the BOM has 10, 6 needed). In the repo `hardware/cad/` is empty and the BOM has neither the platform deck nor the LiDAR and camera brackets. The BOM rows "6mm hex 14mm M3 standoffs" and "6mm hex 25mm M3 standoffs" shared one merged quantity, price and link: a YIXISI 140-piece M3 brass assortment with 5, 10, 15 and 20 mm spacers (+ 3 mm thread): **no 25 mm and no 14 mm** (**verified**, [Amazon listing](https://www.amazon.it/dp/B0942SBCCY)). Team decision (21 Dec): the kit covers both, with 15 mm spacers in place of 14 mm and a 20 mm + 5 mm stack for each 25 mm; the BOM note says so.
+**Difference from RoboRacer.** The guide mounts the VESC, the Jetson, the powerboard and the LiDAR on a laser-cut **Platform Deck** ("The Platform Deck is the laser cut piece"), with 25 mm standoffs and M3/M5 screws; the files are in a [Google Drive folder](https://drive.google.com/drive/u/1/folders/1o3jRww0UwfmjTBDACD8qu7SDabRzpr5g) (**verified**, chassis page). The deck stands on 45 mm M3 standoffs screwed into the chassis (TDD, chassis study; the BOM has 10, 6 needed). In the repo `docs/hardware/cad/` is empty and the BOM has neither the platform deck nor the LiDAR and camera brackets. The BOM rows "6mm hex 14mm M3 standoffs" and "6mm hex 25mm M3 standoffs" shared one merged quantity, price and link: a YIXISI 140-piece M3 brass assortment with 5, 10, 15 and 20 mm spacers (+ 3 mm thread): **no 25 mm and no 14 mm** (**verified**, [Amazon listing](https://www.amazon.it/dp/B0942SBCCY)). Team decision (21 Dec): the kit covers both, with 15 mm spacers in place of 14 mm and a 20 mm + 5 mm stack for each 25 mm; the BOM note says so.
 
-**Why it is a problem.** Without the deck, no part has a place on the car. The Rally VXL is not the Slash: the chassis 7422's hole pattern is to check on the real part (TDD). Brackets for the SL450 and the Gemini are not planned. The SL450 has two M3 holes with 7 mm of thread and two 6 mm locating holes on its bottom, two more M3 holes on its side, and comes with "a matching shock-absorbing base" (**verified**, datasheet sections 3.1 and 3.3).
+**Why it is a problem.** Without the deck, no part has a place on the car. The Rally VXL is not the Slash: the chassis 7422's hole pattern is to check on the real part (TDD). The SL450 has two M3 holes with 7 mm of thread and two 6 mm locating holes on its bottom, two more M3 holes on its side, and comes with "a matching shock-absorbing base" (**verified**, datasheet sections 3.1 and 3.3).
 
 **Scope.** [CAR].
 
-**How to fix it.** Test-fit the battery first (P15): it sets the deck's height. Then decide whether to laser-cut or 3D-print the platform deck (the guide links the files). Standoffs come from the kit: 15 mm for the 14 mm ones, 20 + 5 mm male-female stacked for the 25 mm ones. Design the SL450 bracket around its shock-absorbing base and the two bottom M3 holes.
+**How to fix it.** Test-fit the battery first (P15): it sets the deck's height. Then draw our own base, decided on 31 December: a flat plate, printed in filament to check every hole on the chassis, then laser-cut in 3 mm aluminium from the same drawing. The LiDAR and the camera get a printed bracket each, on slots of the base (`TDD_F1tenth`, Base and brackets). Standoffs come from the kit: 15 mm for the 14 mm ones, 20 + 5 mm male-female stacked for the 25 mm ones. Design the SL450 bracket around its shock-absorbing base and the two bottom M3 holes.
 
-**To buy.** Material for the platform deck.
+**To buy.** The aluminium base, cut to our drawing, after the printed one fits.
 
 **To fetch from the lab.** M3/M5 screw kits, standoffs, the chassis and the Traxxas.
 
@@ -211,7 +211,7 @@ The powerboard's J8 ("Balancing Leads") only repeats the four pins of J9 (**veri
 
 **How to fix it.** Put the pack in the chassis with the 45 mm standoffs on, and measure the space left, **before cutting the deck** (P13). Hold it with a strap. If it does not fit: taller standoffs, or a pack about 25 mm tall.
 
-**To buy.** A battery strap.
+**To buy.** A battery strap. The team has none; the alternative is a holder on the base.
 
 **To fetch from the lab.** The chassis, a battery, the 45 mm standoffs.
 
@@ -221,14 +221,14 @@ The powerboard's J8 ("Balancing Leads") only repeats the four pins of J9 (**veri
 
 ## Must buy
 
-Each item has its own row in `master_bom.xlsx`, under "To buy (not ordered yet)", except the heat-shrink, the battery strap and the deck material, which the team left out. [CAR] unless marked.
+Each item has its own row in `master_bom.xlsx`, under "To buy (not ordered yet)", except the battery strap and the base. [CAR] unless marked.
 
 - **LiDAR power cable:** 1N5822 Schottky diodes, if not fitted yet. The XT30 pairs in the BOM are not needed: XT60 is fitted. [P01]
-- **Y cable:** EC5 connector, XT90 female, right-angle 5.5×2.5 plug with leads, 12 AWG and 18 AWG silicone wire, heat-shrink. [P04] Check the connector genders on the battery and the VESC first.
+- **Y cable:** EC5 connector, XT90 female, right-angle 5.5×2.5 plug with leads, 12 AWG and 18 AWG silicone wire. The team has the heat-shrink. [P04] Check the connector genders on the battery and the VESC first.
 - **Two in-line fuse holders**, with a 60 A and a 5 A fuse. [P05]
 - **3S LiPo voltage alarm.** [P06]
-- **Battery strap.** [P15]
-- **Material for the platform deck**, after the test-fit. [P13, P15]
+- **Battery strap**, unless the base holds the pack. [P15]
+- **The aluminium base**, cut after the test-fit and the printed check. [P13, P15]
 - **Short cables for the car:** 0.25 m Ethernet, 0.3 m micro-USB (VESC). The 1–3 m ones in the BOM suit the bench.
 
 ## Already ordered

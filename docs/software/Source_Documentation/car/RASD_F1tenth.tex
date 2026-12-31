@@ -161,7 +161,7 @@ Maintainer & Our team, later another team & Builds the images, keeps the forks i
 \begin{takeaway}
 \textbf{UC-003 --- Drive laps on the saved track}\\
 \textbf{Actor:} Operator\\
-\textbf{Precondition:} a saved map with its track (UC-001), the car in that room, LiDAR and wheel odometry working\\
+\textbf{Precondition:} a saved map with its track (UC-001), the car in that room, on the track and facing the direction of the laps, LiDAR and wheel odometry working\\
 \textbf{Main flow:} 1.~the stack loads the map and finds the car's pose in it by itself; only if several poses fit equally well, the Operator chooses one in the live view; 2.~Operator chooses LAPS; 3.~presses A; 4.~the path follower drives along the saved track\\
 \textbf{Postcondition:} full laps without leaving the lines, until the Operator stops the car. If the saved track has a hole, the car stops there
 \end{takeaway}
@@ -266,14 +266,14 @@ FR-MOD-007 & An emergency stop, or the loss of the joystick, shall stop the car 
 FR-MOD-008 & The stack shall publish the current mode and the state of the run (waiting for A, running, paused), so that they can be displayed and recorded. & V1 & D \\
 FR-MOD-009 & When the operator drives during a run, by joystick or keyboard, LAPS shall change to DRIVE. MAPPING shall stay in MAPPING: SLAM keeps mapping and the automatic lines wait for A. Letting go shall never make the car drive by itself: only A does. & V1 & D \\
 FR-MOD-010 & The run's buttons shall be: A, start and pause; X, end and save the map; Y held for 5\,s, a new empty map, on which the car waits for A. X and Y shall work only in MAPPING. The buttons and the holding time are settings. & V1 & D \\
-FR-MOD-011 & In LAPS, A shall start the run and pause it. It shall be refused while the car is not localized, the scan does not fit the map, or the LiDAR or the wheel odometry is silent. & V1 & D \\
+FR-MOD-011 & In LAPS, A shall start the run and pause it. It shall be refused while the car is not localized, the scan does not fit the map, or the LiDAR, the wheel odometry or AEB is silent. It is not refused far from the track or facing the wrong way: placing the car is the Operator's task (UC-003; 31 Dec 2026). & V1 & D \\
 \bottomrule
 \end{tabularx}
 
 \paragraph{Live view (VIW)}
 \begin{tabularx}{\textwidth}{Q}
 \reqhead
-FR-VIW-001 & A laptop shall be able to show the running car live: laser scan, camera image, IMU, the map while SLAM builds it, the floor picture as it grows, the track found in it and the floor still missing, the car's pose and whether it is localized, the path it follows and whether the track closes, the mode and the state of the run, and which sensors are alive. & V1 & D \\
+FR-VIW-001 & A laptop shall be able to show the running car live: laser scan, camera image, IMU, the map while SLAM builds it, the floor picture as it grows, the track found in it, in V1b the floor still missing, the car's pose and whether it is localized, the path it follows and whether the track closes, the mode and the state of the run, and whether the LiDAR, the wheel odometry or AEB is silent. & V1 & D \\
 FR-VIW-002 & The live view shall only show: it shall not send commands to the car, and opening or closing it shall not start or stop anything on the car. One exception: choosing the car's pose when several fit about equally well (FR-LOC-002). & V1 & D \\
 \bottomrule
 \end{tabularx}
@@ -284,10 +284,10 @@ FR-VIW-002 & The live view shall only show: it shall not send commands to the ca
 FR-SAF-001 & A person with the joystick shall always be able to override the autonomy: the joystick has priority over \code{/auto/drive}. & V1 & S \\
 FR-SAF-002 & An emergency stop shall stop the car whatever is driving, and hold until the operator clears it, also when the joystick is lost. RB sets it and LB clears it (settings). & V1 & S, D \\
 FR-SAF-003 & The autonomy shall drive only in LAPS (or FR-MOD-006), and only after the operator presses A. The operator holds no button for it (no deadman, 29 Dec 2026): the car drives until A pauses it, the IDLE button, the emergency stop, the loss of the joystick, AEB, a takeover, or FR-SAF-006 and 007, so the operator keeps a finger on the emergency stop (OI-09). & V1 & S, C, D \\
-FR-SAF-004 & Automatic emergency braking (AEB) shall stop the autonomy's commands when the time to collision computed from the LiDAR falls under a threshold. It does not brake a person: whoever drives by joystick or keyboard keeps control and can drive the car away. & V1 & S, D \\
+FR-SAF-004 & Automatic emergency braking (AEB) shall stop the autonomy's commands when the time to collision computed from the LiDAR falls under a threshold \tbd, set from the braking measured on the car (\code{TDD\_F1tenth} T-25). It does not brake a person: whoever drives by joystick or keyboard keeps control and can drive the car away. When AEB itself stops working, the car shall stop driving by itself (FR-SAF-007). & V1 & S, D \\
 FR-SAF-005 & Each command input shall time out: a source that stops sending loses control of the car. & V1 & C \\
 FR-SAF-006 & While the car drives by itself, an uncertain pose shall first cap its speed, over a first limit, and then stop it, over a second one. The cap ends by itself when the pose is good again. After a stop the car searches its pose (FR-LOC-002) and the run waits for A; meanwhile a person can drive the car (FR-SAF-001). In V1 the uncertainty is that of AMCL, which grows when the scan stops fitting the map. In V2 it is that of the fused pose, the one the car drives on (FR-ADV-011), and nothing else: a source that gives wrong poses is rejected by the filter, so it no longer corrects the pose and the uncertainty grows (\code{TDD\_F1tenth} DEC-23). Limits \tbd, set from the errors measured in the simulator. & V1 & D \\
-FR-SAF-007 & When the LiDAR or the wheel odometry goes silent, the car shall stop driving by itself. The joystick keeps working as long as the VESC does. When the sensor is back, the car shall be localized again before A is accepted. The camera and its IMU may be missing (FR-LOC-004). & V1 & D \\
+FR-SAF-007 & When the LiDAR, the wheel odometry or AEB goes silent, the car shall stop driving by itself. The joystick keeps working as long as the VESC does. When the sensor is back, the car shall be localized again before A is accepted. The camera and its IMU may be missing (FR-LOC-004). & V1 & D \\
 \bottomrule
 \end{tabularx}
 
@@ -441,6 +441,7 @@ Leaving the lines is judged by the people watching: nothing in software measures
 Hardware selection & Sep 2026 & 7 Oct 2026 (BOM) \\
 Simulator on Humble & Oct 2026 & done \\
 Jazzy migration (OI-13) & Nov 2026 & 9 Nov 2026 \\
+Car built & when the parts are ordered \tbd & before V1's first measurement on the car \\
 Base platform (V1) & after the migration & before the summer school \\
 Automatic mapping (V1b) & after V1 runs & before the summer school \\
 Advanced topic (V2), final delivery & after V1b & before the summer school \\
@@ -458,7 +459,6 @@ The summer school is the one mandatory deadline: everything above is done before
 \hd{Risk} & \hd{Prob.} & \hd{Impact} & \hd{Mitigation} \\
 \midrule
 \endhead
-Chassis is end of life, low stock & Medium & High & Several retailers in the BOM; Plan B parts list in \code{TDD\_F1tenth}, Hardware Selection (H) \\
 Glare or floor reflections hide the tape & Medium & High & Early bags of the real tape from the camera, replayed into line detection (\code{TDD\_Gym}); method choice OI-06; global-shutter camera \\
 Symmetric rectangular room confuses localization & Medium & Medium & The whole-map search reports every pose that fits about equally well, and the operator chooses one (FR-LOC-002) \\
 People or moved furniture change the room after mapping & High & Medium & Re-map on site (A-001); a scan that no longer fits makes the pose uncertain, which caps the speed and then stops the car (FR-SAF-006); with option B the tape still holds the lateral position and the heading, so the car drives on for longer, with its speed capped \\
@@ -485,7 +485,7 @@ Decisions and checks the requirements leave open, folded from the scope with the
 \midrule
 \endhead
 OI-05 & [DECIDE] Form of the PID. A PID on the lateral error alone oscillates as speed rises. & Lateral and heading error with a look-ahead point (Stanley-like); Pure Pursuit as the drop-in for higher speed. To be decided in the simulator, with the forms tried on the same track (29 Dec 2026). \textbf{Input from the course slides} (5\_Control, 29 to 36; kinematic model, small angles): from the steering to the lateral error the car is a double integrator, $V^2/(L s^2)$ at the rear axle, our \code{base\_link}, so a P on that error has no phase margin. The error at a look-ahead point, $e_{la} = e + d_{la}\Delta\psi$, adds a zero. With $d_{la} = k_d V$ and $k_p = k_p^* L/V^2$ the loop is $k_p^*(1 + k_d s)/s^2$ at every speed: $\omega_n = \sqrt{k_p^*}$, $\zeta = k_d\sqrt{k_p^*}/2$. Two additions: a lower limit on $V$ in $k_p$, and the feedforward $\delta = L\kappa$, without which a curve leaves the error $\kappa V^2/k_p^*$. The servo's delay limits $k_p^*$ (\code{TDD\_F1tenth} T-24). & FR-PTH-001 \\
-OI-06 & [DECIDE] Line detection method. & (a) Image space: colour threshold, bird's-eye view, sliding windows, polynomial fit (the classic exercise 2). (b) Floor points: segment the tape, project the pixels onto the floor, fit the lines there, in \code{base\_link} (FR-LIN-002). (c) A learned segmentation, only if thresholds fail on the real floor; it can run on the Orin's GPU (C-024). Hard cases for all: hairpins with three or four lines in view, one line in view, glare. First data: bags of the real tape from the camera. The floor picture is already seen from above, so there (a) needs no bird's-eye view. To be decided later (29 Dec 2026). \textbf{Input from the course slides} (Vision part 2, 24 to 48): undistort, region of interest, bird's-eye view, then segmentation by gradient and threshold rather than by brightness alone, and RANSAC against outliers. To pick only good points at least once with probability $p$, when a fraction $w$ of the points is good, takes $\log(1-p)/\log(1-w^n)$ tries, $n$ points each. With $p = 0.99$ and $w = 0.5$: 16 for a line ($n = 2$), 35 for an arc ($n = 3$), which a curve needs. In V2 the pose needs the points and not the fitted line (\code{TDD\_F1tenth} DEC-24), so there RANSAC only drops wrong points. & FR-LIN-001, FR-LIN-002, FR-MAP-003 \\
+OI-06 & [DECIDE] Line detection method. & (a) Image space: colour threshold, bird's-eye view, sliding windows, polynomial fit (the classic exercise 2). (b) Floor points: segment the tape, project the pixels onto the floor, fit the lines there, in \code{base\_link} (FR-LIN-002). (c) A learned segmentation, only if thresholds fail on the real floor; it can run on the Orin's GPU (C-024). Hard cases for all: hairpins with three or four lines in view, one line in view, glare. First data: bags of the real tape from the camera. The floor picture is already seen from above, so there (a) needs no bird's-eye view. To be decided later (29 Dec 2026). \textbf{Input from the course slides} (Vision part 2, 24 to 48): undistort, region of interest, bird's-eye view, then segmentation by gradient and threshold rather than by brightness alone, and RANSAC against outliers. To pick only good points at least once with probability $p$, when a fraction $w$ of the points is good, takes $\log(1-p)/\log(1-w^n)$ tries, $n$ points each. With $p = 0.99$ and $w = 0.5$: 17 for a line ($n = 2$), 35 for an arc ($n = 3$), which a curve needs. In V2 the pose needs the points and not the fitted line (\code{TDD\_F1tenth} DEC-24), so there RANSAC only drops wrong points. & FR-LIN-001, FR-LIN-002, FR-MAP-003 \\
 OI-09 & [VERIFY] How the locks of \code{ackermann\_mux} behave. & The design is settled: \code{TDD\_F1tenth} DEC-22. To confirm in the simulator, read in the mux source (13 Dec 2026): a lock masks the inputs below its priority while its message is true or, with a timeout set, while it is silent; with no timeout, a dead lock publisher leaves the last state. & FR-SAF-002, FR-SAF-003, FR-MOD \\
 \bottomrule
 \end{tabularx}
@@ -532,7 +532,7 @@ OI-14 & Buttons: ``-'' for IDLE, ``+'' for the mode, LB clears the emergency sto
 \begin{enumerate}
   \item Project scope, 21 Oct 2026: \code{docs/scope.md} at commit \code{425ee04}, folded into this document and removed.
   \item Hardware studies (LiDAR 23 Sep, chassis 24 Sep, camera 7 Oct 2026): folded into \code{TDD\_F1tenth}, Hardware Selection.
-  \item \code{docs/hardware/bom/master\_bom.xlsx}, updated 7 Oct 2026.
+  \item \code{docs/hardware/bom/master\_bom.xlsx}, updated 22 Dec 2026.
   \item \code{TDD\_F1tenth}, the design that refines these requirements.
 \end{enumerate}
 

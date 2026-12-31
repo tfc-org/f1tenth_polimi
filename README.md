@@ -12,7 +12,7 @@ F1TENTH is a 1/10-scale autonomous racing platform: a modified RC car with onboa
 
 Our course setup is not a standard F1TENTH track: the car races in a room on a track drawn with tape on the floor. See the [requirements (RASD)](docs/software/PDF_Documentation/car/.RASD_F1tenth.latest.pdf).
 
-> 🚧 Work in progress: the hardware is still being selected and the car is not built. Meanwhile the software is developed against the simulator.
+> 🚧 Work in progress: the hardware is chosen and most of it has arrived, but the car is not built yet. Meanwhile the software is developed against the simulator.
 
 ## Hardware
 

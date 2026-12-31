@@ -18,6 +18,8 @@ Every command goes through the stack's mux ([`mux.yaml`](../../ros2_ws/config/ca
 
 **Operating modes are planned, not built:** IDLE at start, then MAPPING, DRIVE and LAPS, changed with a button (`RASD_F1tenth`, FR-MOD). Until then nothing below depends on a mode.
 
+**Before pressing A in LAPS (planned):** put the car on the track, facing the direction of the laps. **Nothing checks it:** from far away or facing the wrong way A is accepted too, and the car crosses the room or turns around by itself to reach the track.
+
 ## Gamepad
 
 Game style, like most driving games. `joy_shaper` turns each `/joy` into one driving command on `/manual/joy/drive` ([`joy_shaper.yaml`](../../ros2_ws/config/car/joy_shaper.yaml)). On the car `/joy` comes from `joy_node`, through `joy_remap`; in the simulator `make joy` sends it from the host ([Drive (gamepad)](simulator.md#drive-gamepad)).
