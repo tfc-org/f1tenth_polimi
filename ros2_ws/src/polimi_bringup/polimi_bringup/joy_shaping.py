@@ -82,6 +82,7 @@ class Shaper:
         self._armed = dict.fromkeys(('drive_forward', 'brake_and_reverse'), False)
         self._last_dpad = dict.fromkeys(('change_speed_limit', 'change_steering_limit'), 0.0)
         self._last_joy = 0.0
+        self._steering = 0.0
 
     def limits(self, axes: Sequence[float], p: Mapping[str, float]) -> dict[str, float]:
         """max_speed and max_steer after the D-pad."""
@@ -94,10 +95,15 @@ class Shaper:
     def command(self, axes: Sequence[float], buttons: Sequence[int], p: Mapping[str, float], now_s: float) -> Command:
         if now_s - self._last_joy > LOST_S:
             self._release_first()   # it may be another pad
+            self._steering = 0.0    # something else may have driven since
         self._last_joy = now_s
         self._update_stop(self._button(buttons, 'emergency_stop'), self._button(buttons, 'clear_emergency_stop'))
         throttle, brake = self._trigger(axes, 'drive_forward'), self._trigger(axes, 'brake_and_reverse')
-        return STOP if self.stopped else drive(throttle, brake, self._axis(axes, 'steer'), p)
+        if self.stopped:
+            return Command(0.0, self._steering)   # straight wheels would take a car braking in a curve off the track
+        command = drive(throttle, brake, self._axis(axes, 'steer'), p)
+        self._steering = command.steering
+        return command
 
     def _update_stop(self, stop: bool, clear: bool) -> None:
         """Only a new press clears: a hand that squeezes both bumpers and lets go of the stop first does not."""
