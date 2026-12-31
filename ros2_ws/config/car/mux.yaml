@@ -11,10 +11,10 @@ ackermann_mux:
         timeout : 0.2
         priority: 10
       keyboard:
-        topic   : teleop_key
+        topic   : keyboard/drive
         timeout : 0.2
         priority: 90
       joystick:
-        topic   : teleop
+        topic   : joy/drive
         timeout : 0.2
         priority: 100

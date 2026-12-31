@@ -1,4 +1,4 @@
-"""/joy to /teleop, the same on the car and in the simulator: the gamepad's driving command, one for each /joy."""
+"""/joy to /joy/drive, the same on the car and in the simulator: the gamepad's driving command, one for each /joy."""
 from __future__ import annotations
 
 import time
@@ -26,7 +26,7 @@ class JoyShaper(Node):
         config_dir: str = self.declare_parameter('config_dir', Parameter.Type.STRING).value
         self._controls = c = controls(config_dir)
         self._shaper = Shaper(positions(c, joy_reference(config_dir)))
-        self._pub = self.create_publisher(AckermannDriveStamped, 'teleop', 1)
+        self._pub = self.create_publisher(AckermannDriveStamped, 'joy/drive', 1)
         self.create_subscription(Joy, 'joy', self._on_joy, 10)
         p = self._settings()
         self.get_logger().info(
@@ -44,7 +44,7 @@ class JoyShaper(Node):
         return SetParametersResult(successful=not problems, reason='; '.join(problems))
 
     def _on_joy(self, joy: Joy) -> None:
-        # Nothing between two /joy: when the gamepad is lost, /teleop stops and the mux drops it.
+        # Nothing between two /joy: when the gamepad is lost, /joy/drive stops and the mux drops it.
         settings = self._settings()
         limits = self._shaper.limits(joy.axes, settings)
         if changed := [Parameter(name, value=value) for name, value in limits.items() if value != settings[name]]:

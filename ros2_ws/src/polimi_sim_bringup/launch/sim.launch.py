@@ -24,8 +24,8 @@ def _setup(context: LaunchContext) -> Sequence[LaunchDescriptionEntity]:
     return [
         IncludeLaunchDescription(launch_file('polimi_bringup', 'common.launch.py'),
                                  launch_arguments=[('config_dir', LaunchConfiguration('config_dir'))]),
-        # Keyboard and Foxglove teleop enter the mux below the gamepad, which owns /teleop as on the car.
-        IncludeLaunchDescription(launch_file('polimi_sim', 'sim_car.launch.py'), launch_arguments=[('teleop_topic', 'teleop_key')]),
+        # Keyboard and Foxglove teleop enter the mux below the gamepad, which owns /joy/drive as on the car.
+        IncludeLaunchDescription(launch_file('polimi_sim', 'sim_car.launch.py'), launch_arguments=[('teleop_topic', 'keyboard/drive')]),
         Node(package='polimi_sim_bringup', executable='joy_udp', name='joy_udp', parameters=[{'port': port}], output='screen'),
     ]
 

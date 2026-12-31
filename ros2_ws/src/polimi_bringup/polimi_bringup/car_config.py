@@ -112,10 +112,10 @@ def mux_file(config_dir: str) -> str:
             raise RuntimeError(f'{path}: {name}: timeout must be above 0, with a decimal point, like 0.2, not {timeout}')
         if type(priority) is not int or not 1 <= priority <= 255:
             raise RuntimeError(f'{path}: {name}: priority must be a whole number from 1 to 255, not {priority}')
-    gamepad = [priority for topic, _, priority in rows.values() if topic == 'teleop']
-    others = [priority for topic, _, priority in rows.values() if topic != 'teleop']
+    gamepad = [priority for topic, _, priority in rows.values() if topic == 'joy/drive']
+    others = [priority for topic, _, priority in rows.values() if topic != 'joy/drive']
     if len(gamepad) != 1 or gamepad[0] <= max(others, default=0):
-        raise RuntimeError(f'{path}: the gamepad (topic teleop) must be there once, with the highest priority')
+        raise RuntimeError(f'{path}: the gamepad (topic joy/drive) must be there once, with the highest priority')
     return path
 
 

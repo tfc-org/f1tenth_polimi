@@ -21,7 +21,7 @@ MUX: NodeId = {'package': 'ackermann_mux', 'executable': 'ackermann_mux', 'name'
 # Car only: joy_node -> /joy_raw, the pad's own numbers -> joy_remap -> /joy, joy_reference.yaml's.
 JOY_REMAP: NodeId = {'package': 'polimi_bringup', 'executable': 'joy_remap', 'name': 'joy_remap'}
 JOY_RAW = ('joy', 'joy_raw')
-# Common layer: /joy -> joy_shaper -> /teleop, on the car and in the simulator.
+# Common layer: /joy -> joy_shaper -> /joy/drive, on the car and in the simulator.
 JOY_SHAPER: NodeId = {'package': 'polimi_bringup', 'executable': 'joy_shaper', 'name': 'joy_shaper'}
 # View only: loopback, and no publishing from Foxglove. Every topic, so a new one (the map, a path) needs no change here,
 # but not the raw images: one is about 70 MB/s. Their compressed twins are offered.
