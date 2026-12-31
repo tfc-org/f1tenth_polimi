@@ -231,7 +231,7 @@ It forwards the bridge's port over SSH to `ws://localhost:8764` and opens Foxglo
 | Drive | Laser, front up | `/scan` | Seen from above, 1 m grid, around `base_link`. Dots in the centre are beams with no echo (`0.0`), not obstacles |
 | | Camera | `/camera/color/image_raw/compressed` | Re-compressed for the view: do not judge rate or delay from it |
 | | Who drives | `/diagnostics` | The input the mux lets through, or NOBODY. The mux reports once a second, so it can be 1 s late |
-| | Speed and steering gauges | `/ackermann_cmd` | **What is sent to the car, not what it does.** Steering: right is positive, so the needle turns as the wheels do. Speed goes to 0 after 0.5 s without a command |
+| | Speed and steering gauges | `/ackermann_cmd` | **What is sent to the car, not what it does.** Speed starts at 0: in reverse the needle stays there, and the number next to Who drives is negative. Steering is in degrees, and a left turn moves the needle left. When commands stop, the needles stay at the last value: look at Who drives, it says NOBODY |
 | Map | Map | `/map`, `/amcl_pose`, `/scan` | Centred on the map's origin: where the car was when SLAM started. Empty until something sends the `map` frame (SLAM or localization) |
 | Graphs | Speed, steering angle | The mux's inputs, `/ackermann_cmd`, `/odom` | The measured speed is empty until the VESC joins the bringup |
 | | IMU turning speed | `/camera/gyro_accel/sample` | In the camera's axes |
@@ -240,7 +240,7 @@ It forwards the bridge's port over SSH to `ws://localhost:8764` and opens Foxglo
 
 - **Empty panels are for parts not built yet:** they fill when their topic appears, without a new import.
 - **The car's shape is not shown yet:** both 3D views have a layer for it on `/robot_description`, which nothing sends. Its meshes also need `assets` in the bridge's `capabilities` (`FOXGLOVE_VIEW` in `polimi_bringup/selection.py`).
-- **Who drives and the gauges** come from two small scripts in the layout, `who_drives` and `command`.
+- **Who drives** comes from a small script in the layout, `who_drives`. The gauges read `/ackermann_cmd` directly.
 
 - **Other topics:** every topic on the car is offered, so a new one (the map while SLAM builds it, the localized pose, a path) needs only a panel or a tick in the 3D panel. Only the raw images are left out: one is about 70 MB/s.
 - **View only:** the bridge listens on the Jetson's `127.0.0.1`, and Foxglove cannot publish.
