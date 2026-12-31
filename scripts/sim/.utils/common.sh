@@ -35,14 +35,9 @@ open_foxglove() {
     fi
 }
 
-# Map of the running simulator, empty if it is not running: simcar (sim.launch.py) or the bare sim_car.launch.py.
-running_map() {
-    docker compose exec -T "$SERVICE" pgrep -af 'sim.launch.py|sim_car.launch.py' 2>/dev/null \
-        | grep -o 'map:=[^ ]*' | head -n 1 | cut -d= -f2 || true
-}
-
+# simcar (sim.launch.py) or the bare sim_car.launch.py.
 require_sim() {
-    if [ -z "$(running_map)" ]; then
+    if ! docker compose exec -T "$SERVICE" pgrep -f 'sim.launch.py|sim_car.launch.py' > /dev/null 2>&1; then
         echo "The simulator is not running. Start it with scripts/sim/start.real.sh or start.ideal.sh." >&2
         exit 1
     fi
