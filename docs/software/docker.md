@@ -146,7 +146,7 @@ Two containers run on it, from the same image. Both start by themselves after a 
 - **Log:** `docker compose logs -f bringup`, in `~/f1tenth` on the Jetson.
 - **To run a driver by hand**, `make jet-stop` first: two drivers cannot share a sensor.
 
-**Who can reach the car's ROS graph.** `jet` uses host networking, and Zenoh ignores `ROS_DOMAIN_ID`, so a router listening on every interface would let anyone on the car's Wi-Fi publish `/drive`. The router therefore listens on `127.0.0.1:7447` only, and the car's nodes connect to it there.
+**Who can reach the car's ROS graph.** `jet` uses host networking, and Zenoh ignores `ROS_DOMAIN_ID`, so a router listening on every interface would let anyone on the car's Wi-Fi publish `/auto/drive`. The router therefore listens on `127.0.0.1:7447` only, and the car's nodes connect to it there.
 
 - **Laptop link (optional):** set `ZENOH_LAPTOP_LINK` in `.env` to the car's IPv4 address on that link (e.g. `192.168.50.1`) and recreate the container: `docker compose up -d --force-recreate jet`. The router then also listens on `<address>:7447`. Empty turns it off again. Anyone on that link can join the graph, so use a link only the team's laptops reach.
 - On the laptop, point the router at the car: `docker compose exec arm bash -c "pkill rmw_zenohd; ZENOH_CONFIG_OVERRIDE='connect/endpoints=[\"tcp/192.168.50.1:7447\"]' ros2 run rmw_zenoh_cpp rmw_zenohd"`, then RViz and `ros2 topic list` see the car.

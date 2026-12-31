@@ -27,7 +27,7 @@ docker compose exec arm bash -c "source /etc/bashrc_polimi && simcar levine idea
 
 - From the host, the same in one line each: `bash scripts/sim/start.real.sh`, `start.ideal.sh`, `start.teleop.sh`, `reset.sh`, `stop.sh` (see [scripts/sim](../../scripts/sim/README.md)), or `make sim`, `make sim MODE=truth` (scan on the map), `make sim MODE=ideal`, `make teleop`, `make reset`, `make stop`, `make shell` from the root `Makefile`. Per-checkout defaults go in `local.mk` (see `local.mk.example`).
 - `simcar [map] [launch args]` is a shell function from `docker/ros/bashrc_polimi`. `map` is a file name in `sim/maps/` (ours or the defaults, below). It runs `ros2 launch polimi_sim_bringup sim.launch.py` with `config_dir:=~/ws/config`; the rest passes through to `polimi_sim`'s `sim_car.launch.py`.
-- The car only moves when commanded (teleop or `/drive`).
+- The car only moves when commanded (teleop or `/auto/drive`).
 - Stop: `Ctrl-C`.
 
 ## Configs
@@ -179,7 +179,7 @@ Foxglove's **Pose estimate** with our layout publishes on `/sim/initialpose`: it
 
 ## Topics
 
-The stack uses only `/scan`, `/odom`, the camera topics, TF `odom → base_link → laser`, and publishes `/drive`; never `ego_racecar/*`, `/ego_racecar/odom`, `/sim/*` or the `sim_world` frame, which are the ground truth and the simulator's controls. The full list is in `TDD_Gym`.
+The stack uses only `/scan`, `/odom`, the camera topics, TF `odom → base_link → laser`, and publishes `/auto/drive`; never `ego_racecar/*`, `/ego_racecar/odom`, `/sim/*` or the `sim_world` frame, which are the ground truth and the simulator's controls. The full list is in `TDD_Gym`.
 
 ## RViz (optional, via noVNC)
 
