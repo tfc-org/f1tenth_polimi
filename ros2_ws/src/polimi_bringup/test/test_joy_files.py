@@ -67,9 +67,9 @@ def test_a_wrong_joy_node_file_stops(config: pathlib.Path, old: str, new: str, m
 
 
 @pytest.mark.parametrize(('old', 'new', 'message'), [
-    ('priority: 90', 'priority: 100', 'the gamepad .topic joy/drive. must be there once, with the highest priority'),
+    ('priority: 90', 'priority: 100', 'the gamepad .topic manual/joy/drive. must be there once, with the highest priority'),
     ('priority: 10$', 'priority: 200', 'the highest priority'),
-    ('topic   : joy/drive$', 'topic   : joy/drve', 'the highest priority'),
+    ('topic   : manual/joy/drive$', 'topic   : manual/joy/drve', 'the highest priority'),
     ('priority: 100', 'priority: 300', 'joystick: priority must be a whole number from 1 to 255, not 300'),
     ('priority: 10$', 'priority: 0', 'navigation: priority must be a whole number from 1 to 255, not 0'),
     (r'timeout : 0.2\n        priority: 100', 'timeout : 0.0\n        priority: 100', 'joystick: timeout must be above 0'),
@@ -86,7 +86,7 @@ def test_a_wrong_mux_file_stops(config: pathlib.Path, old: str, new: str, messag
 def test_the_mux_has_the_three_inputs() -> None:
     topics = yaml.safe_load((CAR / 'mux.yaml').read_text())['ackermann_mux']['ros__parameters']['topics']
     assert topics == {
-        'navigation': {'topic': 'drive', 'timeout': 0.2, 'priority': 10},
-        'keyboard': {'topic': 'keyboard/drive', 'timeout': 0.2, 'priority': 90},
-        'joystick': {'topic': 'joy/drive', 'timeout': 0.2, 'priority': 100},
+        'navigation': {'topic': 'auto/drive', 'timeout': 0.2, 'priority': 10},
+        'keyboard': {'topic': 'manual/key/drive', 'timeout': 0.2, 'priority': 90},
+        'joystick': {'topic': 'manual/joy/drive', 'timeout': 0.2, 'priority': 100},
     }

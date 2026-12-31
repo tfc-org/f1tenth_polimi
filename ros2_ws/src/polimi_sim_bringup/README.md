@@ -13,7 +13,7 @@ ros2 launch polimi_sim_bringup sim.launch.py [map:=demo_room] [any sim_car.launc
 | Starts | From |
 |---|---|
 | The driving stack, the same as on the car | `polimi_bringup`'s `common.launch.py` |
-| The simulated hardware: gym, sensor and motor models, transforms, Foxglove | `polimi_sim`'s `sim_car.launch.py`, with `teleop_topic:=keyboard/drive`, so the keyboard goes through the mux |
+| The simulated hardware: gym, sensor and motor models, transforms, Foxglove | `polimi_sim`'s `sim_car.launch.py`, with `teleop_topic:=manual/key/drive`, so the keyboard goes through the mux |
 | `joy_udp`, in place of the car's `joy_node` and `joy_remap` | This package |
 
 - `config_dir` is `~/ws/config` unless given: the car's measured files. Every other argument (`map`, `ideal`, `camera`, `debug_map_to_odom`, ...) passes through. `--show-args` lists only `config_dir`, so see `ros2 launch polimi_sim sim_car.launch.py --show-args`.

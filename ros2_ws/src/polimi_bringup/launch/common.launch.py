@@ -1,5 +1,5 @@
 """The common layer: the same nodes on the car and in the simulator (TDD_F1tenth DEC-03): the mux, and
-joy_shaper, from /joy to /joy/drive. Safety joins it with DEC-22."""
+joy_shaper, from /joy to /manual/joy/drive. Safety joins it with DEC-22."""
 from __future__ import annotations
 
 import os
