@@ -18,9 +18,6 @@ class Command(NamedTuple):
     steering: float   # rad, positive to the left
 
 
-STOP = Command(0.0, 0.0)
-
-
 def setting_problems(p: Mapping[str, Any]) -> list[str]:
     """What is wrong with these settings, at the start and in ros2 param set."""
     rules = (
@@ -60,7 +57,8 @@ def pressed(trigger: float) -> float:
 
 def drive(throttle: float, brake: float, stick: float, p: Mapping[str, float]) -> Command:
     """RT is forward up to max_speed. LT brakes RT's speed, down to 0 when fully pressed; with RT released it reverses up to
-    max_reverse. The stick steers up to max_steer of full lock. Both triggers released: speed 0 and straight wheels."""
+    max_reverse. The stick steers up to max_steer of full lock. Both triggers released: speed 0, and the stick
+    still steers."""
     # A released trigger may still read a little travel: without the threshold LT would never reverse.
     threshold = max(RELEASED, p['enable_threshold'])
     if throttle > threshold:
@@ -68,7 +66,7 @@ def drive(throttle: float, brake: float, stick: float, p: Mapping[str, float]) -
     elif brake > threshold:
         speed = -p['max_reverse'] * brake
     else:
-        return STOP
+        speed = 0.0
     return Command(speed, steer(stick, p['steer_deadzone'], p['steer_expo']) * p['max_steer'] * p['full_lock_rad'])
 
 
