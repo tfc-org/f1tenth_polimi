@@ -5,11 +5,11 @@
 #   topics:
 #     emergency: {topic: emergency/drive, timeout: 0.2, priority: 200}  # joy_shaper: speed 0 while the RB stop is on
 #     system:    {topic: system/drive,    timeout: 0.2, priority: 150}  # mode node: speed 0 in IDLE and after a run
-#     aeb:       {topic: aeb/drive,       timeout: 0.2, priority: 50}   # AEB: speed 0 for an obstacle
-#     safety:    {topic: safety/drive,    timeout: 0.2, priority: 30}   # safety node: /drive capped, or speed 0
+#     aeb:       {topic: aeb/stop,        timeout: 0.2, priority: 50}   # AEB: speed 0 for an obstacle
+#     safety:    {topic: safety/drive,    timeout: 0.2, priority: 30}   # safety node: /drive with the speed capped
 #   locks: a closed one blocks what is strictly below it
 #     autonomy:  {topic: autonomy/lock,   timeout: 0.2, priority: 40}   # mode node: closed when no run is on
-#     safety:    {topic: safety/lock,     timeout: 0.2, priority: 30}   # safety node: closed when it is not safe
+#     safety:    {topic: safety/lock,     timeout: 0.2, priority: 40}   # safety node: closed when it is not safe
 # The top key is the node's name: common.launch.py starts it as ackermann_mux, or no parameter loads.
 ackermann_mux:
   ros__parameters:
