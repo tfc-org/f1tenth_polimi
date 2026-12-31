@@ -8,7 +8,7 @@
 #     aeb:       {topic: aeb/drive,       timeout: 0.2, priority: 50}   # AEB: speed 0 for an obstacle
 #     safety:    {topic: safety/drive,    timeout: 0.2, priority: 30}   # safety node: /drive capped, or speed 0
 #   locks: a closed one blocks what is strictly below it
-#     mode:      {topic: mode/lock,       timeout: 0.2, priority: 40}   # mode node: closed when no run is on
+#     autonomy:  {topic: autonomy/lock,   timeout: 0.2, priority: 40}   # mode node: closed when no run is on
 #     safety:    {topic: safety/lock,     timeout: 0.2, priority: 30}   # safety node: closed when it is not safe
 # The top key is the node's name: common.launch.py starts it as ackermann_mux, or no parameter loads.
 ackermann_mux:
