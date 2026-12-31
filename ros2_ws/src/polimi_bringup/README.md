@@ -30,7 +30,7 @@ Only `/ackermann_cmd` goes from the stack to the hardware; every other row comes
 |---|---|---|---|
 | `/ackermann_cmd` | `AckermannDriveStamped` | `ackermann_to_vesc`, planned | `actuation_model` |
 | `/manual/key/drive` | `AckermannDriveStamped` | none by default (keyboard teleop over the laptop link) | `teleop_bridge` (keyboard, Foxglove) |
-| `/joy`, numbers in [`joy_reference.yaml`](../../config/car/joy_reference.yaml) | `Joy` | `joy_node`, then `joy_remap` | `joy_udp`, from `make joy` on the host (T-01) |
+| `/joy`, numbers in [`joy_reference.yaml`](../../config/car/joy_reference.yaml) | `Joy` | `joy_node`, then `joy_remap` | `joy_udp`, from `make joy` on the host |
 | `/scan`, frame `laser`; SL450: front at 180°, no echo is `0.0` | `LaserScan` | `orbbec_camera` LiDAR | `lidar_model` |
 | `/odom` | `Odometry` | `vesc_to_odom`, planned | `odom_model` |
 | TF `odom → base_link` | TF | `vesc_to_odom`, planned | `odom_model` |
@@ -59,12 +59,12 @@ The shaping is input logic, not driving logic: it lives here so the car and the 
 | Input | Topic | Priority | Timeout |
 |---|---|---|---|
 | `joystick` | `/manual/joy/drive` | 100 | 0.2 s |
-| `keyboard` | `/manual/key/drive` | 90 | 0.2 s |
+| `keyboard` | `/manual/key/drive` | 99 | 0.2 s |
 | `navigation` | `/auto/drive` | 10 | 0.2 s |
 
 The mux publishes `/ackermann_cmd`. The launch stops if the gamepad does not have the highest priority, or if a timeout is 0: for the mux that means none, and a lost gamepad would keep control. Hold teleop to drive: it wins while it sends, and the input drops 0.2 s after the last message. `joystick` and `navigation` keep `f1tenth_stack`'s values; `keyboard` is ours, below the gamepad so the gamepad always takes over.
 
-With a gamepad connected neither the keyboard nor autonomy can drive: [Driving](../../../docs/software/driving.md#gamepad), also for the buttons. The two stops above the gamepad, the AEB input and `/auto/lock` (`TDD_F1tenth` DEC-22) join `mux.yaml` and this layer with the safety step (`TDD_F1tenth` plan step 3).
+With a gamepad connected neither the keyboard nor autonomy can drive: [Driving](../../../docs/software/driving.md#gamepad), also for the buttons. The two stops above the gamepad, the AEB input, `/auto/lock` and the safety node's inputs (`TDD_F1tenth` DEC-22, DEC-25) join `mux.yaml` and this layer with the safety step (`TDD_F1tenth` plan step 3).
 
 ## Tests
 
