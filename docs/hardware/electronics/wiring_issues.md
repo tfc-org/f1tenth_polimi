@@ -131,6 +131,7 @@ Set the VESC's **battery current limit to 40 A** in VESC Tool, so that normal dr
 1. VESC Tool: battery cut-off start **10.2 V**, end **9.6 V**.
 2. A 3S buzzer on the battery's balance plug, set to **3.5 V per cell**. When it sounds, stop and unplug the battery.
 3. Unplug the battery after every use.
+4. Planned: the stack stops the car when the VESC reads less than 10.5 V for 3 s (`TDD_F1tenth` DEC-28). It stops only the car: the Jetson and the LiDAR go on draining the pack, so the buzzer stays required.
 
 The powerboard's J8 ("Balancing Leads") only repeats the four pins of J9 (**verified**, schematic sheet 2). With the battery on J10 it carries nothing, so the buzzer goes on the balance plug itself.
 
