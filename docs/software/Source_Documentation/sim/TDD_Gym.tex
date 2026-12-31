@@ -94,7 +94,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
      -3.3/imu/{\code{/camera/gyro\_accel/sample}}/built,
      -4.4/stf/{static TF \code{base\_link}\arrowto\\\code{laser}, \code{camera\_link}}/built,
      -5.5/joy/{\code{/joy} (modes, e-stop)}/built,
-     -6.6/tel/{\code{/teleop\_key} (keyboard, 90)}/built,
+     -6.6/tel/{\code{/teleop\_key} (keyboard, 99)}/built,
      -7.7/ack/{\code{/ackermann\_cmd}}/built} {
     \node[port, \s] (p\n) at (8.6,\y) {\t};
   }
@@ -180,7 +180,7 @@ Truth: \code{/ego\_racecar/odom}, TF \code{sim\_world}\arrowto\\\code{ego\_racec
   \draw[http] (lid.east) -- (scan.west);
   \draw[http] (odo.east) -- (odom.west);
   \draw[http] (mux.west) -- node[lbl, above] {\code{/ackermann}} node[lbl, below] {\code{\_cmd}} (act.east);
-  \draw[http] (tel.north) -- node[lbl, right] {\code{/teleop\_key} (90)} (tel.north |- mux.south);
+  \draw[http] (tel.north) -- node[lbl, right] {\code{/teleop\_key} (99)} (tel.north |- mux.south);
   \draw[http] (joy.east) -| node[lbl, left, pos=0.75] {\code{/teleop} (100)} ([xshift=-0.7cm]mux.south);
   \node[lbl, anchor=east] (udp) at (6.0,-1.95) {UDP, \code{make joy}};
   \draw[http] (udp.east) -- (joy.west);
@@ -458,7 +458,7 @@ The stack may use \code{/scan}, \code{/odom}, the camera and IMU topics, TF \cod
 \code{/camera/color/}\allowbreak\code{image\_raw/compressed} & \code{CompressedImage}, preview & out, only while subscribed \\
 \code{/drive} & \code{AckermannDriveStamped} & in, autonomy, mux priority 10 \\
 \code{/teleop} & \code{AckermannDriveStamped} & in, mux priority 100, from the stack's \code{joy\_shaper} (common layer, on \code{/joy}) \\
-\code{/teleop\_key} & \code{AckermannDriveStamped} & in, mux priority 90, from \code{teleop\_bridge} \\
+\code{/teleop\_key} & \code{AckermannDriveStamped} & in, mux priority 99, from \code{teleop\_bridge} \\
 \code{/joy} & \code{Joy} & in, from \code{joy\_udp} (a gamepad on the host, UDP port 8770) \\
 \code{/cmd\_vel} & \code{Twist} & in, teleop \\
 \code{/initialpose} & \code{PoseWithCovarianceStamped} & in, AMCL's, as on the car; the gym listens on \code{/sim/initialpose} \\
