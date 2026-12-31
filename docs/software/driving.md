@@ -28,7 +28,7 @@ Game style, like most driving games. `joy_shaper` turns each `/joy` into one dri
 | **LT** (analog) | **With RT pressed: brake.** Half LT halves the speed, full LT is speed 0, and it never reverses. **With RT released: reverse**, up to 1.0 m/s (`max_reverse`). So full LT held while RT is let go starts to reverse |
 | **Left stick** left / right | Steering: 0.05 deadzone, expo 0.6 (about 0.12 of the lock at a third of the stick instead of 0.26), up to the steering limit |
 | Release both triggers | Speed 0 and straight wheels |
-| **RB** | **Emergency stop**, latched: speed 0 and steering 0 at the gamepad's priority 100, whatever the triggers do. The sim log prints `EMERGENCY STOP` |
+| **RB** | **Emergency stop**, latched: speed 0 at the gamepad's priority 100, whatever the triggers do. The wheels keep the last steering, so a car braking in a curve stays in it; the stick does nothing until the stop is cleared. The sim log prints `EMERGENCY STOP` |
 | **LB** | Clears the emergency stop, on a new press with RB released: an LB already held does nothing. Release the triggers before driving again: a trigger held through the reset does nothing |
 | **D-pad up / down** | Speed limit ±0.5 m/s per press, 0.5 to 5.0 m/s; the log prints `max speed 3.0 m/s` |
 | **D-pad right / left** | Steering limit ±10% of full lock (0.34 rad) per press, 10% to 100% (start 100%); the log prints `max steer 80% of full lock` |

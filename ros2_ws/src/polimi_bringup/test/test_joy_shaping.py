@@ -133,6 +133,21 @@ def test_the_stop_holds_until_the_clear_button_whatever_the_triggers_do() -> Non
     assert pad.send(rt=1.0).speed == pytest.approx(2.5)
 
 
+def test_the_stop_keeps_the_last_steering() -> None:
+    pad = Pad()
+    turning = pad.send(rt=1.0, left_x=1.0).steering
+    assert turning == pytest.approx(0.34)
+    for command in (pad.send(RB, rt=1.0, left_x=-1.0), pad.send(rt=1.0), pad.send(left_x=-1.0)):
+        assert command == Command(0.0, turning)
+    assert pad.send(LB) == STOP
+
+
+def test_the_stop_does_not_use_a_steering_from_before_a_gap_in_joy() -> None:
+    pad = Pad()
+    pad.send(rt=1.0, left_x=1.0)
+    assert pad.send(RB, after_s=5.0) == STOP
+
+
 def test_the_stop_holds_when_both_bumpers_were_pressed_and_rb_is_let_go_first() -> None:
     pad, stopped = Pad(), []
     for held in ((RB,), (RB, LB), (LB,), (), (LB,)):
