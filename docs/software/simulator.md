@@ -102,7 +102,18 @@ docker compose exec arm bash -c "source /etc/bashrc_polimi && ros2 param set /li
 
 - Browser: https://app.foxglove.dev (free account), not Safari, or the desktop app.
 - **Open connection → Foxglove WebSocket →** `ws://localhost:8765`. Another port: `FOXGLOVE_PORT=8766 make sim` (the same port inside the container; see [docker.md](docker.md)).
-- Ready-made layout: **Layouts → Import from file** → `ros2_ws/src/f1tenth_gym_ros/polimi_sim/config/foxglove/polimi_sim.json`: fixed frame `sim_world`, the gym's map on `/sim/map`, **Pose estimate** on `/sim/initialpose`. Upstream's `config/foxglove/gym_bridge_foxglove.json` still uses `map` and `/initialpose`, which the gym no longer listens to.
+- **Our layout: Layouts → Import from file** → `ros2_ws/config/sim/foxglove/simulator.json`. Import it again after it changes in the repo.
+
+  | Panel | Shows |
+  |---|---|
+  | Room | The car at its true pose, the tape and the scan. The axes `base_link` and `laser` are where the car thinks it is; they and the scan need `map → odom` (see Truth and estimate) |
+  | Speed | What the gamepad, the keyboard and autonomy ask for, what the mux sends, and the true speed |
+  | Steering | The angle sent to the car, and the front wheels' after delay, limits and offset |
+  | Odometry against truth | Position and heading error since the last reset, or since Foxglove was opened, and both speeds. A script in the layout, `odom_error`, computes the errors |
+  | Camera, Diagnostics | The simulated color image; the mux's state and which inputs it hears |
+  | Any message | `/ackermann_cmd` at first: pick another topic at its top |
+
+- Two 3D views and the gym's lap counter: `ros2_ws/src/f1tenth_gym_ros/polimi_sim/config/foxglove/polimi_sim.json`: fixed frame `sim_world`, the gym's map on `/sim/map`, **Pose estimate** on `/sim/initialpose`. Upstream's `config/foxglove/gym_bridge_foxglove.json` still uses `map` and `/initialpose`, which the gym no longer listens to.
   It shows `/scan`, which needs `map → odom` to sit on the map (see Truth and estimate).
 
 ### Truth and estimate

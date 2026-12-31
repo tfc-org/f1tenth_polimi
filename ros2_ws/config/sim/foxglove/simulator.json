@@ -1,0 +1,373 @@
+{
+  "configById": {
+    "3D!room": {
+      "layers": {
+        "grid": {
+          "visible": true,
+          "frameLocked": true,
+          "label": "Grid, 1 m",
+          "instanceId": "grid",
+          "layerId": "foxglove.Grid",
+          "size": 20,
+          "divisions": 20,
+          "lineWidth": 1,
+          "color": "#248eff30",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "order": 1
+        },
+        "car": {
+          "displayMode": "visual",
+          "showAxis": false,
+          "axisScale": 1,
+          "showOutlines": false,
+          "opacity": 1,
+          "visible": true,
+          "label": "Car (true pose)",
+          "instanceId": "car",
+          "layerId": "foxglove.Urdf",
+          "sourceType": "topic",
+          "url": "",
+          "filePath": "",
+          "parameter": "",
+          "topic": "/ego_robot_description",
+          "framePrefix": "",
+          "order": 2,
+          "fallbackColor": "#ff0000"
+        }
+      },
+      "cameraState": {
+        "perspective": true,
+        "distance": 13,
+        "phi": 5.7304686744168496e-05,
+        "thetaOffset": 0,
+        "targetOffset": [
+          4.9,
+          3.9,
+          0
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "fixedFrame": "sim_world",
+      "scene": {
+        "ignoreColladaUpAxis": true,
+        "meshUpAxis": "z_up",
+        "transforms": {
+          "visible": true,
+          "showLabel": true,
+          "labelSize": 0.1,
+          "axisScale": 0.4,
+          "lineWidth": 2
+        }
+      },
+      "transforms": {
+        "frame:sim_world": {
+          "visible": false
+        },
+        "frame:map": {
+          "visible": false
+        },
+        "frame:odom": {
+          "visible": false
+        },
+        "frame:ego_racecar/base_link": {
+          "visible": false
+        },
+        "frame:ego_racecar/laser": {
+          "visible": false
+        },
+        "frame:ego_racecar/laser_model": {
+          "visible": false
+        },
+        "frame:camera_link": {
+          "visible": false
+        },
+        "frame:camera_color_optical_frame": {
+          "visible": false
+        },
+        "frame:ego_racecar/front_left_hinge": {
+          "visible": false
+        },
+        "frame:ego_racecar/front_left_wheel": {
+          "visible": false
+        },
+        "frame:ego_racecar/front_right_hinge": {
+          "visible": false
+        },
+        "frame:ego_racecar/front_right_wheel": {
+          "visible": false
+        },
+        "frame:ego_racecar/back_left_hinge": {
+          "visible": false
+        },
+        "frame:ego_racecar/back_left_wheel": {
+          "visible": false
+        },
+        "frame:ego_racecar/back_right_hinge": {
+          "visible": false
+        },
+        "frame:ego_racecar/back_right_wheel": {
+          "visible": false
+        },
+        "frame:base_link": {
+          "visible": true
+        },
+        "frame:laser": {
+          "visible": true
+        }
+      },
+      "topics": {
+        "/sim/map": {
+          "visible": true
+        },
+        "/sim/truth/tape": {
+          "visible": true
+        },
+        "/scan": {
+          "visible": true,
+          "colorField": "range",
+          "colorMode": "gradient",
+          "colorMap": "turbo",
+          "gradient": [
+            "#ec0303ff",
+            "#12fd00ff"
+          ],
+          "pointSize": 5
+        }
+      },
+      "publish": {
+        "type": "pose_estimate",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/sim/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "imageMode": {},
+      "synchronize": false,
+      "followTf": "sim_world",
+      "foxglovePanelTitle": "Room, car, tape and scan"
+    },
+    "Image!camera": {
+      "cameraState": {},
+      "followMode": "follow-pose",
+      "scene": {},
+      "transforms": {},
+      "topics": {},
+      "layers": {},
+      "publish": {},
+      "synchronize": false,
+      "imageMode": {
+        "imageTopic": "/camera/color/image_raw/compressed"
+      },
+      "foxglovePanelTitle": "Camera"
+    },
+    "DiagnosticSummary!status": {
+      "minLevel": 0,
+      "pinnedIds": [],
+      "hardwareIdFilter": "",
+      "topicToRender": "/diagnostics",
+      "sortByLevel": true,
+      "foxglovePanelTitle": "Diagnostics"
+    },
+    "RawMessages!inspect": {
+      "topicPath": "/ackermann_cmd",
+      "diffEnabled": false,
+      "diffMethod": "custom",
+      "diffTopicPath": "",
+      "showFullMessageForDiff": false,
+      "foxglovePanelTitle": "Any message: pick a topic"
+    },
+    "Plot!speed": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/manual/joy/drive.drive.speed",
+          "enabled": true,
+          "label": "gamepad",
+          "color": "#4e98e2",
+          "id": "gamepad"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/manual/key/drive.drive.speed",
+          "enabled": true,
+          "label": "keyboard",
+          "color": "#a395e2",
+          "id": "keyboard"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/auto/drive.drive.speed",
+          "enabled": true,
+          "label": "autonomy",
+          "color": "#f5774d",
+          "id": "autonomy"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/ackermann_cmd.drive.speed",
+          "enabled": true,
+          "label": "sent to car",
+          "color": "#f7be00",
+          "id": "sent to car"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/ego_racecar/odom.twist.twist.linear.x",
+          "enabled": true,
+          "label": "true speed",
+          "color": "#5cd6a9",
+          "id": "true speed"
+        }
+      ],
+      "followingViewWidth": 20,
+      "showLegend": true,
+      "legendDisplay": "left",
+      "sidebarDimension": 170,
+      "isSynced": true,
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "foxglovePanelTitle": "Speed: who asks, and what the car does (m/s)"
+    },
+    "Plot!steering": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/ackermann_cmd.drive.steering_angle",
+          "enabled": true,
+          "label": "sent to car",
+          "color": "#f7be00",
+          "id": "sent to car"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/sim/drive.drive.steering_angle",
+          "enabled": true,
+          "label": "front wheels",
+          "color": "#5cd6a9",
+          "id": "front wheels"
+        }
+      ],
+      "followingViewWidth": 20,
+      "showLegend": true,
+      "legendDisplay": "left",
+      "sidebarDimension": 170,
+      "isSynced": true,
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "foxglovePanelTitle": "Steering angle (rad, left positive)"
+    },
+    "Plot!odometry": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/studio_script/odom_error.distance_m",
+          "enabled": true,
+          "label": "position, m",
+          "color": "#f5774d",
+          "id": "position, m"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/studio_script/odom_error.heading_deg",
+          "enabled": true,
+          "label": "heading, deg",
+          "color": "#a395e2",
+          "id": "heading, deg"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/odom.twist.twist.linear.x",
+          "enabled": true,
+          "label": "speed, est.",
+          "color": "#4e98e2",
+          "id": "speed, est."
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/ego_racecar/odom.twist.twist.linear.x",
+          "enabled": true,
+          "label": "speed, true",
+          "color": "#5cd6a9",
+          "id": "speed, true"
+        }
+      ],
+      "followingViewWidth": 20,
+      "showLegend": true,
+      "legendDisplay": "left",
+      "sidebarDimension": 170,
+      "isSynced": true,
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "foxglovePanelTitle": "Odometry against truth: errors, and speeds in m/s"
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {
+    "odom_error": {
+      "name": "odom_error",
+      "sourceCode": "// Distance and heading between the estimated pose (/odom) and the true one, from the last reset of the odometry\n// or, when Foxglove is opened later, from that moment.\ntype Pose = { x: number; y: number; yaw: number };\ntype Odometry = {\n  pose: { pose: { position: { x: number; y: number }; orientation: { x: number; y: number; z: number; w: number } } };\n};\n\nexport const inputs = [\"/odom\", \"/ego_racecar/odom\"];\nexport const output = \"/studio_script/odom_error\";\n\nlet estimate: Pose | undefined;\nlet start: { estimate: Pose; truth: Pose } | undefined;\n\nfunction read(message: Odometry): Pose {\n  const { position: p, orientation: q } = message.pose.pose;\n  return { x: p.x, y: p.y, yaw: 2 * Math.atan2(q.z, q.w) };\n}\n\n// The pose b, seen from a.\nfunction from(a: Pose, b: Pose): Pose {\n  const dx = b.x - a.x;\n  const dy = b.y - a.y;\n  const c = Math.cos(a.yaw);\n  const s = Math.sin(a.yaw);\n  return { x: c * dx + s * dy, y: c * dy - s * dx, yaw: b.yaw - a.yaw };\n}\n\nexport default function script(event: { topic: string; message: any }): { distance_m: number; heading_deg: number } | undefined {\n  const pose = read(event.message as Odometry);\n  if (event.topic === \"/odom\") {\n    estimate = pose;\n    return undefined;\n  }\n  if (!estimate) {\n    return undefined;\n  }\n  const atOrigin = estimate.x === 0 && estimate.y === 0 && estimate.yaw === 0;\n  if (!start || atOrigin) {\n    start = { estimate, truth: pose };\n  }\n  const e = from(start.estimate, estimate);\n  const t = from(start.truth, pose);\n  const heading = Math.atan2(Math.sin(e.yaw - t.yaw), Math.cos(e.yaw - t.yaw));\n  return { distance_m: Math.hypot(e.x - t.x, e.y - t.y), heading_deg: (heading * 180) / Math.PI };\n}\n"
+    }
+  },
+  "playbackConfig": {
+    "speed": 1
+  },
+  "drawerConfig": {
+    "tracks": []
+  },
+  "layout": {
+    "direction": "row",
+    "first": {
+      "direction": "column",
+      "first": "3D!room",
+      "second": {
+        "direction": "row",
+        "first": "Plot!speed",
+        "second": "Plot!steering",
+        "splitPercentage": 55
+      },
+      "splitPercentage": 66
+    },
+    "second": {
+      "direction": "column",
+      "first": "Image!camera",
+      "second": {
+        "direction": "column",
+        "first": "Plot!odometry",
+        "second": {
+          "direction": "row",
+          "first": "DiagnosticSummary!status",
+          "second": "RawMessages!inspect",
+          "splitPercentage": 50
+        },
+        "splitPercentage": 52
+      },
+      "splitPercentage": 36
+    },
+    "splitPercentage": 64
+  }
+}

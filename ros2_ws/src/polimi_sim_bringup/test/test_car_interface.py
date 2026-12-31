@@ -1,4 +1,5 @@
 """The running simulator serves the car interface as polimi_bringup's README gives it: names, types, direction, frames."""
+import json
 import os
 import pathlib
 import re
@@ -13,6 +14,7 @@ import pytest
 
 SRC = pathlib.Path(__file__).parents[2]
 README = SRC / 'polimi_bringup' / 'README.md'
+LAYOUT = SRC.parent / 'config' / 'sim' / 'foxglove' / 'simulator.json'
 START_S = 45.0
 # Its own network and ports: a simulator that already runs is not seen, and not disturbed.
 DOMAIN, JOY_PORT, FOXGLOVE_PORT = 97, 8797, 8798
@@ -57,6 +59,20 @@ def test_the_table_is_read() -> None:
     assert Frames('base_link', 'laser') in table
 
 
+def _layout_topics() -> set[str]:
+    """What the Foxglove layout reads. Its script's own topic and the click tools' topics are not the simulator's."""
+    layout = json.loads(LAYOUT.read_text())
+    panels = json.dumps([{k: v for k, v in panel.items() if k != 'publish'} for panel in layout['configById'].values()])
+    scripts = ' '.join(re.findall(r'inputs = \[.*?\]', layout['userNodes']['odom_error']['sourceCode']))
+    return {t for t in re.findall(r'"(/[\w/]+)', panels + scripts) if not t.startswith('/studio_script/')}
+
+
+def test_the_layout_is_read() -> None:
+    assert {'/scan', '/ego_robot_description', '/camera/color/image_raw/compressed', '/odom', '/diagnostics'} <= _layout_topics()
+    layout = json.loads(LAYOUT.read_text())
+    assert set(re.findall(r'\w+!\w+', json.dumps(layout['layout']))) == set(layout['configById'])
+
+
 @pytest.fixture
 def simulator(tmp_path: pathlib.Path) -> Iterator[pathlib.Path]:
     """The simulator on copies of our configs: every start draws the world's files again. Yields its log."""
@@ -84,13 +100,13 @@ def simulator(tmp_path: pathlib.Path) -> Iterator[pathlib.Path]:
                 os.killpg(launch.pid, signal.SIGKILL)
 
 
-def test_the_simulator_serves_every_row(simulator: pathlib.Path) -> None:
+def test_the_simulator_serves_every_row_and_the_layout(simulator: pathlib.Path) -> None:
     import rclpy
     from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
     from rosidl_runtime_py.utilities import get_message
     from tf2_msgs.msg import TFMessage
 
-    table = _table()
+    table, layout = _table(), _layout_topics()
     topics, frames = [r for r in table if isinstance(r, Topic)], [r for r in table if isinstance(r, Frames)]
     rclpy.init(domain_id=DOMAIN)
     try:
@@ -107,6 +123,7 @@ def test_the_simulator_serves_every_row(simulator: pathlib.Path) -> None:
         def problems() -> list[str]:
             types = dict(node.get_topic_names_and_types())
             wrong = [f'no transform {f.parent} -> {f.child}' for f in frames if f not in pairs]
+            wrong += [f'{t}: in the Foxglove layout, not in the simulator' for t in sorted(layout - set(types))]
             for t in topics:
                 ends = node.get_subscriptions_info_by_topic(t.name) if t.down else node.get_publishers_info_by_topic(t.name)
                 names = [end.node_name for end in ends if end.node_name != node.get_name()]
