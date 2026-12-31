@@ -4,13 +4,14 @@ import math
 
 import pytest
 
-from polimi_bringup.joy_shaping import STOP, Command, Shaper, drive, pressed, steer, step_limit
+from polimi_bringup.joy_shaping import Command, Shaper, drive, pressed, steer, step_limit
 
 P = {'top_speed_mps': 5.0, 'full_lock_rad': 0.34, 'max_speed': 2.5, 'speed_step': 0.5, 'max_reverse': 1.0, 'max_steer': 1.0,
      'steer_step': 0.1, 'steer_deadzone': 0.05, 'steer_expo': 0.6, 'enable_threshold': 0.05}
 AT = {'steer': 0, 'brake_and_reverse': 2, 'drive_forward': 5, 'change_steering_limit': 6, 'change_speed_limit': 7,
       'clear_emergency_stop': 4, 'emergency_stop': 5}
 LB, RB = 4, 5
+STOP = Command(0.0, 0.0)
 
 
 class Pad:
@@ -84,8 +85,9 @@ def test_a_released_rt_that_reads_a_little_travel_does_not_stop_the_reverse() ->
     assert drive(0.04, 1.0, 0.0, P).speed == pytest.approx(-1.0)
 
 
-def test_released_triggers_stop_with_straight_wheels() -> None:
-    assert drive(0.04, 0.04, 1.0, P) == STOP == (0.0, 0.0)
+def test_the_stick_steers_with_both_triggers_released() -> None:
+    assert drive(0.04, 0.04, 1.0, P) == pytest.approx((0.0, 0.34))
+    assert drive(0.0, 0.0, 0.0, P) == STOP
 
 
 def test_the_left_stick_steers_in_radians_within_max_steer_left_positive() -> None:
@@ -142,6 +144,13 @@ def test_the_stop_keeps_the_last_steering() -> None:
     assert pad.send(LB) == STOP
 
 
+def test_the_stop_keeps_the_curve_when_rt_was_let_go_first() -> None:
+    pad = Pad()
+    turning = pad.send(rt=1.0, left_x=1.0).steering
+    pad.send(left_x=1.0)
+    assert pad.send(RB) == Command(0.0, turning)
+
+
 def test_the_stop_does_not_use_a_steering_from_before_a_gap_in_joy() -> None:
     pad = Pad()
     pad.send(rt=1.0, left_x=1.0)
@@ -176,6 +185,6 @@ def test_the_dpad_moves_one_limit_per_press() -> None:
 
 def test_short_messages_read_missing_controls_as_rest() -> None:
     shaper = Shaper(AT)
-    assert shaper.command([0.5], [], P, 100.0) == STOP
+    assert shaper.command([0.5], [], P, 100.0).speed == 0.0
     assert shaper.limits([0.5], P) == {'max_speed': 2.5, 'max_steer': 1.0}
     assert math.copysign(1.0, shaper.command([], [], P, 100.1).speed) == 1.0   # 0, not -0
