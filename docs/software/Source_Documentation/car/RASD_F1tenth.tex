@@ -8,7 +8,7 @@
 \input{doc}
 \docbrand{polimi}
 
-\docsetup{Requirements Analysis and Specification Document (RASD)}{F1tenth PoliMI}{The car: base platform and advanced topic}{0.07}{F1tenth PoliMI team}
+\docsetup{Requirements Analysis and Specification Document (RASD)}{F1tenth PoliMI}{The car: base platform and advanced topic}{0.08}{F1tenth PoliMI team}
 \docclassification{Public}
 
 \begin{document}
@@ -20,6 +20,7 @@
 0.05 & 2026-11-09 & F1tenth PoliMI team & Plan review: the summer school starts in June 2027 \\
 0.06 & 2026-11-10 & F1tenth PoliMI team & Jazzy migration done (9 Nov 2026) \\
 0.07 & 2026-12-29 & F1tenth PoliMI team & Advanced topic: hybrid localization, option B (OI-01); EKF in the base platform (OI-08), localization works without the IMU or the camera (FR-LOC-004, AC-V1-05). Operating modes IDLE, DRIVE, MAPPING and LAPS (FR-MOD, OI-14) and the live view (FR-VIW); no deadman (FR-SAF-003). OI-09: today's indirect autonomy gate and how the mux locks behave. The car's hardware starts from our fork (C-022). Camera at 848\x480 and 60\,fps, measured (NFR-PER-003) \\
+0.08 & 2026-12-31 & F1tenth PoliMI team & Modes, mapping, localization and laps decided: four modes and their buttons (FR-MOD, OI-14); maps saved as one set and continued later (FR-MAP); the track comes only from the tape in the floor picture (FR-MAP-003, FR-PTH; UC-002, FR-PTH-007 and AC-V1-03 dropped); the car finds its pose by itself (FR-LOC-002, 005). Automatic mapping is phase V1b (FR-MOD-006, AC-V1-07), V2 the final delivery (FR-LIN-002, FR-ADV-012, 013, AC-V2-B). Speed limited in curves (FR-PTH-010). Joystick silent at rest (FR-DRV-002). Safety: the stop holds without the joystick, AEB brakes only the autonomy, an uncertain pose or a silent core sensor slows down or stops it (FR-SAF-002 to 007). No off-track report (FR-OFF-001). The autonomy's topic is \code{/auto/drive}. JetPack 7.2.2 (C-024); risks on grip, pitch and low objects; settled items in a table of their own \\
 }
 
 % ============================================================================
