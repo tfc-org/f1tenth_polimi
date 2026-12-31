@@ -73,11 +73,11 @@ The stack is a black box: it talks to the car and to the simulator through the s
     only/.style={svc, text width=3.0cm, minimum height=0.95cm, minimum width=3.2cm},
   ]
   % columns: car x=2.4, stack ports x=8.6, simulator x=14.8; one row per car-interface topic
-  \draw[zone=darkgray] (0.45,2.75) rectangle (4.35,-8.35);
+  \draw[zone=darkgray] (0.45,2.75) rectangle (4.35,-9.45);
   \node[zlabel=darkgray] at (0.45,2.75) {car, \code{car.launch.py} (Orin)};
-  \draw[zone=accent, solid, thick] (5.9,2.75) rectangle (11.3,-8.35);
+  \draw[zone=accent, solid, thick] (5.9,2.75) rectangle (11.3,-9.45);
   \node[zlabel=accent] at (5.9,2.75) {driving stack: a black box};
-  \draw[zone=primary] (12.85,2.75) rectangle (17.75,-8.35);
+  \draw[zone=primary] (12.85,2.75) rectangle (17.75,-9.45);
   \node[zlabel=primary] at (12.85,2.75) {simulator, \code{sim.launch.py} (Mac)};
 
   \node[font=\sffamily\scriptsize, align=center, text width=5.1cm] at (8.6,1.35) {%
@@ -93,7 +93,8 @@ The stack is a black box: it talks to the car and to the simulator through the s
      -4.4/stf/{static TF \code{base\_link}\arrowto\\\code{laser}, \code{camera\_link}}/built,
      -5.5/joy/{\code{/joy} (modes, e-stop)}/built,
      -6.6/tel/{\code{/manual/key/drive} (keyboard)}/built,
-     -7.7/ack/{\code{/ackermann\_cmd}}/built} {
+     -7.7/bat/{\code{/sensors/core} (battery voltage)}/plan,
+     -8.8/ack/{\code{/ackermann\_cmd}}/built} {
     \node[port, \s] (p\n) at (8.6,\y) {\t};
   }
 
@@ -104,7 +105,8 @@ The stack is a black box: it talks to the car and to the simulator through the s
   \node[carn] (cstf) at (2.4,-4.4) {\code{car.launch.py}};
   \node[carn] (cjoy)  at (2.4,-5.5) {\code{joy\_node}, \code{/joy\_raw},\\\code{joy\_remap}};
   \node[carn] (ctel)  at (2.4,-6.6) {none by default};
-  \node[carn, plan] (cack)  at (2.4,-7.7) {\code{ackermann\_to\_vesc}\\\arrowto\ VESC};
+  \node[carn, plan] (cbat)  at (2.4,-7.7) {\code{vesc\_driver}};
+  \node[carn, plan] (cack)  at (2.4,-8.8) {\code{ackermann\_to\_vesc}\\\arrowto\ VESC};
 
   \node[simn] (sscan) at (14.8,0.0)  {\code{lidar\_model}};
   \node[simn] (sodom) at (14.8,-1.1) {\code{odom\_model}};
@@ -113,41 +115,42 @@ The stack is a black box: it talks to the car and to the simulator through the s
   \node[simn] (sstf)  at (14.8,-4.4) {\code{sim\_car.launch.py}};
   \node[simn] (sjoy) at (14.8,-5.5) {\code{joy\_udp}, from\\\code{make joy} on the host};
   \node[simn] (stel)  at (14.8,-6.6) {\code{teleop\_bridge}};
-  \node[simn] (sack)  at (14.8,-7.7) {\code{actuation\_model}};
+  \node[simn, plan] (sbat)  at (14.8,-7.7) {\code{battery\_model}};
+  \node[simn] (sack)  at (14.8,-8.8) {\code{actuation\_model}};
 
-  \foreach \n/\s in {scan/built, odom/plan, cam/built, imu/built, stf/built, joy/built, tel/built} {
+  \foreach \n/\s in {scan/built, odom/plan, cam/built, imu/built, stf/built, joy/built, tel/built, bat/plan} {
     \draw[http, \s] (c\n.east) -- (p\n.west);
   }
-  \foreach \n/\s in {scan/built, odom/built, cam/built, imu/plan, stf/built, joy/built, tel/built} {
+  \foreach \n/\s in {scan/built, odom/built, cam/built, imu/plan, stf/built, joy/built, tel/built, bat/plan} {
     \draw[http, \s] (s\n.west) -- (p\n.east);
   }
   \draw[http, plan] (pack.west) -- (cack.east);
   \draw[http] (pack.east) -- (sack.west);
 
   % simulator only: truth and control, never read by the stack
-  \draw[zone=primary] (5.9,-9.0) rectangle (17.75,-13.35);
-  \node[zlabel=primary] at (5.9,-9.0) {simulator only: never read by the stack};
-  \node[ext, text width=3.3cm, minimum width=3.5cm, minimum height=1.25cm] (gym) at (14.8,-10.35) {\code{gym\_bridge} + f1tenth\_gym\\physics 100\,Hz,\\truth 250\,Hz};
-  \node[only] (rst) at (14.8,-12.45) {\code{sim\_reset}\\\code{/sim/reset}, \code{/sim/reset\_pose}};
-  \node[only] (mps) at (7.6,-10.35) {\code{map\_server}\\\code{/sim/map}, frame\\\code{sim\_world}};
-  \node[only] (mon) at (7.6,-12.45) {\code{track\_monitor}\\\code{/sim/eval/*}, \code{/sim/health/*}};
-  \node[only] (wpub) at (11.2,-12.45) {\code{world\_publisher}\\\code{/sim/truth/tape}};
-  \node[only] (fox) at (11.2,-10.35) {\code{foxglove\_bridge}\\viewer, port 8765};
+  \draw[zone=primary] (5.9,-10.1) rectangle (17.75,-14.45);
+  \node[zlabel=primary] at (5.9,-10.1) {simulator only: never read by the stack};
+  \node[ext, text width=3.3cm, minimum width=3.5cm, minimum height=1.25cm] (gym) at (14.8,-11.45) {\code{gym\_bridge} + f1tenth\_gym\\physics 100\,Hz,\\truth 250\,Hz};
+  \node[only] (rst) at (14.8,-13.55) {\code{sim\_reset}\\\code{/sim/reset}, \code{/sim/reset\_pose}};
+  \node[only] (mps) at (7.6,-11.45) {\code{map\_server}\\\code{/sim/map}, frame\\\code{sim\_world}};
+  \node[only] (mon) at (7.6,-13.55) {\code{track\_monitor}\\\code{/sim/eval/*}, \code{/sim/health/*}};
+  \node[only] (wpub) at (11.2,-13.55) {\code{world\_publisher}\\\code{/sim/truth/tape}};
+  \node[only] (fox) at (11.2,-11.45) {\code{foxglove\_bridge}\\viewer, port 8765};
 
   \draw[http] (sack.south) -- node[lbl, left] {\code{/sim/drive}} (gym.north);
   \draw[http] (rst.north) -- node[lbl, left] {\code{/sim/initialpose}} (gym.south);
-  \draw[http] (gym.east) -- (17.35,-10.35) -- node[lbl, pos=0.3, fill=white, rotate=90] {truth pose} (17.35,0.0) -- (sscan.east);
+  \draw[http] (gym.east) -- (17.35,-11.45) -- node[lbl, pos=0.3, fill=white, rotate=90] {truth pose} (17.35,0.0) -- (sscan.east);
   \draw[http] (17.35,-1.1) -- (sodom.east);
   \draw[http] (17.35,-2.2) -- (scam.east);
   \draw[http, plan] (17.35,-3.3) -- (simu.east);
 
   % legend
-  \node[font=\sffamily\scriptsize\bfseries, anchor=north west] at (0.45,-9.0) {lines and borders};
-  \draw[http] (0.55,-9.65) -- (1.55,-9.65);        \node[font=\sffamily\scriptsize, anchor=west] at (1.65,-9.65) {built};
-  \draw[http, plan] (0.55,-10.15) -- (1.55,-10.15); \node[font=\sffamily\scriptsize, anchor=west] at (1.65,-10.15) {planned};
-  \node[data, minimum width=1.0cm, minimum height=0.4cm, inner sep=1pt] at (1.05,-11.3) {};
-  \node[font=\sffamily\scriptsize, anchor=west] at (1.65,-11.3) {car-interface topic};
-  \node[font=\sffamily\scriptsize, anchor=north west, text width=4.6cm, align=left] at (0.45,-11.75) {%
+  \node[font=\sffamily\scriptsize\bfseries, anchor=north west] at (0.45,-10.1) {lines and borders};
+  \draw[http] (0.55,-10.75) -- (1.55,-10.75);        \node[font=\sffamily\scriptsize, anchor=west] at (1.65,-10.75) {built};
+  \draw[http, plan] (0.55,-11.25) -- (1.55,-11.25); \node[font=\sffamily\scriptsize, anchor=west] at (1.65,-11.25) {planned};
+  \node[data, minimum width=1.0cm, minimum height=0.4cm, inner sep=1pt] at (1.05,-12.4) {};
+  \node[font=\sffamily\scriptsize, anchor=west] at (1.65,-12.4) {car-interface topic};
+  \node[font=\sffamily\scriptsize, anchor=north west, text width=4.6cm, align=left] at (0.45,-12.85) {%
     Same names, types and frames on both sides.\\
     Bag replay adds \code{/clock}, \code{use\_sim\_time}.\\
 Truth: \code{/ego\_racecar/odom}, TF \code{sim\_world}\arrowto\\\code{ego\_racecar/base\_link}; all \code{/sim/*}.};
@@ -202,6 +205,7 @@ f1tenth\_gym & Physics: single-track model, collisions, ray caster & Python API 
 \code{gym\_bridge} (f1tenth\_gym\_ros) & Runs the gym in ROS; truth pose and map & \code{/sim/drive}, \code{/sim/initialpose} \arrowto\ truth TF, \code{/ego\_racecar/odom}, \code{/sim/map}, \code{/sim/scan\_unused} \\
 \code{lidar\_model} & The SL450 as a rotating sensor with its errors & truth pose \arrowto\ \code{/scan} \\
 \code{odom\_model} & The car's \code{vesc\_to\_odom}, drift included & truth pose, \code{/sim/steering\_command} \arrowto\ \code{/odom}, TF \code{odom}\arrowto\code{base\_link} \\
+\code{battery\_model} \planned & Not \code{polimi\_sim}'s: from \code{polimi\_sim\_bringup}. The battery voltage as \code{vesc\_driver} reports it, to test the battery stop (\code{TDD\_F1tenth} DEC-28). It is set by hand, with a live parameter, \code{battery\_volts}: 12.6 at start, from 6 to 12.6. The range is declared, so a tool can draw it as a slider; whether Foxglove's Parameters panel does is to check [VERIFY]. The other fields of the message stay 0 & \code{battery\_volts} \arrowto\ \code{/sensors/core}, 50\,Hz \\
 \code{actuation\_model} & The VESC and servo: delays, rates, limits, timeout & \code{/ackermann\_cmd} \arrowto\ \code{/sim/drive}, \code{/sim/steering\_command} \\
 \code{teleop\_bridge} & Keyboard and Foxglove teleop & \code{/cmd\_vel} \arrowto\ \code{teleop\_topic}: \code{/manual/key/drive} into the stack's mux under \code{simcar}, \code{/ackermann\_cmd} alone \\
 \code{ackermann\_mux} & Not the simulator's: \code{polimi\_bringup}'s common layer, which \code{sim.launch.py} starts too (DEC-09) & \code{/manual/joy/drive}, \code{/manual/key/drive}, \code{/auto/drive} \arrowto\ \code{/ackermann\_cmd} \\
@@ -452,6 +456,7 @@ The stack may use \code{/scan}, \code{/odom}, the camera and IMU topics, TF \cod
 \endhead
 \code{/scan} & \code{LaserScan}, frame \code{laser}, 40\,Hz & out, \code{lidar\_model} \\
 \code{/odom} & \code{Odometry}, frame \code{odom}, 50\,Hz & out, \code{odom\_model} \\
+\code{/sensors/core} \planned & \code{vesc\_msgs/VescStateStamped}, 50\,Hz; only the battery voltage is filled & out, \code{battery\_model} \\
 \code{/camera/color/image\_raw}, \code{camera\_info} & \code{Image} \code{rgb8}, \code{CameraInfo}; 60\,Hz, the car's mode & out, \code{camera\_model} (or the bag, \planned) \\
 \code{/camera/color/}\allowbreak\code{image\_raw/compressed} & \code{CompressedImage}, preview & out, only while subscribed \\
 \code{/auto/drive} & \code{AckermannDriveStamped} & in, autonomy. The priorities on the mux are in \code{TDD\_F1tenth}, Command path \\
@@ -481,7 +486,7 @@ Every pose the simulator takes or gives (\code{sx}, \code{sy}, \code{stheta}, \c
 \hd{Requirement} & \hd{Component(s)} & \hd{Test(s)} \\
 \midrule
 \code{FR-SIM-001} & model nodes, camera model, configs (DEC-01, DEC-02, DEC-11); IMU model planned (S-12) & \code{ros2 topic info} and \code{tf2\_echo} against the car interface \\
-\code{FR-SIM-002} & mux, \code{actuation\_model} timeouts; the stops, \code{/auto/lock} and AEB with \code{TDD\_F1tenth} DEC-22, the safety node with DEC-25 & AC-V1-04 in the simulator \\
+\code{FR-SIM-002} & mux, \code{actuation\_model} timeouts; the stops, \code{/auto/lock} and AEB with \code{TDD\_F1tenth} DEC-22, the safety node with DEC-25, the battery stop with DEC-28 and \code{battery\_model} & AC-V1-04 in the simulator \\
 \code{FR-SIM-003} & two frame trees, \code{/sim} namespace (DEC-04, DEC-10) & no stack node subscribes to \code{ego\_racecar/*}, \code{/sim/*} or looks up \code{sim\_world} \\
 \code{NFR-POR-001} & \code{arm} and \code{x86} images & the same \code{simcar} on both \\
 \code{FR-LIN-001}, \code{002} & \code{camera\_model}, bag replay, \code{track\_monitor} & the saved track, and in V2 the lines of each image, against the tape with \code{render}; bags of the real tape \\
@@ -525,6 +530,7 @@ By design, also after the planned work:
   \item The camera draws flat-shaded polygons: no noise, blur, latency or dropped frames, no lighting beyond simple shading, no shadows or glare, no auto-exposure; the floor is one colour unless a photo is used; large overlapping objects can be drawn in the wrong order. No IR, depth or point cloud.
   \item A replayed bag is open loop: the frames do not follow the simulated car, so they test detection only, and they have no truth to score against.
   \item No body pitch or roll, pitch until S-10: the camera pose is the static mount, and the LiDAR stays a planar slice at the nominal laser height.
+  \item The battery does not run down and its voltage does not drop when the motor pulls: it is the value that was set.
   \item No IMU until S-12. The camera's intrinsics are our camera's, its mount is nominal until measured.
 \end{itemize}
 

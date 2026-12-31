@@ -207,7 +207,7 @@ def test_the_layout_shows_what_the_car_publishes() -> None:
     read = re.findall(r'"(/[\w/]+)', json.dumps(panels) + ''.join(inputs))
     topics = {t.removesuffix('/compressed') for t in read}
     made_here = {script['sourceCode'].split('output = "')[1].split('"')[0] for script in layout['userNodes'].values()}
-    planned = {'/map', '/amcl_pose', '/robot_description', '/sensors/core', '/system/mode', '/system/run_state'}
+    planned = {'/map', '/amcl_pose', '/robot_description', '/system/mode', '/system/run_state'}
     assert topics - named - made_here == planned | {'/diagnostics'}
 
 
