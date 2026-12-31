@@ -264,7 +264,7 @@
       ]
     },
     "RawMessages!command": {
-      "topicPath": "/studio_script/command",
+      "topicPath": "/ackermann_cmd.drive",
       "diffEnabled": false,
       "diffMethod": "custom",
       "diffTopicPath": "",
@@ -273,8 +273,8 @@
       "fontSize": 16
     },
     "Gauge!speed": {
-      "path": "/studio_script/command.speed_mps",
-      "minValue": -1,
+      "path": "/ackermann_cmd.drive.speed",
+      "minValue": 0,
       "maxValue": 5,
       "colorMode": "gradient",
       "colorMap": "red-yellow-green",
@@ -286,7 +286,7 @@
       "foxglovePanelTitle": "Speed sent, m/s"
     },
     "Gauge!steering": {
-      "path": "/studio_script/command.steering_right_deg",
+      "path": "/ackermann_cmd.drive.steering_angle.degrees().negative()",
       "minValue": -20,
       "maxValue": 20,
       "colorMode": "gradient",
@@ -634,10 +634,6 @@
     "who_drives": {
       "name": "who_drives",
       "sourceCode": "// The input the mux lets through, from its own report (once a second): the highest priority among those it does not mask.\n// A silent input and one behind a closed lock are masked.\nexport const inputs = [\"/diagnostics\"];\nexport const output = \"/studio_script/who_drives\";\n\nexport default function script(event: { message: any }): { input: string } | undefined {\n  for (const status of event.message.status) {\n    if (!status.name.startsWith(\"ackermann_mux:\")) {\n      continue;\n    }\n    let input = \"nobody\";\n    let highest = -1;\n    for (const { key, value } of status.values) {\n      const name = /^velocity topics\\.(\\w+)$/.exec(key);\n      const priority = /^\\s*unmasked .*priority #(\\d+)/.exec(value);\n      if (name && priority && Number(priority[1]) > highest) {\n        highest = Number(priority[1]);\n        input = name[1]!;\n      }\n    }\n    return { input };\n  }\n  return undefined;\n}\n"
-    },
-    "command": {
-      "name": "command",
-      "sourceCode": "// The command sent to the car, for the gauges. Steering is in degrees and right is positive, so the needle turns as the wheels do.\n// Without a command for 0.5 s the speed is 0: the scan keeps the time.\nexport const inputs = [\"/ackermann_cmd\", \"/scan\"];\nexport const output = \"/studio_script/command\";\n\nconst SILENCE_S = 0.5;\nconst round = (value: number, digits: number) => Number(value.toFixed(digits));\n\nlet last: { time: number; speed: number; steering: number } | undefined;\n\nexport default function script(event: {\n  topic: string;\n  receiveTime: { sec: number; nsec: number };\n  message: any;\n}): { speed_mps: number; steering_right_deg: number } | undefined {\n  const now = event.receiveTime.sec + event.receiveTime.nsec / 1e9;\n  if (event.topic === \"/ackermann_cmd\") {\n    const { speed, steering_angle } = event.message.drive;\n    last = { time: now, speed, steering: (-steering_angle * 180) / Math.PI };\n  } else if (last && now - last.time < SILENCE_S) {\n    return undefined;\n  } else {\n    last = { time: -Infinity, speed: 0, steering: last?.steering ?? 0 };\n  }\n  return { speed_mps: round(last.speed, 2), steering_right_deg: round(last.steering, 1) };\n}\n"
     }
   },
   "playbackConfig": {
