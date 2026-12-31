@@ -14,7 +14,7 @@ ackermann_mux:
       keyboard:
         topic   : manual/key/drive
         timeout : 0.2
-        priority: 90
+        priority: 99
       joystick:
         topic   : manual/joy/drive
         timeout : 0.2
