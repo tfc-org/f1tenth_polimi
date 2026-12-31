@@ -344,6 +344,30 @@
       "paths": [
         {
           "timestampMethod": "receiveTime",
+          "value": "/manual/joy/drive.drive.steering_angle",
+          "enabled": true,
+          "label": "joystick",
+          "color": "#4e98e2",
+          "id": "gamepad"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/manual/key/drive.drive.steering_angle",
+          "enabled": true,
+          "label": "keyboard",
+          "color": "#a395e2",
+          "id": "keyboard"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/auto/drive.drive.steering_angle",
+          "enabled": true,
+          "label": "autonomy",
+          "color": "#f5774d",
+          "id": "autonomy"
+        },
+        {
+          "timestampMethod": "receiveTime",
           "value": "/ackermann_cmd.drive.steering_angle",
           "enabled": true,
           "label": "ackermann_cmd",

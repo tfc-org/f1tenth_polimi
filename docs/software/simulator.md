@@ -108,7 +108,7 @@ docker compose exec arm bash -c "source /etc/bashrc_polimi && ros2 param set /li
   |---|---|
   | Map | The car at its true pose, the room, the tape and the scan. The axes `base_link` and `laser` are where the car thinks it is; they and the scan need `map → odom` (see Truth and estimate) |
   | Graphs: speed | What the gamepad (`joystick`), the keyboard and autonomy ask for, what the mux sends (`ackermann_cmd`), and the true speed (`truth`) |
-  | Graphs: steering | The angle the mux sends (`ackermann_cmd`), and the front wheels' after delay, limits and offset (`truth`) |
+  | Graphs: steering | The same three inputs' angle, what the mux sends (`ackermann_cmd`), and the front wheels' angle after delay, limits and offset (`truth`) |
   | Log | The messages of all nodes. It is the second tab next to Graphs |
   | Odometry against truth | Position and heading error since the last reset, or since Foxglove was opened, and both speeds. A script in the layout, `odom_error`, computes the errors |
   | Camera, Diagnostics | The simulated color image; the mux's state and which inputs it hears |
