@@ -287,8 +287,8 @@
     },
     "Gauge!steering": {
       "path": "/ackermann_cmd.drive.steering_angle.degrees().negative()",
-      "minValue": -20,
-      "maxValue": 20,
+      "minValue": -25,
+      "maxValue": 25,
       "colorMode": "gradient",
       "colorMap": "red-yellow-green",
       "gradient": [
