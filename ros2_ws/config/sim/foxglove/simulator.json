@@ -59,7 +59,15 @@
         ],
         "fovy": 45,
         "near": 0.5,
-        "far": 5000
+        "far": 5000,
+        "distance": 13,
+        "phi": 5.7304686744168496e-05,
+        "thetaOffset": 0,
+        "targetOffset": [
+          4.9,
+          3.9,
+          0
+        ]
       },
       "followMode": "follow-pose",
       "fixedFrame": "sim_world",
