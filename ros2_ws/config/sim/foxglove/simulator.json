@@ -61,7 +61,7 @@
         "near": 0.5,
         "far": 5000,
         "distance": 13,
-        "phi": 5.7304686744168496e-05,
+        "phi": 0.000057304686744168496,
         "thetaOffset": 0,
         "targetOffset": [
           4.9,
@@ -155,6 +155,12 @@
             "#12fd00ff"
           ],
           "pointSize": 5
+        },
+        "/camera/color/image_raw/compressed": {
+          "visible": false
+        },
+        "/camera/color/camera_info": {
+          "visible": false
         }
       },
       "publish": {
