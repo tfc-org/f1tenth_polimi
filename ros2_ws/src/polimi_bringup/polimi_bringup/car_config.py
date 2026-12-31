@@ -9,7 +9,7 @@ from typing import Any
 import yaml
 
 from polimi_bringup.gamepads import Numbers, load_controls, load_gamepads, load_reference, positions
-from polimi_bringup.joy_shaping import LOST_S, SETTINGS, setting_problems
+from polimi_bringup.joy_shaping import SETTINGS, setting_problems
 
 CAMERA_DRIVER = 'car/camera.yaml'
 LASER_MOUNT = 'car/laser_mount.yaml'
@@ -20,6 +20,7 @@ JOY_NODE = 'car/joy_node.yaml'
 JOY_SHAPER = 'car/joy_shaper.yaml'
 JOY_REFERENCE = 'car/joy_reference.yaml'
 MUX = 'car/mux.yaml'
+LIDAR_RATES_HZ = (15.0, 20.0, 25.0, 30.0, 40.0)   # the SL450's
 MOUNT_KEYS = ('x', 'y', 'z', 'roll', 'pitch', 'yaw')
 
 
@@ -70,8 +71,10 @@ def joy_node_values(config_dir: str) -> tuple[float, float]:
         raise RuntimeError(f'{path}: joy: ros__parameters: needs deadzone and autorepeat_rate: {ex}') from ex
     if type(deadzone) is not float or not 0.0 <= deadzone < 1.0:
         raise RuntimeError(f'{path}: deadzone must be in [0, 1), with a decimal point, like 0.01, not {deadzone}')
-    if type(rate) is not float or not rate > 1.0 / LOST_S:
-        raise RuntimeError(f'{path}: autorepeat_rate must be above {1.0 / LOST_S:.0f} Hz, with a decimal point, like 20.0, not {rate}')
+    slowest = 1.0 / gamepad_timeout(config_dir)
+    if type(rate) is not float or not rate > slowest:
+        raise RuntimeError(f'{path}: autorepeat_rate must be above {slowest:.3g} Hz (1 / the joystick timeout in {MUX}), '
+                           f'with a decimal point, like 20.0, not {rate}')
     return deadzone, rate
 
 
@@ -99,11 +102,18 @@ def joy_shaper_file(config_dir: str) -> str:
 
 
 def mux_file(config_dir: str) -> str:
-    """The gamepad has to win over every other input, and let go when it is lost: for the mux, a timeout of 0 is no timeout."""
+    gamepad_timeout(config_dir)
+    return os.path.join(config_dir, MUX)
+
+
+def gamepad_timeout(config_dir: str) -> float:
+    """How long, in s, the mux keeps the gamepad after its last message. The file is checked: the gamepad has to win over every
+    other input, and let go when it is lost: for the mux, a timeout of 0 is no timeout."""
     path = os.path.join(config_dir, MUX)
     try:
         inputs = _load(config_dir, MUX)['ackermann_mux']['ros__parameters']['topics']
-        rows = {str(name): (row['topic'], row['timeout'], row['priority']) for name, row in inputs.items()}
+        rows: dict[str, tuple[str, float, int]] = {
+            str(name): (row['topic'], row['timeout'], row['priority']) for name, row in inputs.items()}
     except (KeyError, TypeError, AttributeError) as ex:
         raise RuntimeError(f'{path}: every input under ackermann_mux: ros__parameters: topics: needs topic, timeout and '
                            f'priority: {ex}') from ex
@@ -112,21 +122,31 @@ def mux_file(config_dir: str) -> str:
             raise RuntimeError(f'{path}: {name}: timeout must be above 0, with a decimal point, like 0.2, not {timeout}')
         if type(priority) is not int or not 1 <= priority <= 255:
             raise RuntimeError(f'{path}: {name}: priority must be a whole number from 1 to 255, not {priority}')
-    gamepad = [priority for topic, _, priority in rows.values() if topic == 'manual/joy/drive']
+    gamepad = [(timeout, priority) for topic, timeout, priority in rows.values() if topic == 'manual/joy/drive']
     others = [priority for topic, _, priority in rows.values() if topic != 'manual/joy/drive']
-    if len(gamepad) != 1 or gamepad[0] <= max(others, default=0):
+    if len(gamepad) != 1 or gamepad[0][1] <= max(others, default=0):
         raise RuntimeError(f'{path}: the gamepad (topic manual/joy/drive) must be there once, with the highest priority')
-    return path
+    return gamepad[0][0]
+
+
+def _finite(number: float) -> float:
+    if not math.isfinite(number):
+        raise ValueError(f'{number} is not a finite number')
+    return number
 
 
 def _lidar(config_dir: str) -> tuple[str, float, float]:
     lidar = _load(config_dir, LIDAR)
     try:
-        return str(lidar['address']), float(lidar['rate_hz']), float(lidar['front_deg'])
+        address, rate, front = str(lidar['address']), float(lidar['rate_hz']), _finite(float(lidar['front_deg']))
     except KeyError as ex:
         raise RuntimeError(f'{os.path.join(config_dir, LIDAR)} has no {ex.args[0]}') from ex
     except (TypeError, ValueError) as ex:
         raise RuntimeError(f'{os.path.join(config_dir, LIDAR)}: {ex}') from ex
+    if rate not in LIDAR_RATES_HZ:
+        raise RuntimeError(f'{os.path.join(config_dir, LIDAR)}: rate_hz must be one of '
+                           f'{", ".join(f"{r:g}" for r in LIDAR_RATES_HZ)}, not {lidar["rate_hz"]}')
+    return address, rate, front
 
 
 def lidar_arguments(config_dir: str) -> dict[str, str]:
@@ -144,13 +164,20 @@ def camera_fps(config_dir: str) -> float | None:
     return float(fps) if fps else None
 
 
+def _mount(config_dir: str, name: str, key: str) -> dict[str, Any]:
+    mount = _load(config_dir, name).get(key)
+    if not isinstance(mount, dict):
+        raise RuntimeError(f'{os.path.join(config_dir, name)}: {key} needs {", ".join(MOUNT_KEYS)}')
+    return mount
+
+
 def _mount_arguments(config_dir: str, name: str, key: str, child: str, turn: float = 0.0) -> list[str]:
-    mount = _load(config_dir, name).get(key, {})
+    mount = _mount(config_dir, name, key)
     try:
-        values = {k: float(mount.get(k, 0.0)) if k in ('roll', 'pitch') else float(mount[k]) for k in MOUNT_KEYS}
+        values = {k: _finite(float(mount.get(k, 0.0) if k in ('roll', 'pitch') else mount[k])) for k in MOUNT_KEYS}
     except KeyError as ex:
         raise RuntimeError(f'{os.path.join(config_dir, name)}: {key} has no {ex.args[0]}') from ex
-    except ValueError as ex:
+    except (TypeError, ValueError) as ex:
         raise RuntimeError(f'{os.path.join(config_dir, name)}: {key}: {ex}') from ex
     values['yaw'] -= turn
     return [a for k, v in values.items() for a in (f'--{k}', str(v))] + ['--frame-id', 'base_link', '--child-frame-id', child]
@@ -158,7 +185,7 @@ def _mount_arguments(config_dir: str, name: str, key: str, child: str, turn: flo
 
 def laser_tf_arguments(config_dir: str) -> list[str]:
     """base_link -> laser. The mount says where the sensor's front points, front_deg which angle the sensor calls its front."""
-    mount = _load(config_dir, LASER_MOUNT).get('base_link_to_laser', {})
+    mount = _mount(config_dir, LASER_MOUNT, 'base_link_to_laser')
     if mount.get('roll') or mount.get('pitch'):
         # Tilted after the turn by front_deg, it would tilt the wrong way; SLAM needs a level scan anyway.
         raise RuntimeError(f'{os.path.join(config_dir, LASER_MOUNT)}: the LiDAR must be level, roll and pitch 0')

@@ -11,7 +11,7 @@ from rclpy.node import Node
 from rclpy.parameter import Parameter
 from sensor_msgs.msg import Joy
 
-from polimi_bringup.car_config import controls, joy_reference
+from polimi_bringup.car_config import controls, gamepad_timeout, joy_reference
 from polimi_bringup.gamepads import positions
 from polimi_bringup.joy_shaping import SETTINGS, Shaper, setting_problems
 
@@ -25,7 +25,7 @@ class JoyShaper(Node):
         self.add_on_set_parameters_callback(self._check)
         config_dir: str = self.declare_parameter('config_dir', Parameter.Type.STRING).value
         self._controls = c = controls(config_dir)
-        self._shaper = Shaper(positions(c, joy_reference(config_dir)))
+        self._shaper = Shaper(positions(c, joy_reference(config_dir)), gamepad_timeout(config_dir))
         self._pub = self.create_publisher(AckermannDriveStamped, 'manual/joy/drive', 1)
         self.create_subscription(Joy, 'joy', self._on_joy, 10)
         p = self._settings()

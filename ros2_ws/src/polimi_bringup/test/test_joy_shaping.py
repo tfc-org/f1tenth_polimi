@@ -11,6 +11,7 @@ P = {'top_speed_mps': 5.0, 'full_lock_rad': 0.34, 'max_speed': 2.5, 'speed_step'
 AT = {'steer': 0, 'brake_and_reverse': 2, 'drive_forward': 5, 'change_steering_limit': 6, 'change_speed_limit': 7,
       'clear_emergency_stop': 4, 'emergency_stop': 5}
 LB, RB = 4, 5
+LOST_S = 0.2
 STOP = Command(0.0, 0.0)
 
 
@@ -18,7 +19,7 @@ class Pad:
     """A gamepad at 20 Hz in front of a Shaper that has seen both triggers released."""
 
     def __init__(self) -> None:
-        self.shaper, self.now = Shaper(AT), 100.0
+        self.shaper, self.now = Shaper(AT, LOST_S), 100.0
         self.send()
 
     def send(self, *held: int, rt: float = 0.0, lt: float = 0.0, left_x: float = 0.0, after_s: float = 0.05) -> Command:
@@ -108,10 +109,26 @@ def test_no_button_changes_what_is_sent(button: int) -> None:
 
 def test_a_trigger_drives_only_after_it_was_seen_released() -> None:
     pad = Pad()
-    pad.shaper = Shaper(AT)
+    pad.shaper = Shaper(AT, LOST_S)
     assert pad.send(rt=0.5, lt=0.5) == STOP   # SDL's 0 before the first event: half travel
     assert pad.send(rt=0.0, lt=0.5) == STOP
     assert pad.send(rt=0.5, lt=0.0).speed == pytest.approx(1.25)
+
+
+@pytest.mark.parametrize(('threshold', 'speed'), [(0.05, 0.0), (0.1, 2.5)])
+def test_a_higher_threshold_lets_a_trigger_that_rests_above_0_drive(threshold: float, speed: float) -> None:
+    shaper, p = Shaper(AT, LOST_S), P | {'enable_threshold': threshold}
+    resting, pulled = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0 - 2.0 * 0.07], [0.0, 0.0, 1.0, 0.0, 0.0, -1.0]
+    assert shaper.command(resting, [], p, 100.0).speed == 0.0
+    assert shaper.command(pulled, [], p, 100.05).speed == pytest.approx(speed)
+
+
+def test_the_gap_is_the_muxs_timeout() -> None:
+    pad = Pad()
+    pad.shaper = Shaper(AT, 0.5)
+    pad.send()
+    assert pad.send(rt=0.5, after_s=0.4).speed > 0.0
+    assert pad.send(rt=0.5, after_s=0.6) == STOP
 
 
 def test_a_gap_in_joy_disarms_the_triggers_since_it_may_be_another_pad() -> None:
@@ -175,7 +192,7 @@ def test_a_trigger_held_while_clearing_must_be_released_first() -> None:
 
 
 def test_the_dpad_moves_one_limit_per_press() -> None:
-    shaper = Shaper(AT)
+    shaper = Shaper(AT, LOST_S)
     up, right, rest = [0.0] * 7 + [1.0], [0.0] * 6 + [-1.0, 0.0], [0.0] * 8   # joy_node: right is -1
     assert shaper.limits(up, P) == {'max_speed': 3.0, 'max_steer': 1.0}
     assert shaper.limits(up, P) == {'max_speed': 2.5, 'max_steer': 1.0}   # still held
@@ -184,7 +201,7 @@ def test_the_dpad_moves_one_limit_per_press() -> None:
 
 
 def test_short_messages_read_missing_controls_as_rest() -> None:
-    shaper = Shaper(AT)
+    shaper = Shaper(AT, LOST_S)
     assert shaper.command([0.5], [], P, 100.0).speed == 0.0
     assert shaper.limits([0.5], P) == {'max_speed': 2.5, 'max_steer': 1.0}
     assert math.copysign(1.0, shaper.command([], [], P, 100.1).speed) == 1.0   # 0, not -0
