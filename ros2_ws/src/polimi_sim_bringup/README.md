@@ -13,7 +13,7 @@ ros2 launch polimi_sim_bringup sim.launch.py [map:=demo_room] [any sim_car.launc
 | Starts | From |
 |---|---|
 | The driving stack, the same as on the car | `polimi_bringup`'s `common.launch.py` |
-| The simulated hardware: gym, sensor and motor models, transforms, Foxglove | `polimi_sim`'s `sim_car.launch.py`, with `teleop_topic:=teleop_key`, so the keyboard goes through the mux |
+| The simulated hardware: gym, sensor and motor models, transforms, Foxglove | `polimi_sim`'s `sim_car.launch.py`, with `teleop_topic:=keyboard/drive`, so the keyboard goes through the mux |
 | `joy_udp`, in place of the car's `joy_node` and `joy_remap` | This package |
 
 - `config_dir` is `~/ws/config` unless given: the car's measured files. Every other argument (`map`, `ideal`, `camera`, `debug_map_to_odom`, ...) passes through. `--show-args` lists only `config_dir`, so see `ros2 launch polimi_sim sim_car.launch.py --show-args`.
@@ -31,7 +31,7 @@ Docker Desktop on macOS cannot pass a gamepad into the container. So `joy_udp` p
 
 | Test | Fails when |
 |---|---|
-| `test_same_stack.py` | A side does not start all of `common.launch.py`, or starts a node that is not on its list of hardware; or the car's code names the simulator |
+| `test_same_stack.py` | A side does not start all of `common.launch.py`, or starts a node that is not on its list of hardware; the car's code names the simulator; or the mux does not listen where `joy_shaper` and the keyboard publish |
 | `test_car_interface.py` | The running simulator does not serve a row of the [car interface](../polimi_bringup/README.md#the-car-interface): name, type, direction, frame, or a second node on the same topic. Rows marked *planned* are left out |
 | `test_joy_packet.py` | `joy_udp` would publish a bad datagram |
 

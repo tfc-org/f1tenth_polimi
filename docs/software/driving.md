@@ -8,8 +8,8 @@ Every command goes through the stack's mux ([`mux.yaml`](../../ros2_ws/config/ca
 
 | Input | Topic | Priority | From |
 |---|---|---|---|
-| Gamepad | `/teleop` | 100 | `joy_shaper`, from `/joy` ([Gamepad](#gamepad)) |
-| Keyboard, Foxglove | `/teleop_key` | 90 | `teleop_bridge`, from `/cmd_vel` |
+| Gamepad | `/joy/drive` | 100 | `joy_shaper`, from `/joy` ([Gamepad](#gamepad)) |
+| Keyboard, Foxglove | `/keyboard/drive` | 90 | `teleop_bridge`, from `/cmd_vel` |
 | Autonomy | `/drive` | 10 | the stack |
 
 - An input wins while its messages arrive and drops 0.2 s after the last one.
@@ -20,7 +20,7 @@ Every command goes through the stack's mux ([`mux.yaml`](../../ros2_ws/config/ca
 
 ## Gamepad
 
-Game style, like most driving games. `joy_shaper` turns each `/joy` into one driving command on `/teleop` ([`joy_shaper.yaml`](../../ros2_ws/config/car/joy_shaper.yaml)). On the car `/joy` comes from `joy_node`, through `joy_remap`; in the simulator `make joy` sends it from the host ([Drive (gamepad)](simulator.md#drive-gamepad)).
+Game style, like most driving games. `joy_shaper` turns each `/joy` into one driving command on `/joy/drive` ([`joy_shaper.yaml`](../../ros2_ws/config/car/joy_shaper.yaml)). On the car `/joy` comes from `joy_node`, through `joy_remap`; in the simulator `make joy` sends it from the host ([Drive (gamepad)](simulator.md#drive-gamepad)).
 
 | Control | Does |
 |---|---|
@@ -112,7 +112,7 @@ docker compose exec bringup bash -c 'source /etc/bashrc_polimi && exec python3 -
 
 ## Keyboard and Foxglove
 
-Simulator only: `teleop_bridge` turns `/cmd_vel` into `/teleop_key`. Use the Foxglove **Teleop** panel on `/cmd_vel` (up / down as `linear-x`, left / right as `angular-z`, which is the steering angle in rad), or the keyboard in a second shell (`make teleop`, or):
+Simulator only: `teleop_bridge` turns `/cmd_vel` into `/keyboard/drive`. Use the Foxglove **Teleop** panel on `/cmd_vel` (up / down as `linear-x`, left / right as `angular-z`, which is the steering angle in rad), or the keyboard in a second shell (`make teleop`, or):
 
 ```bash
 docker compose exec arm bash \

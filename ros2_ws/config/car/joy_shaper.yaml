@@ -1,4 +1,4 @@
-# Game-style gamepad driving, /joy to /teleop (common layer: the same on the car and in the simulator).
+# Game-style gamepad driving, /joy to /joy/drive (common layer: the same on the car and in the simulator).
 #   RT forward, LT brakes to 0 with RT pressed and reverses with RT released, left stick steers; both triggers released: speed 0.
 #   RB emergency stop (latched, speed 0 at the joystick's mux priority), a new press of LB clears it.
 #   D-pad up / down steps max_speed, right / left steps max_steer.

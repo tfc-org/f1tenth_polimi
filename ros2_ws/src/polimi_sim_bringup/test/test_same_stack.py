@@ -6,6 +6,7 @@ import shutil
 from collections import Counter
 
 import pytest
+import yaml
 
 SRC = pathlib.Path(__file__).parents[2]
 ROS2_WS = SRC.parent
@@ -49,6 +50,14 @@ def test_the_cars_package_does_not_name_the_simulator() -> None:
     assert len(files) > 10
     named = {f.name: found for f in files if (found := re.findall(r'polimi_sim|\bsim(?:_car)?\.launch|joy_udp|hw:=', f.read_text()))}
     assert not named
+
+
+def test_the_mux_listens_where_the_gamepad_and_the_keyboard_send() -> None:
+    inputs = yaml.safe_load((ROS2_WS / 'config/car/mux.yaml').read_text())['ackermann_mux']['ros__parameters']['topics']
+    shaper = (SRC / 'polimi_bringup/polimi_bringup/joy_shaper.py').read_text()
+    sim = (SRC / 'polimi_sim_bringup/launch/sim.launch.py').read_text()
+    assert re.findall(r"create_publisher\(AckermannDriveStamped, '(.+?)'", shaper) == [inputs['joystick']['topic']]
+    assert re.findall(r"\('teleop_topic', '(.+?)'\)", sim) == [inputs['keyboard']['topic']]
 
 
 def _starts(launch_file: pathlib.Path, **arguments: str) -> Counter[str]:
