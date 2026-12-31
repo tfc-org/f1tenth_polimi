@@ -198,4 +198,19 @@ def test_the_layout_shows_what_the_car_publishes() -> None:
     assert {'/scan', '/camera/color/image_raw/compressed', '/camera/gyro_accel/sample'} <= set(re.findall(r'"(/[\w/]+)', text))
     layout = json.loads(text)
     assert layout['configById']['3D!laser']['followTf'] == 'base_link'
-    assert set(re.findall(r'\w+!\w+', json.dumps(layout['layout']))) == set(layout['configById'])
+    placed = [layout['layout'], *(panel.get('tabs') for panel in layout['configById'].values())]
+    assert set(re.findall(r'\w+!\w+', json.dumps(placed))) == set(layout['configById'])
+    named = set(re.findall(r'`(/[\w/]+)`', (pathlib.Path(__file__).parents[1] / 'README.md').read_text()))
+    inputs = [i for script in layout['userNodes'].values() for i in re.findall(r'inputs = (\[.*?\])', script['sourceCode'])]
+    read = re.findall(r'"(/[\w/]+)', json.dumps(layout['configById']) + ''.join(inputs))
+    topics = {t.removesuffix('/compressed') for t in read}
+    made_here = {script['sourceCode'].split('output = "')[1].split('"')[0] for script in layout['userNodes'].values()}
+    planned = {'/map', '/amcl_pose', '/robot_description', '/sensors/core'}
+    assert topics - named - made_here == planned | {'/diagnostics'}
+
+
+@repo_only
+def test_who_drives_knows_every_input_of_the_mux() -> None:
+    layout = json.loads((CONFIG / 'car' / 'foxglove' / 'sensors.json').read_text())
+    labels = {rule['rawValue'] for rule in layout['configById']['Indicator!who']['rules']}
+    assert set(yaml.safe_load((CONFIG / 'car' / 'mux.yaml').read_text())['ackermann_mux']['ros__parameters']['topics']) <= labels
