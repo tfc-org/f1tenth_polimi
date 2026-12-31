@@ -1,98 +1,14 @@
 {
   "configById": {
-    "Tab!car": {
-      "activeTabIdx": 0,
-      "tabs": [
-        {
-          "title": "Drive",
-          "layout": {
-            "direction": "row",
-            "first": "3D!laser",
-            "second": {
-              "direction": "column",
-              "first": "Image!color",
-              "second": {
-                "direction": "column",
-                "first": {
-                  "direction": "row",
-                  "first": "Indicator!who",
-                  "second": {
-                    "direction": "row",
-                    "first": "Indicator!mode",
-                    "second": "Indicator!run",
-                    "splitPercentage": 50
-                  },
-                  "splitPercentage": 40
-                },
-                "second": {
-                  "direction": "row",
-                  "first": "Gauge!speed",
-                  "second": {
-                    "direction": "row",
-                    "first": "Gauge!steering",
-                    "second": "Gauge!battery",
-                    "splitPercentage": 50
-                  },
-                  "splitPercentage": 34
-                },
-                "splitPercentage": 35
-              },
-              "splitPercentage": 55
-            },
-            "splitPercentage": 58
-          }
-        },
-        {
-          "title": "Map",
-          "layout": "3D!map"
-        },
-        {
-          "title": "Graphs",
-          "layout": {
-            "direction": "column",
-            "first": {
-              "direction": "row",
-              "first": "Plot!speed",
-              "second": "Plot!steering",
-              "splitPercentage": 50
-            },
-            "second": {
-              "direction": "row",
-              "first": "Plot!gyro",
-              "second": "Plot!motor",
-              "splitPercentage": 50
-            },
-            "splitPercentage": 50
-          }
-        },
-        {
-          "title": "Log",
-          "layout": "RosOut!log"
-        },
-        {
-          "title": "Debug",
-          "layout": {
-            "direction": "row",
-            "first": "DiagnosticSummary!status",
-            "second": "RawMessages!inspect",
-            "splitPercentage": 50
-          }
-        },
-        {
-          "title": "TF Tree",
-          "layout": "TransformTree!tf"
-        }
-      ]
-    },
     "3D!laser": {
       "cameraState": {
         "perspective": false,
-        "distance": 12,
-        "phi": 0,
-        "thetaOffset": 90,
+        "distance": 11.999999999999972,
+        "phi": 0.00005729577951308232,
+        "thetaOffset": 0,
         "targetOffset": [
-          0,
-          0,
+          0.001468058738593666,
+          -0.0032202578782054613,
           0
         ],
         "target": [
@@ -198,18 +114,59 @@
           "visible": false
         }
       },
-      "publish": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
       "imageMode": {},
-      "foxglovePanelTitle": "Laser, front up"
+      "foxglovePanelTitle": "Laser, front up",
+      "synchronize": false
     },
     "Image!color": {
-      "cameraState": {},
+      "cameraState": {
+        "distance": 20,
+        "perspective": true,
+        "phi": 60,
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "thetaOffset": 60,
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
       "followMode": "follow-pose",
       "scene": {},
       "transforms": {},
       "topics": {},
       "layers": {},
-      "publish": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
       "synchronize": false,
       "imageMode": {
         "imageTopic": "/camera/color/image_raw/compressed"
@@ -226,52 +183,53 @@
         {
           "operator": "=",
           "rawValue": "joystick",
-          "label": "JOYSTICK",
-          "color": "#4e98e2"
+          "color": "#4e98e2",
+          "label": "JOYSTICK"
         },
         {
           "operator": "=",
           "rawValue": "keyboard",
-          "label": "KEYBOARD",
-          "color": "#a395e2"
+          "color": "#a395e2",
+          "label": "KEYBOARD"
         },
         {
           "operator": "=",
           "rawValue": "navigation",
-          "label": "AUTONOMY",
-          "color": "#f5774d"
+          "color": "#f5774d",
+          "label": "AUTONOMY"
         },
         {
           "operator": "=",
           "rawValue": "safety",
-          "label": "AUTONOMY, SPEED CAPPED",
-          "color": "#f5774d"
+          "color": "#f5774d",
+          "label": "AUTONOMY, SPEED CAPPED"
         },
         {
           "operator": "=",
           "rawValue": "emergency",
-          "label": "EMERGENCY STOP",
-          "color": "#d7263d"
+          "color": "#d7263d",
+          "label": "EMERGENCY STOP"
         },
         {
           "operator": "=",
           "rawValue": "system",
-          "label": "STOPPED BY THE MODE",
-          "color": "#d7263d"
+          "color": "#d7263d",
+          "label": "STOPPED BY THE MODE"
         },
         {
           "operator": "=",
           "rawValue": "aeb",
-          "label": "AUTOMATIC BRAKE",
-          "color": "#d7263d"
+          "color": "#d7263d",
+          "label": "AUTOMATIC BRAKE"
         },
         {
           "operator": "=",
           "rawValue": "nobody",
-          "label": "NOBODY",
-          "color": "#6b7280"
+          "color": "#6b7280",
+          "label": "NOBODY"
         }
-      ]
+      ],
+      "fontSize": 36
     },
     "Indicator!mode": {
       "path": "/system/mode.data",
@@ -283,28 +241,29 @@
         {
           "operator": "=",
           "rawValue": "IDLE",
-          "label": "IDLE",
-          "color": "#6b7280"
+          "color": "#6b7280",
+          "label": "IDLE"
         },
         {
           "operator": "=",
           "rawValue": "MAPPING",
-          "label": "MAPPING",
-          "color": "#a395e2"
+          "color": "#a395e2",
+          "label": "MAPPING"
         },
         {
           "operator": "=",
           "rawValue": "DRIVE",
-          "label": "DRIVE",
-          "color": "#4e98e2"
+          "color": "#4e98e2",
+          "label": "DRIVE"
         },
         {
           "operator": "=",
           "rawValue": "LAPS",
-          "label": "LAPS",
-          "color": "#f5774d"
+          "color": "#f5774d",
+          "label": "LAPS"
         }
-      ]
+      ],
+      "fontSize": 36
     },
     "Indicator!run": {
       "path": "/system/run_state.data",
@@ -316,39 +275,27 @@
         {
           "operator": "=",
           "rawValue": "waiting",
-          "label": "WAITING TO START",
-          "color": "#4e98e2"
+          "color": "#4e98e2",
+          "label": "WAITING TO START"
         },
         {
           "operator": "=",
           "rawValue": "running",
-          "label": "RUNNING",
-          "color": "#f5774d"
+          "color": "#f5774d",
+          "label": "RUNNING"
         },
         {
           "operator": "=",
           "rawValue": "paused",
-          "label": "PAUSED",
-          "color": "#6b7280"
+          "color": "#6b7280",
+          "label": "PAUSED"
         }
-      ]
-    },
-    "Gauge!battery": {
-      "path": "/sensors/core.state.voltage_input",
-      "minValue": 10.5,
-      "maxValue": 12.6,
-      "colorMode": "colormap",
-      "colorMap": "red-yellow-green",
-      "gradient": [
-        "#d7263d",
-        "#4e98e2"
       ],
-      "reverse": false,
-      "foxglovePanelTitle": "Battery, 10.5 to 12.6 V"
+      "fontSize": 36
     },
     "Gauge!speed": {
       "path": "/ackermann_cmd.drive.speed",
-      "minValue": 0,
+      "minValue": -1,
       "maxValue": 5,
       "colorMode": "gradient",
       "colorMap": "red-yellow-green",
@@ -357,7 +304,13 @@
         "#f5774d"
       ],
       "reverse": false,
-      "foxglovePanelTitle": "Speed sent, m/s"
+      "foxglovePanelTitle": "Speed sent, m/s",
+      "style": "dial",
+      "tickInterval": 0.5,
+      "showTicks": true,
+      "reverseDirection": false,
+      "origin": 0,
+      "mirrorColorAtOrigin": true
     },
     "Gauge!steering": {
       "path": "/ackermann_cmd.drive.steering_angle.degrees().negative()",
@@ -370,7 +323,28 @@
         "#4e98e2"
       ],
       "reverse": false,
-      "foxglovePanelTitle": "Steering sent, deg"
+      "foxglovePanelTitle": "Steering sent, deg",
+      "style": "dial",
+      "tickInterval": 5,
+      "showTicks": true,
+      "reverseDirection": false
+    },
+    "Gauge!battery": {
+      "path": "/sensors/core.state.voltage_input",
+      "minValue": 10.5,
+      "maxValue": 12.6,
+      "colorMode": "colormap",
+      "colorMap": "red-yellow-green",
+      "gradient": [
+        "#d7263d",
+        "#4e98e2"
+      ],
+      "reverse": false,
+      "foxglovePanelTitle": "Battery, 10.5 to 12.6 V",
+      "style": "dial",
+      "tickInterval": 0.3,
+      "showTicks": true,
+      "reverseDirection": false
     },
     "3D!map": {
       "cameraState": {
@@ -405,8 +379,8 @@
           "visible": true,
           "showLabel": true,
           "labelSize": 0.1,
-          "axisScale": 0.4,
-          "lineWidth": 2
+          "lineWidth": 2,
+          "axisSize": 0.08000000000000002
         }
       },
       "transforms": {
@@ -496,9 +470,18 @@
           "visible": false
         }
       },
-      "publish": {},
+      "publish": {
+        "type": "point",
+        "poseTopic": "/move_base_simple/goal",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
       "imageMode": {},
-      "foxglovePanelTitle": "Map"
+      "foxglovePanelTitle": "Map",
+      "synchronize": false
     },
     "Plot!speed": {
       "paths": [
@@ -701,7 +684,91 @@
       "showFullMessageForDiff": false,
       "foxglovePanelTitle": "Any message: pick a topic"
     },
-    "TransformTree!tf": {}
+    "TransformTree!tf": {},
+    "Tab!car": {
+      "activeTabIdx": 0,
+      "tabs": [
+        {
+          "title": "Drive",
+          "layout": {
+            "direction": "row",
+            "first": "3D!laser",
+            "second": {
+              "direction": "column",
+              "first": "Image!color",
+              "second": {
+                "direction": "column",
+                "first": {
+                  "direction": "row",
+                  "first": "Indicator!who",
+                  "second": {
+                    "direction": "row",
+                    "first": "Indicator!mode",
+                    "second": "Indicator!run",
+                    "splitPercentage": 50
+                  },
+                  "splitPercentage": 34.02180149168102
+                },
+                "second": {
+                  "direction": "row",
+                  "first": "Gauge!speed",
+                  "second": {
+                    "direction": "row",
+                    "first": "Gauge!steering",
+                    "second": "Gauge!battery",
+                    "splitPercentage": 50
+                  },
+                  "splitPercentage": 34
+                },
+                "splitPercentage": 35
+              },
+              "splitPercentage": 55
+            },
+            "splitPercentage": 58
+          }
+        },
+        {
+          "title": "Map",
+          "layout": "3D!map"
+        },
+        {
+          "title": "Graphs",
+          "layout": {
+            "direction": "column",
+            "first": {
+              "direction": "row",
+              "first": "Plot!speed",
+              "second": "Plot!steering",
+              "splitPercentage": 50
+            },
+            "second": {
+              "direction": "row",
+              "first": "Plot!gyro",
+              "second": "Plot!motor",
+              "splitPercentage": 50
+            },
+            "splitPercentage": 50
+          }
+        },
+        {
+          "title": "Log",
+          "layout": "RosOut!log"
+        },
+        {
+          "title": "Debug",
+          "layout": {
+            "direction": "row",
+            "first": "DiagnosticSummary!status",
+            "second": "RawMessages!inspect",
+            "splitPercentage": 50
+          }
+        },
+        {
+          "title": "TF Tree",
+          "layout": "TransformTree!tf"
+        }
+      ]
+    }
   },
   "globalVariables": {},
   "userNodes": {

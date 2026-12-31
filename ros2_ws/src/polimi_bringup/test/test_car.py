@@ -202,7 +202,9 @@ def test_the_layout_shows_what_the_car_publishes() -> None:
     assert set(re.findall(r'\w+!\w+', json.dumps(placed))) == set(layout['configById'])
     named = set(re.findall(r'`(/[\w/]+)`', (pathlib.Path(__file__).parents[1] / 'README.md').read_text()))
     inputs = [i for script in layout['userNodes'].values() for i in re.findall(r'inputs = (\[.*?\])', script['sourceCode'])]
-    read = re.findall(r'"(/[\w/]+)', json.dumps(layout['configById']) + ''.join(inputs))
+    # Foxglove exports what a 3D panel could publish: it reads none of that.
+    panels = [{k: v for k, v in panel.items() if k != 'publish'} for panel in layout['configById'].values()]
+    read = re.findall(r'"(/[\w/]+)', json.dumps(panels) + ''.join(inputs))
     topics = {t.removesuffix('/compressed') for t in read}
     made_here = {script['sourceCode'].split('output = "')[1].split('"')[0] for script in layout['userNodes'].values()}
     planned = {'/map', '/amcl_pose', '/robot_description', '/sensors/core', '/system/mode', '/system/run_state'}
