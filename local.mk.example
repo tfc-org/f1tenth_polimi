@@ -12,6 +12,8 @@
 # A second worktree's simulator needs its own port
 # FOXGLOVE_PORT ?= 8766
 # JOY_PORT ?= 8771
+# The car's view (make jet-view) has its own port, so it can run next to the simulator
+# JET_VIEW_PORT ?= 8763
 # 0: don't open Foxglove in the browser
 # FOXGLOVE ?= 0
 # make joy: print the pad's own axes and buttons

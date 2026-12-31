@@ -222,7 +222,7 @@ On the laptop, with the Jetson connected ([Jetson](jetson.md)) and the bringup r
 make jet-view
 ```
 
-It forwards the bridge's port over SSH and opens Foxglove. It starts and stops nothing on the car: `Ctrl+C` closes the view, the car goes on.
+It forwards the bridge's port over SSH to `ws://localhost:8764` and opens Foxglove there. The simulator has 8765, so both can run at once, each in its own Foxglove tab. Another port: `make jet-view JET_VIEW_PORT=8763`, or `JET_VIEW_PORT` in `local.mk`. It starts and stops nothing on the car: `Ctrl+C` closes the view, the car goes on.
 
 - **First time, and after the layout changes in the repo:** in Foxglove, **Layouts → Import from file** → `ros2_ws/config/car/foxglove/sensors.json`.
 
@@ -250,7 +250,7 @@ It forwards the bridge's port over SSH and opens Foxglove. It starts and stops n
 |---|---|
 | `The bringup does not run on the car` | `make jet-start`. It shows the log if it fails |
 | A panel stays empty | `make jet-status` says why |
-| `Port 8765 is taken` | The simulator has it: `make stop`, or `FOXGLOVE_PORT=8766 make jet-view` |
+| `Port 8764 is taken` | Another `make jet-view` has it: stop it, or `make jet-view JET_VIEW_PORT=8763` |
 
 **Not checked on the car yet** (27 December 2026): the new bringup with the real sensors, the laser panel with the front up, and that a driver finds a sensor powered after the start.
 
