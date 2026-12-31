@@ -149,7 +149,7 @@ jet-status: ## Show what works on the running car: nodes, gamepad, sensors and t
 jet-clock: ## Set the Jetson's clock from this computer (it can restart in 1970 without internet)
 	$(JET_SSH) -t $(JET_HOST) "sudo date -s @$$(date +%s)"
 
-jet-view: ## Show the running car in Foxglove: LiDAR, camera, IMU. Starts and stops nothing there
+jet-view: ## Show the running car in Foxglove: sensors, who drives, speed, steering. Starts and stops nothing there
 	@JET_HOST="$(JET_HOST)" bash scripts/jetson/view.sh $(JET_SSH)
 
 jet-serial: ## Log in over the USB serial port, when SSH is down [JET_SERIAL]

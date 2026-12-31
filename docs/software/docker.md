@@ -226,11 +226,21 @@ It forwards the bridge's port over SSH and opens Foxglove. It starts and stops n
 
 - **First time, and after the layout changes in the repo:** in Foxglove, **Layouts → Import from file** → `ros2_ws/config/car/foxglove/sensors.json`.
 
-| Panel | Topic | Notes |
-|---|---|---|
-| Laser, front up | `/scan` | Seen from above, 1 m grid, around `base_link`. Dots in the centre are beams with no echo (`0.0`), not obstacles |
-| Camera | `/camera/color/image_raw/compressed` | Re-compressed for the view: do not judge rate or delay from it |
-| IMU turning speed | `/camera/gyro_accel/sample` | In the camera's axes |
+| Tab | Panel | Topic | Notes |
+|---|---|---|---|
+| Drive | Laser, front up | `/scan` | Seen from above, 1 m grid, around `base_link`. Dots in the centre are beams with no echo (`0.0`), not obstacles |
+| | Camera | `/camera/color/image_raw/compressed` | Re-compressed for the view: do not judge rate or delay from it |
+| | Who drives | `/diagnostics` | The input the mux lets through, or NOBODY. The mux reports once a second, so it can be 1 s late |
+| | Speed and steering gauges | `/ackermann_cmd` | **What is sent to the car, not what it does.** Steering: right is positive, so the needle turns as the wheels do. Speed goes to 0 after 0.5 s without a command |
+| Map | Map | `/map`, `/amcl_pose`, `/scan` | Centred on the map's origin: where the car was when SLAM started. Empty until something sends the `map` frame (SLAM or localization) |
+| Graphs | Speed, steering angle | The mux's inputs, `/ackermann_cmd`, `/odom` | The measured speed is empty until the VESC joins the bringup |
+| | IMU turning speed | `/camera/gyro_accel/sample` | In the camera's axes |
+| | Motor controller | `/sensors/core` | Battery voltage, current, temperatures. Empty until the VESC joins the bringup |
+| Log, Debug, TF Tree | | `/rosout`, `/diagnostics`, any topic, `/tf` | Debug shows `/ackermann_cmd` at first: pick another topic at its top |
+
+- **Empty panels are for parts not built yet:** they fill when their topic appears, without a new import.
+- **The car's shape is not shown yet:** both 3D views have a layer for it on `/robot_description`, which nothing sends. Its meshes also need `assets` in the bridge's `capabilities` (`FOXGLOVE_VIEW` in `polimi_bringup/selection.py`).
+- **Who drives and the gauges** come from two small scripts in the layout, `who_drives` and `command`.
 
 - **Other topics:** every topic on the car is offered, so a new one (the map while SLAM builds it, the localized pose, a path) needs only a panel or a tick in the 3D panel. Only the raw images are left out: one is about 70 MB/s.
 - **View only:** the bridge listens on the Jetson's `127.0.0.1`, and Foxglove cannot publish.

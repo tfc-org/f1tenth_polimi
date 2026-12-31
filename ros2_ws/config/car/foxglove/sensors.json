@@ -1,5 +1,79 @@
 {
   "configById": {
+    "Tab!car": {
+      "activeTabIdx": 0,
+      "tabs": [
+        {
+          "title": "Drive",
+          "layout": {
+            "direction": "row",
+            "first": "3D!laser",
+            "second": {
+              "direction": "column",
+              "first": "Image!color",
+              "second": {
+                "direction": "column",
+                "first": {
+                  "direction": "row",
+                  "first": "Indicator!who",
+                  "second": "RawMessages!command",
+                  "splitPercentage": 60
+                },
+                "second": {
+                  "direction": "row",
+                  "first": "Gauge!speed",
+                  "second": "Gauge!steering",
+                  "splitPercentage": 50
+                },
+                "splitPercentage": 35
+              },
+              "splitPercentage": 55
+            },
+            "splitPercentage": 58
+          }
+        },
+        {
+          "title": "Map",
+          "layout": "3D!map"
+        },
+        {
+          "title": "Graphs",
+          "layout": {
+            "direction": "column",
+            "first": {
+              "direction": "row",
+              "first": "Plot!speed",
+              "second": "Plot!steering",
+              "splitPercentage": 50
+            },
+            "second": {
+              "direction": "row",
+              "first": "Plot!gyro",
+              "second": "Plot!motor",
+              "splitPercentage": 50
+            },
+            "splitPercentage": 50
+          }
+        },
+        {
+          "title": "Log",
+          "layout": "RosOut!log"
+        },
+        {
+          "title": "Debug",
+          "layout": {
+            "direction": "row",
+            "first": "DiagnosticSummary!status",
+            "second": "RawMessages!inspect",
+            "splitPercentage": 50
+          }
+        },
+        {
+          "title": "TF Tree",
+          "layout": "TransformTree!tf"
+        }
+      ]
+    },
     "3D!laser": {
       "cameraState": {
         "perspective": false,
@@ -33,7 +107,32 @@
           "visible": false
         }
       },
-      "transforms": {},
+      "transforms": {
+        "frame:map": {
+          "visible": false
+        },
+        "frame:odom": {
+          "visible": false
+        },
+        "frame:base_link": {
+          "visible": false
+        },
+        "frame:laser": {
+          "visible": false
+        },
+        "frame:camera_link": {
+          "visible": false
+        },
+        "frame:camera_color_frame": {
+          "visible": false
+        },
+        "frame:camera_color_optical_frame": {
+          "visible": false
+        },
+        "frame:camera_accel_gyro_optical_frame": {
+          "visible": false
+        }
+      },
       "layers": {
         "grid": {
           "visible": true,
@@ -56,6 +155,25 @@
             0
           ],
           "order": 1
+        },
+        "car": {
+          "layerId": "foxglove.Urdf",
+          "instanceId": "car",
+          "label": "Car",
+          "visible": true,
+          "displayMode": "visual",
+          "showAxis": false,
+          "axisScale": 1,
+          "showOutlines": false,
+          "opacity": 1,
+          "sourceType": "topic",
+          "url": "",
+          "filePath": "",
+          "parameter": "",
+          "topic": "/robot_description",
+          "framePrefix": "",
+          "order": 2,
+          "fallbackColor": "#4e98e2"
         }
       },
       "topics": {
@@ -88,6 +206,324 @@
       },
       "foxglovePanelTitle": "Camera"
     },
+    "Indicator!who": {
+      "path": "/studio_script/who_drives.input",
+      "style": "background",
+      "fallbackColor": "#6b7280",
+      "fallbackLabel": "NO DATA",
+      "foxglovePanelTitle": "Who drives",
+      "rules": [
+        {
+          "operator": "=",
+          "rawValue": "joystick",
+          "label": "JOYSTICK",
+          "color": "#4e98e2"
+        },
+        {
+          "operator": "=",
+          "rawValue": "keyboard",
+          "label": "KEYBOARD",
+          "color": "#a395e2"
+        },
+        {
+          "operator": "=",
+          "rawValue": "navigation",
+          "label": "AUTONOMY",
+          "color": "#f5774d"
+        },
+        {
+          "operator": "=",
+          "rawValue": "safety",
+          "label": "AUTONOMY, SPEED CAPPED",
+          "color": "#f5774d"
+        },
+        {
+          "operator": "=",
+          "rawValue": "emergency",
+          "label": "EMERGENCY STOP",
+          "color": "#d7263d"
+        },
+        {
+          "operator": "=",
+          "rawValue": "system",
+          "label": "STOPPED BY THE MODE",
+          "color": "#d7263d"
+        },
+        {
+          "operator": "=",
+          "rawValue": "aeb",
+          "label": "AUTOMATIC BRAKE",
+          "color": "#d7263d"
+        },
+        {
+          "operator": "=",
+          "rawValue": "nobody",
+          "label": "NOBODY",
+          "color": "#6b7280"
+        }
+      ]
+    },
+    "RawMessages!command": {
+      "topicPath": "/studio_script/command",
+      "diffEnabled": false,
+      "diffMethod": "custom",
+      "diffTopicPath": "",
+      "showFullMessageForDiff": false,
+      "foxglovePanelTitle": "Sent to the car",
+      "fontSize": 16
+    },
+    "Gauge!speed": {
+      "path": "/studio_script/command.speed_mps",
+      "minValue": -1,
+      "maxValue": 5,
+      "colorMode": "gradient",
+      "colorMap": "red-yellow-green",
+      "gradient": [
+        "#4e98e2",
+        "#f5774d"
+      ],
+      "reverse": false,
+      "foxglovePanelTitle": "Speed sent, m/s"
+    },
+    "Gauge!steering": {
+      "path": "/studio_script/command.steering_right_deg",
+      "minValue": -20,
+      "maxValue": 20,
+      "colorMode": "gradient",
+      "colorMap": "red-yellow-green",
+      "gradient": [
+        "#4e98e2",
+        "#4e98e2"
+      ],
+      "reverse": false,
+      "foxglovePanelTitle": "Steering sent, deg"
+    },
+    "3D!map": {
+      "cameraState": {
+        "perspective": false,
+        "distance": 24,
+        "phi": 0,
+        "thetaOffset": 0,
+        "targetOffset": [
+          0,
+          0,
+          0
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-pose",
+      "followTf": "map",
+      "scene": {
+        "transforms": {
+          "visible": true,
+          "showLabel": true,
+          "labelSize": 0.1,
+          "axisScale": 0.4,
+          "lineWidth": 2
+        }
+      },
+      "transforms": {
+        "frame:map": {
+          "visible": false
+        },
+        "frame:odom": {
+          "visible": false
+        },
+        "frame:base_link": {
+          "visible": true
+        },
+        "frame:laser": {
+          "visible": false
+        },
+        "frame:camera_link": {
+          "visible": false
+        },
+        "frame:camera_color_frame": {
+          "visible": false
+        },
+        "frame:camera_color_optical_frame": {
+          "visible": false
+        },
+        "frame:camera_accel_gyro_optical_frame": {
+          "visible": false
+        }
+      },
+      "layers": {
+        "grid": {
+          "visible": false,
+          "frameLocked": true,
+          "label": "Grid, 1 m",
+          "instanceId": "grid",
+          "layerId": "foxglove.Grid",
+          "size": 10,
+          "divisions": 10,
+          "lineWidth": 1,
+          "color": "#248eff40",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "order": 1
+        },
+        "car": {
+          "layerId": "foxglove.Urdf",
+          "instanceId": "car",
+          "label": "Car",
+          "visible": true,
+          "displayMode": "visual",
+          "showAxis": false,
+          "axisScale": 1,
+          "showOutlines": false,
+          "opacity": 1,
+          "sourceType": "topic",
+          "url": "",
+          "filePath": "",
+          "parameter": "",
+          "topic": "/robot_description",
+          "framePrefix": "",
+          "order": 2,
+          "fallbackColor": "#4e98e2"
+        }
+      },
+      "topics": {
+        "/map": {
+          "visible": true
+        },
+        "/amcl_pose": {
+          "visible": true
+        },
+        "/scan": {
+          "visible": true,
+          "colorField": "range",
+          "colorMode": "colormap",
+          "colorMap": "turbo",
+          "pointSize": 4
+        },
+        "/camera/color/camera_info": {
+          "visible": false
+        }
+      },
+      "publish": {},
+      "imageMode": {},
+      "foxglovePanelTitle": "Map"
+    },
+    "Plot!speed": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/manual/joy/drive.drive.speed",
+          "enabled": true,
+          "label": "joystick",
+          "color": "#4e98e2",
+          "id": "joystick"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/manual/key/drive.drive.speed",
+          "enabled": true,
+          "label": "keyboard",
+          "color": "#a395e2",
+          "id": "keyboard"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/auto/drive.drive.speed",
+          "enabled": true,
+          "label": "autonomy",
+          "color": "#f5774d",
+          "id": "autonomy"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/ackermann_cmd.drive.speed",
+          "enabled": true,
+          "label": "ackermann_cmd",
+          "color": "#f7be00",
+          "id": "ackermann_cmd",
+          "lineSize": 2
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/odom.twist.twist.linear.x",
+          "enabled": true,
+          "label": "measured",
+          "color": "#5cd6a9",
+          "id": "measured"
+        }
+      ],
+      "followingViewWidth": 20,
+      "showLegend": true,
+      "legendDisplay": "left",
+      "sidebarDimension": 170,
+      "isSynced": true,
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "foxglovePanelTitle": "Speed (m/s)"
+    },
+    "Plot!steering": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/manual/joy/drive.drive.steering_angle",
+          "enabled": true,
+          "label": "joystick",
+          "color": "#4e98e2",
+          "id": "joystick"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/manual/key/drive.drive.steering_angle",
+          "enabled": true,
+          "label": "keyboard",
+          "color": "#a395e2",
+          "id": "keyboard"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/auto/drive.drive.steering_angle",
+          "enabled": true,
+          "label": "autonomy",
+          "color": "#f5774d",
+          "id": "autonomy"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/ackermann_cmd.drive.steering_angle",
+          "enabled": true,
+          "label": "ackermann_cmd",
+          "color": "#f7be00",
+          "id": "ackermann_cmd",
+          "lineSize": 2
+        }
+      ],
+      "followingViewWidth": 20,
+      "showLegend": true,
+      "legendDisplay": "left",
+      "sidebarDimension": 170,
+      "isSynced": true,
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "foxglovePanelTitle": "Steering angle (rad, left positive)"
+    },
     "Plot!gyro": {
       "paths": [
         {
@@ -117,25 +553,98 @@
       ],
       "followingViewWidth": 20,
       "foxglovePanelTitle": "IMU turning speed, camera axes"
-    }
+    },
+    "Plot!motor": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/sensors/core.state.voltage_input",
+          "enabled": true,
+          "label": "battery, V",
+          "color": "#f7be00",
+          "id": "battery, V"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/sensors/core.state.current_input",
+          "enabled": true,
+          "label": "current, A",
+          "color": "#4e98e2",
+          "id": "current, A"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/sensors/core.state.temp_fet",
+          "enabled": true,
+          "label": "controller, °C",
+          "color": "#f5774d",
+          "id": "controller, °C"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/sensors/core.state.temp_motor",
+          "enabled": true,
+          "label": "motor, °C",
+          "color": "#d7263d",
+          "id": "motor, °C"
+        }
+      ],
+      "followingViewWidth": 20,
+      "showLegend": true,
+      "legendDisplay": "left",
+      "sidebarDimension": 170,
+      "isSynced": true,
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "foxglovePanelTitle": "Motor controller"
+    },
+    "RosOut!log": {
+      "searchTerms": [],
+      "minLogLevel": 1,
+      "nameFilter": {},
+      "fontSize": 12,
+      "showLevel": true,
+      "showDate": true,
+      "showTime": true,
+      "showTimezone": true,
+      "showName": true,
+      "showSourceLocation": false
+    },
+    "DiagnosticSummary!status": {
+      "minLevel": 0,
+      "pinnedIds": [],
+      "hardwareIdFilter": "",
+      "topicToRender": "/diagnostics",
+      "sortByLevel": true,
+      "foxglovePanelTitle": "Diagnostics",
+      "secondsUntilStale": 5
+    },
+    "RawMessages!inspect": {
+      "topicPath": "/ackermann_cmd",
+      "diffEnabled": false,
+      "diffMethod": "custom",
+      "diffTopicPath": "",
+      "showFullMessageForDiff": false,
+      "foxglovePanelTitle": "Any message: pick a topic"
+    },
+    "TransformTree!tf": {}
   },
   "globalVariables": {},
-  "userNodes": {},
+  "userNodes": {
+    "who_drives": {
+      "name": "who_drives",
+      "sourceCode": "// The input the mux lets through, from its own report (once a second): the highest priority among those it does not mask.\n// A silent input and one behind a closed lock are masked.\nexport const inputs = [\"/diagnostics\"];\nexport const output = \"/studio_script/who_drives\";\n\nexport default function script(event: { message: any }): { input: string } | undefined {\n  for (const status of event.message.status) {\n    if (!status.name.startsWith(\"ackermann_mux:\")) {\n      continue;\n    }\n    let input = \"nobody\";\n    let highest = -1;\n    for (const { key, value } of status.values) {\n      const name = /^velocity topics\\.(\\w+)$/.exec(key);\n      const priority = /^\\s*unmasked .*priority #(\\d+)/.exec(value);\n      if (name && priority && Number(priority[1]) > highest) {\n        highest = Number(priority[1]);\n        input = name[1]!;\n      }\n    }\n    return { input };\n  }\n  return undefined;\n}\n"
+    },
+    "command": {
+      "name": "command",
+      "sourceCode": "// The command sent to the car, for the gauges. Steering is in degrees and right is positive, so the needle turns as the wheels do.\n// Without a command for 0.5 s the speed is 0: the scan keeps the time.\nexport const inputs = [\"/ackermann_cmd\", \"/scan\"];\nexport const output = \"/studio_script/command\";\n\nconst SILENCE_S = 0.5;\nconst round = (value: number, digits: number) => Number(value.toFixed(digits));\n\nlet last: { time: number; speed: number; steering: number } | undefined;\n\nexport default function script(event: {\n  topic: string;\n  receiveTime: { sec: number; nsec: number };\n  message: any;\n}): { speed_mps: number; steering_right_deg: number } | undefined {\n  const now = event.receiveTime.sec + event.receiveTime.nsec / 1e9;\n  if (event.topic === \"/ackermann_cmd\") {\n    const { speed, steering_angle } = event.message.drive;\n    last = { time: now, speed, steering: (-steering_angle * 180) / Math.PI };\n  } else if (last && now - last.time < SILENCE_S) {\n    return undefined;\n  } else {\n    last = { time: -Infinity, speed: 0, steering: last?.steering ?? 0 };\n  }\n  return { speed_mps: round(last.speed, 2), steering_right_deg: round(last.steering, 1) };\n}\n"
+    }
+  },
   "playbackConfig": {
     "speed": 1
   },
   "drawerConfig": {
     "tracks": []
   },
-  "layout": {
-    "direction": "row",
-    "first": "3D!laser",
-    "splitPercentage": 58,
-    "second": {
-      "direction": "column",
-      "first": "Image!color",
-      "second": "Plot!gyro",
-      "splitPercentage": 60
-    }
-  }
+  "layout": "Tab!car"
 }
