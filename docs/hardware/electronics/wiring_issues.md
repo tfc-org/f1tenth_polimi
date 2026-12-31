@@ -223,7 +223,7 @@ The powerboard's J8 ("Balancing Leads") only repeats the four pins of J9 (**veri
 
 Each item has its own row in `master_bom.xlsx`, under "To buy (not ordered yet)", except the battery strap and the base. [CAR] unless marked.
 
-- **LiDAR power cable:** 1N5822 Schottky diodes, if not fitted yet. The XT30 pairs in the BOM are not needed: XT60 is fitted. [P01]
+- **LiDAR power cable:** 1N5822 Schottky diodes, if not fitted yet. The connector is an XT60, already fitted. [P01]
 - **Y cable:** EC5 connector, XT90 female, right-angle 5.5×2.5 plug with leads, 12 AWG and 18 AWG silicone wire. The team has the heat-shrink. [P04] Check the connector genders on the battery and the VESC first.
 - **Two in-line fuse holders**, with a 60 A and a 5 A fuse. [P05]
 - **3S LiPo voltage alarm.** [P06]
