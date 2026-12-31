@@ -4,10 +4,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any, NamedTuple
 
-# A trigger counts as released below this much travel.
+# A trigger counts as released up to this much travel, or up to enable_threshold when that is more.
 RELEASED = 0.05
-# The mux's timeout for the gamepad.
-LOST_S = 0.2
 # joy_shaper's settings. Their values are only in joy_shaper.yaml.
 SETTINGS = ('top_speed_mps', 'full_lock_rad', 'max_speed', 'speed_step', 'max_reverse', 'max_steer', 'steer_step',
             'steer_deadzone', 'steer_expo', 'enable_threshold')
@@ -28,7 +26,7 @@ def setting_problems(p: Mapping[str, Any]) -> list[str]:
         (0.0 < p['steer_step'] <= p['max_steer'] <= 1.0, f"max_steer must be in [steer_step, 1], now [{p['steer_step']}, 1]"),
         (0.0 <= p['steer_expo'] <= 1.0, 'steer_expo must be in [0, 1]'),
         (0.0 <= p['steer_deadzone'] < 1.0, 'steer_deadzone must be in [0, 1)'),
-        (0.0 <= p['enable_threshold'] < 1.0, 'enable_threshold must be in [0, 1)'),
+        (0.0 <= p['enable_threshold'] < 0.5, 'enable_threshold must be in [0, 0.5)'),
     )
     return [problem for good, problem in rules if not good]
 
@@ -55,12 +53,16 @@ def pressed(trigger: float) -> float:
     return min(1.0, max(0.0, (1.0 - trigger) / 2.0))
 
 
+def released_up_to(p: Mapping[str, float]) -> float:
+    return max(RELEASED, p['enable_threshold'])
+
+
 def drive(throttle: float, brake: float, stick: float, p: Mapping[str, float]) -> Command:
     """RT is forward up to max_speed. LT brakes RT's speed, down to 0 when fully pressed; with RT released it reverses up to
     max_reverse. The stick steers up to max_steer of full lock. Both triggers released: speed 0, and the stick
     still steers."""
     # A released trigger may still read a little travel: without the threshold LT would never reverse.
-    threshold = max(RELEASED, p['enable_threshold'])
+    threshold = released_up_to(p)
     if throttle > threshold:
         speed = p['max_speed'] * throttle * (1.0 - brake)
     elif brake > threshold:
@@ -73,8 +75,9 @@ def drive(throttle: float, brake: float, stick: float, p: Mapping[str, float]) -
 class Shaper:
     """What has to be remembered from one /joy to the next."""
 
-    def __init__(self, at: Mapping[str, int]) -> None:
+    def __init__(self, at: Mapping[str, int], lost_s: float) -> None:
         self._at = at   # each action's place in /joy
+        self._lost_s = lost_s   # the mux's timeout for the gamepad
         self.stopped = False
         self._clear_was_held = False
         self._armed = dict.fromkeys(('drive_forward', 'brake_and_reverse'), False)
@@ -91,12 +94,12 @@ class Shaper:
                                         p['max_steer'], p['steer_step'], 1.0)}
 
     def command(self, axes: Sequence[float], buttons: Sequence[int], p: Mapping[str, float], now_s: float) -> Command:
-        if now_s - self._last_joy > LOST_S:
+        if now_s - self._last_joy > self._lost_s:
             self._release_first()   # it may be another pad
             self._steering = 0.0    # something else may have driven since
         self._last_joy = now_s
         self._update_stop(self._button(buttons, 'emergency_stop'), self._button(buttons, 'clear_emergency_stop'))
-        throttle, brake = self._trigger(axes, 'drive_forward'), self._trigger(axes, 'brake_and_reverse')
+        throttle, brake = (self._trigger(axes, action, p) for action in ('drive_forward', 'brake_and_reverse'))
         if self.stopped:
             return Command(0.0, self._steering)   # straight wheels would take a car braking in a curve off the track
         command = drive(throttle, brake, self._axis(axes, 'steer'), p)
@@ -115,10 +118,10 @@ class Shaper:
     def _release_first(self) -> None:
         self._armed = dict.fromkeys(self._armed, False)
 
-    def _trigger(self, axes: Sequence[float], action: str) -> float:
+    def _trigger(self, axes: Sequence[float], action: str, p: Mapping[str, float]) -> float:
         """A trigger drives only once it has been seen released: SDL can report 0 (half travel) before the first event."""
         travel = pressed(self._axis(axes, action, rest=1.0))
-        self._armed[action] = self._armed[action] or travel < RELEASED
+        self._armed[action] = self._armed[action] or travel <= released_up_to(p)
         return travel if self._armed[action] else 0.0
 
     def _step(self, action: str, dpad: float, limit: float, step: float, top: float) -> float:

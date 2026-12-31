@@ -79,6 +79,25 @@ def test_a_decimal_comma_names_its_file(config: pathlib.Path) -> None:
         laser_tf_arguments(str(config))
 
 
+@pytest.mark.parametrize(('text', 'message'), [
+    ('base_link_to_laser: {x: , y: 0.0, z: 0.11, yaw: 0.0}', 'base_link_to_laser: float'),
+    ('base_link_to_laser: {x: 0.27, y: 0.0, z: 0.11, yaw: .nan}', 'base_link_to_laser: nan is not a finite number'),
+    ('base_link_to_laser:', 'base_link_to_laser needs x, y, z, roll, pitch, yaw'),
+    ('laser: {x: 0.27}', 'base_link_to_laser needs x, y, z, roll, pitch, yaw'),
+])
+def test_an_empty_or_not_finite_mount_value_names_its_file(config: pathlib.Path, text: str, message: str) -> None:
+    (config / 'car/laser_mount.yaml').write_text(text)
+    with pytest.raises(RuntimeError, match=f'laser_mount.yaml: {message}'):
+        laser_tf_arguments(str(config))
+
+
+@pytest.mark.parametrize('rate', ['35', '400', '-1', '.nan'])
+def test_a_rate_the_lidar_does_not_have_stops(config: pathlib.Path, rate: str) -> None:
+    (config / 'car/lidar.yaml').write_text(f'address: 10.0.0.2\nrate_hz: {rate}\nfront_deg: 180.0')
+    with pytest.raises(RuntimeError, match=f'lidar.yaml: rate_hz must be one of 15, 20, 25, 30, 40, not {rate.lstrip(".")}'):
+        lidar_arguments(str(config))
+
+
 def test_the_cameras_file_goes_to_the_hardware_launch(config: pathlib.Path) -> None:
     assert camera_driver_file(str(config)) == str(config / 'car/camera.yaml')
 

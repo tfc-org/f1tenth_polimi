@@ -14,7 +14,7 @@ joy_shaper:
       clear_emergency_stop: LB       # not start ("+"): it will change the mode
       change_speed_limit: dpad_y     # up: faster
       change_steering_limit: dpad_x  # right: more
-    enable_threshold: 0.05 # trigger travel that counts as pressed (at least 0.05)
+    enable_threshold: 0.05 # trigger travel that counts as pressed, 0.05 to below 0.5: raise it for a trigger that rests above 0
     # Limits
     top_speed_mps: 5.0     # the D-pad and max_reverse never go above it
     full_lock_rad: 0.34    # steering angle at 100 %
