@@ -7,10 +7,7 @@ ARG ROS_DISTRO=jazzy
 # In both images: tools, the middleware, mapping and localization. What a package.xml of ours asks for comes by itself.
 ARG SHARED_PACKAGES="sudo git tmux nano less wget jq net-tools joystick python3-pip \
     ros-${ROS_DISTRO}-rmw-zenoh-cpp \
-    ros-${ROS_DISTRO}-tf-transformations \
     ros-${ROS_DISTRO}-tf2-tools \
-    ros-${ROS_DISTRO}-xacro \
-    ros-${ROS_DISTRO}-rviz2 \
     ros-${ROS_DISTRO}-image-transport-plugins \
     ros-${ROS_DISTRO}-slam-toolbox \
     ros-${ROS_DISTRO}-nav2-amcl \
