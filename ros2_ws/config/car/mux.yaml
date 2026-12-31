@@ -4,10 +4,10 @@
 # Planned with safety (DEC-22, DEC-25, DEC-28, DEC-29), each added with the node that sends it: a lock nobody sends counts as closed.
 #   topics:
 #     emergency: {topic: emergency/joy/stop, timeout: 0.2, priority: 200}  # joy_shaper: speed 0 while the RB stop is on
-#     battery:   {topic: emergency/battery/stop,  timeout: 0.2, priority: 200}  # safety node: speed 0 on a low battery
-#     joy_lost:  {topic: emergency/joy_lost/stop, timeout: 0.2, priority: 200}  # safety node: speed 0 when /manual/joy/alive is silent
+#     battery:   {topic: emergency/battery/stop, timeout: 0.2, priority: 200}  # safety node: speed 0 on a low battery
 #     system:    {topic: system/drive,       timeout: 0.2, priority: 150}  # mode node: speed 0 in IDLE and after a run
 #     aeb:       {topic: auto/aeb/stop,      timeout: 0.2, priority: 50}   # AEB: speed 0 for an obstacle
+#     joy_lost:  {topic: auto/joy_lost/stop, timeout: 0.2, priority: 50}   # safety node: speed 0 when /manual/joy/alive is silent
 #     safety:    {topic: auto/safety/drive,  timeout: 0.2, priority: 30}   # safety node: /auto/drive with the speed capped
 #   locks: a closed one blocks what is strictly below it
 #     autonomy:  {topic: auto/lock,          timeout: 0.2, priority: 40}   # mode node: closed when no run is on
