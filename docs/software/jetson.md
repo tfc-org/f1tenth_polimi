@@ -303,6 +303,8 @@ We use Ubuntu's `docker.io`, not Docker's own `docker-ce`: it needs no extra pac
 
 ## Changing the scripts
 
+`make test` runs all of these, with the rest of the repo's tests. One by one:
+
 `scripts/jetson/test.sh` runs `setup.sh`, `usb.sh`, `lidar.sh`, `sync.sh`, `deploy.sh`, `start.sh`, `apt.sh` and `check.sh` against a fake Jetson, and `flash.sh` against a fake PC. On a Mac, from the repo root:
 
 ```bash

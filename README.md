@@ -47,7 +47,7 @@ f1tenth_polimi/
 │   ├── config/               # All our configs. car/: for the car and the simulator; sim/: only the simulator's. No rebuild, no new image
 │   ├── maps/src/             # room world sources (demo_room); make_world writes next to them (git-ignored)
 │   └── runs/                 # lap CSVs from the simulator (git-ignored)
-└── scripts/              # setup_git.sh, sim/ (start, teleop, gamepad, reset, stop the simulator), jetson/ (flash, set up and update the Jetson, what is in its home)
+└── scripts/              # setup_git.sh, test.sh (every test), sim/ (start, teleop, gamepad, reset, stop the simulator), jetson/ (flash, set up and update the Jetson, what is in its home)
 ```
 
 ## Quick start (simulator)
@@ -77,9 +77,9 @@ cb                                # build the workspace (first time)
 simcar                            # the stack on the simulator: map spielberg, laser sl450
 ```
 
-Once the image is built, `make sim` does the last four lines in one go (`MODE=truth` draws the scan on the map, `MODE=ideal` drops the imperfections; see [scripts/sim](scripts/sim/README.md)). `make` lists every command.
+Once the image is built, `make sim` does the last four lines in one go (`MODE=truth` draws the scan on the map, `MODE=ideal` drops the imperfections; see [scripts/sim](scripts/sim/README.md)). `make` lists every command, and `make test` runs [every test](docs/software/docker.md#run-the-tests-make-test).
 
-- `setup_git.sh` fetches the submodules, except the private `Latex_Templates` (see [Contributing](CONTRIBUTING.md)), and sets `push.recurseSubmodules=check`, `submodule.recurse=true` and an `upstream` remote in the fork. Safe to re-run.
+- `setup_git.sh` fetches the submodules, except the private `Latex_Templates` (see [Contributing](CONTRIBUTING.md)), and sets `push.recurseSubmodules=check`, `submodule.recurse=true` and an `upstream` remote in the forks. The forks stay on the commit this repo records, on no branch: switch to one [before you edit](CONTRIBUTING.md#edit-the-fork-two-commits). Safe to re-run.
 - `HOST_UID` / `HOST_GID` (from `id -u`, `id -g`) make the container user match yours, so files created in the bind-mounted folders stay yours on the host.
 - Pick the service for your machine: `arm` Apple Silicon, `x86` PC. The first build takes a while (the apt packages and the JAX gym).
 - Code, configs and maps are bind-mounted, so most changes need only `cb`; when to rebuild the image is in [Docker](docs/software/docker.md#rebuild).
@@ -102,7 +102,7 @@ Runbooks:
 
 | Doc | Contents |
 |---|---|
-| [Docker](docs/software/docker.md) | Services, networking, day-to-day commands, rebuilds, checking the Python code (`make lint`), car bringup, PyCharm interpreter, cleanup |
+| [Docker](docs/software/docker.md) | Services, networking, day-to-day commands, rebuilds, the tests (`make test`), checking the Python code (`make lint`), car bringup, PyCharm interpreter, cleanup |
 | [Jetson](docs/software/jetson.md) | The car's computer: connect over USB-C (`make jet-ssh`), internet through the laptop, its image (`make jet-build`, `jet-push`, `jet-deploy`), a new one from scratch (`flash.sh`, then `make setup`), `make check`, the USB fixes, the LiDAR's address (`make lidar`), its drivers (`make jet-start`, `jet-stop`, `jet-status`), the running car in Foxglove (`make jet-view`), ports and power |
 | [Car interface](ros2_ws/src/polimi_bringup/README.md) | The topics and frames between the stack and the car or simulator, `car.launch.py`, the driving stack (`common.launch.py`), the mux |
 | [Simulator bringup](ros2_ws/src/polimi_sim_bringup/README.md) | `sim.launch.py`: the simulator with the car's driving stack, the gamepad from the host, the tests that keep the two sides the same |
