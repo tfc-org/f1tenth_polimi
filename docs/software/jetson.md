@@ -29,7 +29,7 @@ On the Jetson, from its home:
 | Command | Does |
 |---|---|
 | `make check` | Shows USB, clock, system, Docker, gamepad, LiDAR, disk and internet as `OK` or `FAIL`. Changes nothing |
-| `make setup` | Everything a Jetson needs: [upgrade, gamepad, USB fixes, Docker, LiDAR address](#3-and-4-set-up). Safe to repeat, also to upgrade later |
+| `make setup` | Almost everything a Jetson needs: [upgrade, gamepad, USB fixes, Docker, LiDAR address](#3-and-4-set-up). The camera's access rule is [a step by hand](docker.md#orbbec-lidar-and-camera). Safe to repeat, also to upgrade later |
 | `make usb` | Only the [USB fixes](#the-usb-fixes), without internet. Then `sudo reboot` |
 | `make lidar` | Only the [LiDAR's fixed address](#the-lidars-address), on both sides. Without internet |
 | `make update` | Refreshes `apt`'s package lists. Upgrades nothing |
@@ -288,6 +288,7 @@ What [`setup.sh`](../../scripts/jetson/home/jetson/setup.sh) does, in this order
 
 - If you answer `n`, or something fails, it stops and says so. Nothing after that point is done.
 - On a Jetson that is already set up, it upgrades what is new and changes nothing else.
+- **The camera needs one more step, by hand:** its udev rule, copied out of the car's image, so after the image is on the Jetson: [Docker](docker.md#orbbec-lidar-and-camera).
 - Not included: `nvidia-jetpack` (CUDA) and [the car's image](#update-the-car). Run `make setup` before you install `nvidia-jetpack`, so that the block is in place.
 
 ### Why `docker.io`, and NVIDIA's installer blocked

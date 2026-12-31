@@ -92,7 +92,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
      -3.3/imu/{\code{/camera/gyro\_accel/sample}}/built,
      -4.4/stf/{static TF \code{base\_link}\arrowto\\\code{laser}, \code{camera\_link}}/built,
      -5.5/joy/{\code{/joy} (modes, e-stop)}/built,
-     -6.6/tel/{\code{/manual/key/drive} (keyboard, 99)}/built,
+     -6.6/tel/{\code{/manual/key/drive} (keyboard)}/built,
      -7.7/ack/{\code{/ackermann\_cmd}}/built} {
     \node[port, \s] (p\n) at (8.6,\y) {\t};
   }
@@ -178,8 +178,8 @@ Truth: \code{/ego\_racecar/odom}, TF \code{sim\_world}\arrowto\\\code{ego\_racec
   \draw[http] (lid.east) -- (scan.west);
   \draw[http] (odo.east) -- (odom.west);
   \draw[http] (mux.west) -- node[lbl, above] {\code{/ackermann}} node[lbl, below] {\code{\_cmd}} (act.east);
-  \draw[http] (tel.north) -- node[lbl, right] {\code{/manual/key/drive} (99)} (tel.north |- mux.south);
-  \draw[http] (joy.east) -| node[lbl, left, pos=0.75] {\code{/manual/joy/drive} (100)} ([xshift=-0.7cm]mux.south);
+  \draw[http] (tel.north) -- node[lbl, right] {\code{/manual/key/drive}} (tel.north |- mux.south);
+  \draw[http] (joy.east) -| node[lbl, left, pos=0.75] {\code{/manual/joy/drive}} ([xshift=-0.7cm]mux.south);
   \node[lbl, anchor=east] (udp) at (6.0,-1.95) {UDP, \code{make joy}};
   \draw[http] (udp.east) -- (joy.west);
   \node[lbl, anchor=west] (drv) at (12.6,0.75) {\code{/auto/drive} (10)};
@@ -385,7 +385,7 @@ The Gemini 335L colour stream as \code{orbbec\_camera} publishes it, with its de
   \item \textbf{Mode:} the car's, from \code{config/car/camera.yaml}: 848\x480 at 60\,Hz, in YUYV on the car (28 Dec 2026). At 1280\x720 and 60\,Hz the 335L gives only MJPG, so there is no \code{720p60} (24 Dec 2026). \code{camera\_profile:=<mode>} draws another one, such as \code{720p30}, and leaves the car's file alone. An unknown mode, or a size without lens values, stops the launch and is named.
   \item \textbf{Output:} \code{/camera/color/image\_raw} (\code{rgb8}, raw, never compressed for perception) and \code{camera\_info} with the drawing's intrinsics; reliable QoS, keep last 10; stamps on an even grid of the mode's period, taken as the middle of exposure [VERIFY]; drawn at the truth pose interpolated at the stamp. No noise, blur, latency or dropped frames. Intrinsics: our camera's factory calibration, read from the driver for each size: 848\x480 (28 Dec 2026), $f_x = 407.4$ and $f_y = 407.6$\,px, field 92.3\textdegree\ by 61.0\textdegree; 1280\x720 (24 Dec 2026), $f_x = 611.1$ and $f_y = 611.4$\,px, field 92.6\textdegree\ by 61.0\textdegree. The driver calls its distortion \code{rational\_polynomial}, but the last three of its eight coefficients are 0, so \code{plumb\_bob} with the first five is the same lens. \code{polimi\_sim}'s default file keeps the datasheet values (596.8\,px, no distortion).
   \item \textbf{Preview:} \code{/camera/color/image\_raw/compressed} (JPEG, 10\,Hz, half size), encoded only while someone subscribes, for every source. Never open the raw image in Foxglove: it pushes 73\,MB/s through \code{foxglove\_bridge}.
-  \item \deferred\ (S-14): a class-label image for tuning line segmentation pixel by pixel, the \code{rational\_polynomial} model, the car's nose in the image, colour randomisation. Line detection itself is scored on its path by \code{track\_monitor} (\cref{sec:eval}).
+  \item \deferred\ (S-14): a class-label image for tuning line segmentation pixel by pixel, the \code{rational\_polynomial} model, the car's nose in the image, colour randomisation. Line detection itself is scored on its points by \code{track\_monitor} (\cref{sec:eval}).
   \item \textbf{Budget:} at most 15\,ms per frame (draw and publish) on the M4 Pro, also at 60\,Hz, whose period is 16.7\,ms. The node runs on one ROS thread: with two, drawing waited for Python's lock and 60\,Hz became 32\,Hz. Measured with the whole stack at 848\x480, 60\,Hz: 4.1\,ms mean, 9.1\,ms at most, no frame late in 60\,s, physics 100\,Hz (28 Dec 2026). OpenCV runs on 2 threads. \code{camera\_model} times every frame and writes mean, p99 and maximum to \code{\textasciitilde/ws/runs/benchmarks/} after its first 60\,s, or to \code{/tmp} when that folder is not writable.
   \item \textbf{Tools:} \code{render\_frame} draws a frame without ROS for a given world and pose; \code{--footprint} reports the floor area seen and where both lines come into view, to pick the camera mounts to try (S-07).
 \end{itemize}
@@ -396,7 +396,7 @@ The Gemini 335L colour stream as \code{orbbec\_camera} publishes it, with its de
 \subsubsection{Evaluation}\label{sec:eval}
 From the truth only; the stack never reads it.
 \begin{itemize}
-  \item \textbf{\code{track\_monitor}:} progress along the centre line, tracked within a window so a hairpin or a chicane cannot jump it to the other part of the track; a lap counts only after all checkpoints (default 10) in order; signed lateral offset of the CoG; off track by DEC-14; collisions per lap; a lap with a collision or a jump is invalid. Topics \code{/sim/eval/} \code{on\_track}, \code{lateral\_offset}, \code{progress}, \code{lap}, \code{lap\_time}, \code{collisions}; one CSV line per lap in \code{\textasciitilde/ws/runs/} (time, valid, maximum offset, time off track, mean path error).
+  \item \textbf{\code{track\_monitor}:} progress along the centre line, tracked within a window so a hairpin or a chicane cannot jump it to the other part of the track; a lap counts only after all checkpoints (default 10) in order; signed lateral offset of the CoG; off track by DEC-14; collisions per lap; a lap with a collision or a jump is invalid. Topics \code{/sim/eval/} \code{on\_track}, \code{lateral\_offset}, \code{progress}, \code{lap}, \code{lap\_time}, \code{collisions}; one CSV line per lap in \code{\textasciitilde/ws/runs/} (time, valid, maximum offset, time off track).
   \item \textbf{Line detection score} \planned, V2 with RASD FR-LIN-002 (\code{track\_monitor}, \code{render} only): line detection gives points of the tape in \code{base\_link} at the image's stamp (RASD OI-02, 30 Dec 2026). They go to \code{sim\_world} through the truth pose at the same stamp, so odometry drift cancels. Their distance to the nearest tape line gives \code{/sim/eval/line\_error\_mean} and \code{line\_error\_max} (m). The points must carry the image's stamp, or latency enters the score. Replay has no truth: there, detection is judged by eye in Foxglove.
   \item \textbf{Simulator health:} \code{/sim/health/physics\_rate} (distinct truth poses per second while moving, expected 100) and \code{odom\_rate} (expected 250), with a warning below 95\,\%, so rendering that starves the gym shows.
   \item \textbf{\code{localization\_monitor}} \planned\ (S-13), with AMCL in V1: \code{/amcl\_pose} and the stack's \code{map}\arrowto\code{base\_link} against the truth at the same stamp, lateral and heading error (RMS) per lap and per speed bin. In V2 the two differ, AMCL alone and the fused pose, and both are scored on the same run. One SE(2) alignment is fitted per map and used for both: one per estimate would hide a constant error. It gives the limits of RASD FR-SAF-006, the baseline of AC-V2-B, and its score in the simulator.
@@ -454,13 +454,13 @@ The stack may use \code{/scan}, \code{/odom}, the camera and IMU topics, TF \cod
 \code{/odom} & \code{Odometry}, frame \code{odom}, 50\,Hz & out, \code{odom\_model} \\
 \code{/camera/color/image\_raw}, \code{camera\_info} & \code{Image} \code{rgb8}, \code{CameraInfo}; 60\,Hz, the car's mode & out, \code{camera\_model} (or the bag, \planned) \\
 \code{/camera/color/}\allowbreak\code{image\_raw/compressed} & \code{CompressedImage}, preview & out, only while subscribed \\
-\code{/auto/drive} & \code{AckermannDriveStamped} & in, autonomy, mux priority 10 \\
-\code{/manual/joy/drive} & \code{AckermannDriveStamped} & in, mux priority 100, from the stack's \code{joy\_shaper} (common layer, on \code{/joy}) \\
-\code{/manual/key/drive} & \code{AckermannDriveStamped} & in, mux priority 99, from \code{teleop\_bridge} \\
+\code{/auto/drive} & \code{AckermannDriveStamped} & in, autonomy. The priorities on the mux are in \code{TDD\_F1tenth}, Command path \\
+\code{/manual/joy/drive} & \code{AckermannDriveStamped} & in, from the stack's \code{joy\_shaper} (common layer, on \code{/joy}) \\
+\code{/manual/key/drive} & \code{AckermannDriveStamped} & in, from \code{teleop\_bridge} \\
 \code{/joy} & \code{Joy} & in, from \code{joy\_udp} (a gamepad on the host, UDP port 8770) \\
 \code{/cmd\_vel} & \code{Twist} & in, teleop \\
 \code{/initialpose} & \code{PoseWithCovarianceStamped} & in, AMCL's, as on the car; the gym listens on \code{/sim/initialpose} \\
-\code{/map} & \code{OccupancyGrid} & out, SLAM's and AMCL's, as on the car; the gym's map is \code{/sim/map} \\
+\code{/map} & \code{OccupancyGrid} & out, from SLAM while it runs and from the map store otherwise (\code{TDD\_F1tenth} DEC-26), as on the car; the gym's map is \code{/sim/map} \\
 \code{/sim/map}, \code{/sim/initialpose} & \code{OccupancyGrid}, \code{PoseWithCovarianceStamped}: the gym's map and reset input. A reset zeroes the gym's laps and re-places every agent & truth and simulator control \\
 \code{/sim/reset}, \code{/sim/reset\_pose} & \code{Empty}, \code{PoseStamped} (rear axle) & in, \code{sim\_reset}, for people and scripts \\
 \code{/sim/truth/tape} & \code{MarkerArray} & out, evaluation only \\
@@ -539,7 +539,7 @@ By design, also after the planned work:
 S-02 & Measured values [MEASURE] & Laser and camera mounts, actuation parameters (servo: \code{TDD\_F1tenth} T-24; braking, 6\,m/s\textsuperscript{2} until measured: T-23), tyre friction (the gym's 1.0489 until measured, \code{TDD\_F1tenth} T-23), wheelbase, steering limits, track width, tyre patch, roof height, from the car once built. \\
 S-03 & Driver behaviour [VERIFY] & SL450: \code{stamp\_at} and \code{publish\_delay} are open; \code{no\_return\_value} and the angles were checked on the bench (24 Dec 2026). Small differences left as they are: the driver gives 1350 beams (ours 1351), \code{range\_max} 30\,m (ours 25\,m) and \code{time\_increment} 18.5\,\textmu s, which spreads the 270\textdegree\ over a whole turn (ours 13.9\,\textmu s, from the 72\,kHz of the datasheet). The VESC timeout. Gemini 335L: the image stamp point is open; the distortion model (\cref{sec:camera}) and the IMU's orientation field (not given, covariance $-1$) were checked on the bench (24 Dec 2026). The colour sensor is also turned by about 0.2\textdegree\ from \code{camera\_link}, which is not drawn. \\
 S-04 & Real room and track [DECIDE] & Layout, tape, floor and room; \code{demo\_room} stands in until surveyed. \\
-S-07 & Camera mount [DECIDE] & Height, pitch and position. Decided (30 Dec 2026): the stack is built first, on the placeholder mount, then run in the simulator with different mounts, and the results choose. \code{render\_frame --footprint} only tells which mounts are worth a run. The bracket is designed after that, then the mount is measured. \\
+S-07 & Camera mount [DECIDE] & Height, pitch and position. Decided (30 Dec 2026): the stack is built first, on the placeholder mount, then run in the simulator with different mounts, and the results choose. \code{render\_frame --footprint} only tells which mounts are worth a run. The camera's bracket is a small printed part of its own on the car's base (\code{TDD\_F1tenth}, Base and brackets): the car is built with a first one, only that part is printed again after the choice, and the mount is measured after each change (31 Dec 2026). \\
 S-10 & Camera imperfections (optional) & Deferred: noise, blur, YUYV colour, latency, drops, IR and depth are added only when a real-versus-simulated comparison shows the stack needs one. Body pitch is not optional: it is added before AC-V2-B is scored, from the pitch measured on the car (\code{TDD\_F1tenth} T-20). \\
 S-12 & IMU model \planned & Build \code{imu\_model} (\cref{sec:imu}), before EKF 1: RASD OI-08 is yes and option B is chosen (24 Dec 2026). It can be left out at launch, to test localization without it (RASD FR-LOC-004). \\
 S-13 & Localization monitor \planned & Build with AMCL, in V1 (30 Dec 2026): the limits of RASD FR-SAF-006 and the baseline of AC-V2-B come from it, and so does the effect of the car's motion during a scan (\code{TDD\_F1tenth} T-22). \\

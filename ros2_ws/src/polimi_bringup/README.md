@@ -40,7 +40,7 @@ Only `/ackermann_cmd` goes from the stack to the hardware; every other row comes
 | TF `base_link → laser` | static TF | `car.launch.py`, from `config/car/laser_mount.yaml` | `polimi_sim`, from the same file |
 | TF `base_link → camera_link` | static TF | `car.launch.py`, from `config/car/camera_mount.yaml` | `polimi_sim`, from the same file |
 
-`/auto/drive` (`AckermannDriveStamped`) is inside the stack, not part of the interface: any controller writes it, and it enters the mux at priority 10. F1TENTH code usually publishes `/drive`: such a node needs `remappings=[('drive', 'auto/drive')]` in its launch file (`'/drive'` if it writes the name with a slash), or the car does not move. The simulator's own topics (`/sim/*`, `ego_racecar/*`, the `sim_world` frame) are for debugging and scoring; the stack never reads them.
+`/auto/drive` (`AckermannDriveStamped`) is inside the stack, not part of the interface: any controller writes it, and it enters the mux at the lowest priority. F1TENTH code usually publishes `/drive`: such a node needs `remappings=[('drive', 'auto/drive')]` in its launch file (`'/drive'` if it writes the name with a slash), or the car does not move. The simulator's own topics (`/sim/*`, `ego_racecar/*`, the `sim_world` frame) are for debugging and scoring; the stack never reads them.
 
 ## The common layer
 
@@ -56,11 +56,13 @@ Only `/ackermann_cmd` goes from the stack to the hardware; every other row comes
 
 The shaping is input logic, not driving logic: it lives here so the car and the simulator drive the same. `/joy` has the numbers of `joy_reference.yaml` for every pad: `joy_remap` on the car and `make joy` on the host convert each pad's own, with `polimi_bringup/gamepads.py` ([Driving](../../../docs/software/driving.md#button-and-axis-numbers)). The RB stop is the gamepad's: it holds only while `/joy` flows; the stop that holds without it, `/emergency/drive`, is planned (`TDD_F1tenth` DEC-22).
 
-| Input | Topic | Priority | Timeout |
-|---|---|---|---|
-| `joystick` | `/manual/joy/drive` | 100 | 0.2 s |
-| `keyboard` | `/manual/key/drive` | 99 | 0.2 s |
-| `navigation` | `/auto/drive` | 10 | 0.2 s |
+| Input, highest priority first | Topic | Timeout |
+|---|---|---|
+| `joystick` | `/manual/joy/drive` | 0.2 s |
+| `keyboard` | `/manual/key/drive` | 0.2 s |
+| `navigation` | `/auto/drive` | 0.2 s |
+
+The priorities are in [Driving](../../../docs/software/driving.md#inputs).
 
 The mux publishes `/ackermann_cmd`. The launch stops if the gamepad does not have the highest priority, if a timeout is 0: for the mux that means none, and a lost gamepad would keep control; or if `joy_node`'s rate is too slow for the `joystick` timeout. `joy_shaper` takes that timeout from `mux.yaml` too. Hold teleop to drive: it wins while it sends, and the input drops 0.2 s after the last message. `joystick` and `navigation` keep `f1tenth_stack`'s values; `keyboard` is ours, below the gamepad so the gamepad always takes over.
 
