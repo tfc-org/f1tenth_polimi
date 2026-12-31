@@ -40,17 +40,6 @@ for entry in "${FORKS[@]}"; do
         git -C "$path" remote add upstream "$url"
         echo "    added upstream: $url"
     fi
-
-    branch=$(git config -f .gitmodules "submodule.$path.branch" || true)
-    [ -z "$branch" ] && continue
-    # Submodules start in detached HEAD; put them on our branch when it exists on the fork.
-    if git -C "$path" rev-parse --verify --quiet "$branch" >/dev/null; then
-        git -C "$path" switch "$branch"
-    elif git -C "$path" rev-parse --verify --quiet "origin/$branch" >/dev/null; then
-        git -C "$path" switch -c "$branch" --track "origin/$branch"
-    else
-        echo "    branch $branch not on origin yet: staying on the pinned commit (detached)"
-    fi
 done
 
 echo

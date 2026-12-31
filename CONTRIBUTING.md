@@ -36,7 +36,7 @@ A submodule is a pointer to one commit of the other repository. Changing the for
 
 ```bash
 cd ros2_ws/src/f1tenth_system
-git switch jazzy-polimi                   # submodules start detached
+git switch jazzy-polimi && git pull       # submodules are on a commit, not on a branch
 git add -A && git commit -m "..." && git push              # 1) fork
 cd ../../..
 git add ros2_ws/src/f1tenth_system
@@ -45,7 +45,7 @@ git commit -m "Bump f1tenth_system: ..." && git push       # 2) pointer
 
 `push.recurseSubmodules=check` blocks step 2 if step 1 wasn't pushed.
 
-The simulator works the same way: `cd ros2_ws/src/f1tenth_gym_ros`, `git switch dev-jazzy-polimi`, a commit (or a merged PR) there, then the pointer here (`git add ros2_ws/src/f1tenth_gym_ros`).
+The simulator works the same way: `cd ros2_ws/src/f1tenth_gym_ros`, `git switch dev-jazzy-polimi && git pull`, a commit (or a merged PR) there, then the pointer here (`git add ros2_ws/src/f1tenth_gym_ros`).
 
 ### Sync with upstream
 
