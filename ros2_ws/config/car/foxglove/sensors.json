@@ -16,14 +16,24 @@
                 "first": {
                   "direction": "row",
                   "first": "Indicator!who",
-                  "second": "RawMessages!command",
-                  "splitPercentage": 60
+                  "second": {
+                    "direction": "row",
+                    "first": "Indicator!mode",
+                    "second": "Indicator!run",
+                    "splitPercentage": 50
+                  },
+                  "splitPercentage": 40
                 },
                 "second": {
                   "direction": "row",
                   "first": "Gauge!speed",
-                  "second": "Gauge!steering",
-                  "splitPercentage": 50
+                  "second": {
+                    "direction": "row",
+                    "first": "Gauge!steering",
+                    "second": "Gauge!battery",
+                    "splitPercentage": 50
+                  },
+                  "splitPercentage": 34
                 },
                 "splitPercentage": 35
               },
@@ -263,14 +273,78 @@
         }
       ]
     },
-    "RawMessages!command": {
-      "topicPath": "/ackermann_cmd.drive",
-      "diffEnabled": false,
-      "diffMethod": "custom",
-      "diffTopicPath": "",
-      "showFullMessageForDiff": false,
-      "foxglovePanelTitle": "Sent to the car",
-      "fontSize": 16
+    "Indicator!mode": {
+      "path": "/system/mode.data",
+      "style": "background",
+      "fallbackColor": "#6b7280",
+      "fallbackLabel": "NO DATA",
+      "foxglovePanelTitle": "Mode",
+      "rules": [
+        {
+          "operator": "=",
+          "rawValue": "IDLE",
+          "label": "IDLE",
+          "color": "#6b7280"
+        },
+        {
+          "operator": "=",
+          "rawValue": "MAPPING",
+          "label": "MAPPING",
+          "color": "#a395e2"
+        },
+        {
+          "operator": "=",
+          "rawValue": "DRIVE",
+          "label": "DRIVE",
+          "color": "#4e98e2"
+        },
+        {
+          "operator": "=",
+          "rawValue": "LAPS",
+          "label": "LAPS",
+          "color": "#f5774d"
+        }
+      ]
+    },
+    "Indicator!run": {
+      "path": "/system/run_state.data",
+      "style": "background",
+      "fallbackColor": "#6b7280",
+      "fallbackLabel": "NO DATA",
+      "foxglovePanelTitle": "Run",
+      "rules": [
+        {
+          "operator": "=",
+          "rawValue": "waiting",
+          "label": "WAITING FOR A",
+          "color": "#4e98e2"
+        },
+        {
+          "operator": "=",
+          "rawValue": "running",
+          "label": "RUNNING",
+          "color": "#f5774d"
+        },
+        {
+          "operator": "=",
+          "rawValue": "paused",
+          "label": "PAUSED",
+          "color": "#6b7280"
+        }
+      ]
+    },
+    "Gauge!battery": {
+      "path": "/sensors/core.state.voltage_input",
+      "minValue": 10.5,
+      "maxValue": 12.6,
+      "colorMode": "colormap",
+      "colorMap": "red-yellow-green",
+      "gradient": [
+        "#d7263d",
+        "#4e98e2"
+      ],
+      "reverse": false,
+      "foxglovePanelTitle": "Battery, 10.5 to 12.6 V"
     },
     "Gauge!speed": {
       "path": "/ackermann_cmd.drive.speed",
