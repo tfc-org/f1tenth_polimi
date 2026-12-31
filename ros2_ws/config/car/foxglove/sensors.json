@@ -316,7 +316,7 @@
         {
           "operator": "=",
           "rawValue": "waiting",
-          "label": "WAITING FOR A",
+          "label": "WAITING TO START",
           "color": "#4e98e2"
         },
         {
