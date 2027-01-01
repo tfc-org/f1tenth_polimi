@@ -270,10 +270,10 @@ The truth frame becomes \code{sim\_world} (a fork parameter \code{truth\_frame},
 
 \code{/map}, \code{map} and \code{/initialpose} then belong to SLAM and AMCL, as on the car: giving AMCL an initial pose no longer teleports the car, and the stack cannot reach the truth through TF. Only \code{truth\_frame} changes the bridge (one parameter, upstream's default kept); the remaps name their node (\code{bridge:/initialpose}, \code{map\_server:/map}), so upstream's launch and its \code{foxglove\_bridge} stay untouched; checked with the simulator running (gate G-0b), so the fallback \code{start\_foxglove} is not needed.
 
-\decision{DEC-11}{One world source file generates everything the simulator needs}
+\decision{DEC-11}{One world source file generates everything the simulator needs \dec}
 Room, objects with a height, tape and start in one hand-edited file; a generator writes the collision map, the LiDAR slice, the camera scene and the tape truth from it, so a layout change is one edit and one command, and the LiDAR, the collisions and the camera never disagree.
 
-\decision{DEC-12}{The camera draws flat-shaded polygons with OpenCV, with no imperfections}
+\decision{DEC-12}{The camera draws flat-shaded polygons with OpenCV, with no imperfections \dec}
 What closed-loop work needs is correct geometry (the real intrinsics and mount) and the driver's topics and timing.
 
 A per-pixel ray tracer, off-screen OpenGL, Gazebo and photoreal simulators were considered: slower, new dependencies or no Apple Silicon.
