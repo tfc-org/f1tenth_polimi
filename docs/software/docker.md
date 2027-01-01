@@ -232,7 +232,7 @@ It forwards the bridge's port over SSH to `ws://localhost:8764` and opens Foxglo
 | | Camera | `/camera/color/image_raw/compressed` | Re-compressed for the view: do not judge rate or delay from it |
 | | Who drives | `/diagnostics` | The input the mux lets through, or NOBODY. The mux reports once a second, so it can be 1 s late |
 | | Speed and steering gauges | `/ackermann_cmd` | **What is sent to the car, not what it does.** Speed goes from -1 to 5 m/s, coloured from 0: in reverse the needle goes below 0. Steering is in degrees, and a left turn moves the needle left. When commands stop, the needles stay at the last value: look at Who drives, it says NOBODY |
-| | Mode, Run | `/system/mode`, `/system/run_state` | IDLE, MAPPING, DRIVE or LAPS, and waiting to start, running or paused. NO DATA until the mode node is built |
+| | Mode | `/system/mode` | IDLE, MAPPING: WAITING, MAPPING, DRIVE, LAPS: WAITING or LAPS. WAITING means that A starts it. NO DATA until the mode node is built |
 | | Battery | `/sensors/core` | From 10.5 V (3.5 V per cell, red: stop and unplug the battery) to 12.6 V (full, green). It drops while the motor pulls: read it with the car still. Empty until the VESC joins the bringup. It does not replace the 3S alarm |
 | Map | Map | `/map`, `/amcl_pose`, `/scan` | Centred on the map's origin: where the car was when SLAM started. Empty until something sends the `map` frame (SLAM or localization) |
 | Graphs | Speed, steering angle | The mux's inputs, `/ackermann_cmd`, `/odom` | The measured speed is empty until the VESC joins the bringup |
