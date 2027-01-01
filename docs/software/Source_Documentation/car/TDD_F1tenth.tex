@@ -158,12 +158,12 @@ Autonomy publishes \code{/auto/drive}. A person drives through \code{/manual/joy
   \draw[http, densely dashed] (ctl.west) -- ++(-0.5,0) |- (safe.west);
   \draw[http, densely dashed] ([yshift=2mm]mode.east) -- node[lbl, above] {\code{/system/drive}} ([yshift=2mm]mode.east -| mux.west);
   \draw[http, densely dashed] ([yshift=-2mm]mode.east) -- node[lbl, below] {\code{/auto/lock}} ([yshift=-2mm]mode.east -| mux.west);
-  \draw[dashed, accent, thick] (11.3,-4.5) -- (11.3,4.1);
-  \node[lbl, text=accent, anchor=south] at (11.3,4.1) {car interface};
-  \node[ext, text width=3.0cm] (vesc) at (13.4,2.8) {\code{ackermann\_to\_vesc}\\VESC};
-  \node[ext, text width=3.0cm] (act) at (13.4,-1.0) {actuation model\\gym};
-  \draw[http] (mux.east) -- node[lbl, above, xshift=-2mm] {\code{/ackermann\_cmd}} (11.6,0) |- (vesc.west);
-  \draw[http] (11.6,0) |- (act.west);
+  \draw[accent, line width=2pt] (11.7,-4.5) -- (11.7,4.1);
+  \node[lbl, text=accent, font=\sffamily\footnotesize\bfseries, inner sep=3pt, anchor=south] at (11.7,4.1) {car interface};
+  \node[ext, text width=3.0cm] (vesc) at (14.0,2.8) {\code{ackermann\_to\_vesc}\\VESC};
+  \node[ext, text width=3.0cm] (act) at (14.0,-1.0) {actuation model\\gym};
+  \draw[http] (mux.east) -- node[lbl, above, xshift=-3mm] {\code{/ackermann\_cmd}} (12.1,0) |- (vesc.west);
+  \draw[http] (12.1,0) |- (act.west);
 \end{tikzpicture}
 \caption{Command path. Grey boxes are hardware-specific: of the joystick's, only \code{joy\_node} and \code{joy\_remap} are: in the simulator \code{joy\_udp}, fed by a gamepad on the host, takes their place in front of the same \code{joy\_shaper} (common layer, DEC-14); not drawn: the keyboard input (\code{/manual/key/drive}), what the safety node reads to know that AEB and the joystick are alive (\code{/auto/aeb/alive}, \code{/manual/joy/alive}; DEC-27, DEC-29), and the battery voltage (\code{/sensors/core}, DEC-28); dashed is planned, and so are AEB, the locks and the inputs emergency, system, AEB and safety of the mux (DEC-16, DEC-22, DEC-25); and the car's VESC is replaced by the actuation model. Everything else is identical on car and simulator, so takeover, the emergency stop and AEB are tested in the simulator as they run on the car.}\label{fig:cmd}
 \end{docfigure}
