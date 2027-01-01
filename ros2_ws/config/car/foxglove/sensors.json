@@ -246,6 +246,12 @@
         },
         {
           "operator": "=",
+          "rawValue": "MAPPING_WAITING",
+          "color": "#4e98e2",
+          "label": "MAPPING: WAITING"
+        },
+        {
+          "operator": "=",
           "rawValue": "MAPPING",
           "color": "#a395e2",
           "label": "MAPPING"
@@ -258,37 +264,15 @@
         },
         {
           "operator": "=",
+          "rawValue": "LAPS_WAITING",
+          "color": "#6b7280",
+          "label": "LAPS: WAITING"
+        },
+        {
+          "operator": "=",
           "rawValue": "LAPS",
           "color": "#f5774d",
           "label": "LAPS"
-        }
-      ],
-      "fontSize": 36
-    },
-    "Indicator!run": {
-      "path": "/system/run_state.data",
-      "style": "background",
-      "fallbackColor": "#6b7280",
-      "fallbackLabel": "NO DATA",
-      "foxglovePanelTitle": "Run",
-      "rules": [
-        {
-          "operator": "=",
-          "rawValue": "waiting",
-          "color": "#4e98e2",
-          "label": "WAITING TO START"
-        },
-        {
-          "operator": "=",
-          "rawValue": "running",
-          "color": "#f5774d",
-          "label": "RUNNING"
-        },
-        {
-          "operator": "=",
-          "rawValue": "paused",
-          "color": "#6b7280",
-          "label": "PAUSED"
         }
       ],
       "fontSize": 36
@@ -701,13 +685,8 @@
                 "first": {
                   "direction": "row",
                   "first": "Indicator!who",
-                  "second": {
-                    "direction": "row",
-                    "first": "Indicator!mode",
-                    "second": "Indicator!run",
-                    "splitPercentage": 50
-                  },
-                  "splitPercentage": 34.02180149168102
+                  "second": "Indicator!mode",
+                  "splitPercentage": 50
                 },
                 "second": {
                   "direction": "row",
