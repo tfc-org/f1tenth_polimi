@@ -68,29 +68,31 @@ The seam sits below the mux, at \code{/ackermann\_cmd}, the topic the VESC reads
 
 \begin{docfigure}
 \begin{tikzpicture}
-  \draw[zone=accent] (-2.2,4.9) rectangle (13.5,7.0);
-  \node[zlabel=accent] at (-2.2,7.0) {logic};
-  \draw[zone=accent] (-2.2,2.5) rectangle (13.5,4.6);
-  \node[zlabel=accent] at (-2.2,4.6) {common};
-  \node[svc] (slam) at (0,5.8) {\code{slam\_toolbox}};
-  \node[svc] (amcl) at (3,5.8) {AMCL};
-  \node[svc] (ekf)  at (6,5.8) {EKF 1,\\EKF 2 (V2)};
-  \node[svc] (lin)  at (9,5.8) {line detection};
-  \node[svc] (pid)  at (12,5.8) {PID / Pure Pursuit};
-  \node[svc] (aeb)  at (3,3.4) {AEB,\\safety node};
-  \node[svc, text width=2.6cm] (mux) at (7,3.4) {\code{ackermann\_mux}\\priorities, lock};
-  \draw[dashed, accent, thick] (-2.2,1.9) -- (13.5,1.9);
-  \node[lbl, text=accent, anchor=west] at (9.2,1.9) {car interface};
-  \node[ext, text width=5.2cm] (car) at (2.5,0.6) {\textbf{car} (\code{car.launch.py})\\\code{f1tenth\_system}: \code{polimi\_car}, drivers};
-  \node[ext, text width=5.2cm] (sim) at (9.5,0.6) {\textbf{simulator} (\code{sim.launch.py})\\gym, bridge, \code{polimi\_sim}};
-  \node[svc, densely dashed] (mode) at (11.5,3.4) {mode node\\(planned)};
-  \draw[http] (pid.south) -- (12,4.75) -- node[lbl, pos=0.35, above] {\code{/auto/drive}} (7,4.75) -- (mux.north);
+  \draw[zone=accent] (-1.6,5.5) rectangle (12.8,7.5);
+  \node[zlabel=accent] at (-1.6,7.5) {logic};
+  \draw[zone=accent] (-1.6,2.3) rectangle (12.8,4.3);
+  \node[zlabel=accent] at (-1.6,4.3) {common};
+  \node[svc] (slam) at (0,6.3) {\code{slam\_toolbox}};
+  \node[svc] (amcl) at (2.8,6.3) {AMCL};
+  \node[svc] (ekf)  at (5.6,6.3) {EKF 1,\\EKF 2 (V2)};
+  \node[svc] (lin)  at (8.4,6.3) {line detection};
+  \node[svc] (pid)  at (11.2,6.3) {PID / Pure Pursuit};
+  \node[svc] (aeb)  at (1.6,3.1) {AEB,\\safety node};
+  \node[svc, text width=2.6cm] (mux) at (6.2,3.1) {\code{ackermann\_mux}\\priorities, lock};
+  \node[svc, densely dashed] (mode) at (10.8,3.1) {mode node\\(planned)};
+  \draw[dashed, accent, thick] (-2.4,1.4) -- (12.8,1.4);
+  \node[lbl, text=accent] at (10.8,1.4) {car interface};
+  \node[ext, text width=4.6cm, minimum height=1.5cm] (car) at (2.4,-0.7) {\textbf{car} (\code{car.launch.py})\\\code{f1tenth\_system}:\\\code{polimi\_car}, drivers};
+  \node[ext, text width=4.6cm, minimum height=1.5cm] (sim) at (10.0,-0.7) {\textbf{simulator} (\code{sim.launch.py})\\\code{f1tenth\_gym\_ros}:\\gym, bridge, \code{polimi\_sim}};
+  \draw[http] (pid.south) -- (11.2,4.9) -- node[lbl] {\code{/auto/drive}} (6.2,4.9) -- (mux.north);
   \draw[http, densely dashed] (mode.west) -- node[lbl, above] {lock, speed 0} (mux.east);
   \draw[http] (aeb.east) -- node[lbl, above] {brake} (mux.west);
-  \draw[http] (mux.south) -- (7,1.4) -| (car.north);
-  \draw[http] (7,1.4) -| (sim.north);
-  \node[lbl, anchor=west] at (7.1,2.3) {\code{/ackermann\_cmd}};
-  \draw[aux] (-1.8,1.4) -- node[lbl, pos=0.5, right] {sensors, \code{/odom}, TF} (-1.8,5.8) -- (slam.west);
+  \draw[http] (mux.south) -- (6.2,0.6) -| (car.north);
+  \draw[http] (6.2,0.6) -| (sim.north);
+  \node[lbl, anchor=west] at (6.3,1.85) {\code{/ackermann\_cmd}};
+  \draw[dashed, darkgray] (sim.south) |- (2.4,-2.0);
+  \draw[aux] (car.south) -- (2.4,-2.0) -- node[lbl] {sensors, \code{/odom}, TF} (-2.4,-2.0) |- (-1.6,6.3);
+  \draw[aux] (-2.4,3.1) -- (-1.6,3.1);
 \end{tikzpicture}
 \caption{Layers. Only \code{/ackermann\_cmd} goes down through the car interface; sensors, odometry and TF come up with the same names whichever hardware runs.}\label{fig:layers}
 \end{docfigure}
