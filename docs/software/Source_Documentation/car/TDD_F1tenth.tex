@@ -113,16 +113,17 @@ The seam sits below the mux, at \code{/ackermann\_cmd}, the topic the VESC reads
 \endhead
 \multicolumn{3}{@{}l}{\textit{Logic}} \\
 \code{slam\_toolbox} & Map the room (FR-MAP) & \code{/scan}, TF \arrowto\ \code{/map}, while it runs \\
-map store \planned & Saves a map as one set, and loads one: the newest, or \code{map\_name} (FR-MAP-004, FR-PTH-005, DEC-26) & the parts of the set, \code{/system/mode} \arrowto\ \code{maps/saved/}; \code{/map} while SLAM does not run; the saved track as a path, latched \\
+map store \planned & Saves a map as one set, and loads one: the newest, or \code{map\_name} (FR-MAP-004, FR-PTH-005, DEC-26) & the parts of the set, \code{/system/mode} \arrowto\ \code{maps/saved/}; \code{/map} while SLAM does not run; the saved track, latched \\
 AMCL & Pose in the room map (FR-LOC) & \code{/scan}, TF \code{odom}\arrowto\code{base\_link}, \code{/map} \arrowto\ TF \code{map}\arrowto\code{odom}, \code{/amcl\_pose}; in V2 only \code{/amcl\_pose} (DEC-23) \\
 localization helper \planned & Finds the pose in the whole map when the car is not localized, and checks the scan's fit when A is pressed (DEC-18) & \code{/scan}, \code{/map}, TF, \code{/localization/state}, \code{/localization/check\_scan} (from the mode node, at A) \arrowto\ \code{/initialpose} (AMCL's start pose), EKF 2's start pose, \code{/localization/scan\_fits} \\
 floor picture \planned & Joins the camera's views into one picture of the floor in the map (DEC-19) & camera image, info, SLAM's poses \arrowto\ floor picture \\
-line planner \planned & Later (V1b): the parallel lines of automatic mapping (DEC-21) & free floor, floor picture \arrowto\ path \\
+line planner \planned & Later (V1b): the parallel lines of automatic mapping (DEC-21) & free floor, floor picture \arrowto\ \code{/auto/path} \\
+track planner \planned & The path of the laps: the saved track, in the direction the car faces (FR-PTH-002, 006, DEC-20) & saved track (map store), \code{/system/mode}, TF \arrowto\ \code{/auto/path} \\
 EKF 1 (\code{robot\_localization}) & Fused \code{odom}, on wheel odometry alone when there is no IMU (DEC-15) \planned & \code{/odom}, IMU (optional) \arrowto\ TF \code{odom}\arrowto\code{base\_link} \\
 EKF 2 (\code{robot\_localization}) \target{V2} & Fused pose in the map: hybrid localization (FR-ADV-011, DEC-23) & \code{/odom}, IMU (optional), \code{/amcl\_pose}, pose of the tape matcher (optional) \arrowto\ TF \code{map}\arrowto\code{odom}, fused pose \\
 tape matcher \target{V2} & Turns the points of the tape into a pose with its covariance (FR-ADV-012, \cref{sec:tapematcher}) & points of \code{polimi\_lines}, distance image of the saved map, EKF 2's pose, TF \arrowto\ pose for EKF 2 \\
 \code{polimi\_lines} & Line detection (FR-LIN): the tape in the floor picture (DEC-19), and in each image for option B (V2) & floor picture \arrowto\ track; camera image, info \arrowto\ points of the tape on the floor, in \code{base\_link}, at the image's time stamp (RASD OI-02) \\
-\code{polimi\_control} & PID and Pure Pursuit, same interface (FR-PTH) & saved track (map store), TF \arrowto\ \code{/auto/drive}, tracking errors. It knows no mode \\
+\code{polimi\_control} & PID and Pure Pursuit, same interface (FR-PTH) & \code{/auto/path}, TF \arrowto\ \code{/auto/drive}, tracking errors. It knows no mode and plans nothing (DEC-20) \\
 \multicolumn{3}{@{}l}{\textit{Common}} \\
 \code{ackermann\_mux} & Pick the highest-priority input still sending; two locks, \code{/auto/lock} and \code{/auto/safety/lock} \planned\ (FR-SAF, DEC-22) & \code{/manual/joy/drive}, \code{/manual/key/drive}, \code{/auto/drive}; \code{/emergency/joy/stop}, \code{/emergency/battery/stop}, \code{/system/drive}, \code{/auto/aeb/stop}, \code{/auto/joy\_lost/stop}, \code{/auto/safety/drive} \planned\ \arrowto\ \code{/ackermann\_cmd} \\
 \code{joy\_shaper} & Joystick to driving commands (FR-DRV-002, DEC-14), game style: RT forward, LT brake and reverse, left stick steering, RB latched stop, a new press of LB clears it; D-pad speed and steering limits. Silent at rest \planned\ (DEC-17) & \code{/joy}; \code{/ackermann\_cmd} (the last steering) \planned\ \arrowto\ \code{/manual/joy/drive}; \code{/emergency/joy/stop} while the stop is on (DEC-22), \code{/manual/joy/alive}, one for each \code{/joy} it has handled (DEC-29) \planned\ \\
@@ -497,23 +498,27 @@ Upstream fixes can be pulled and offered back, one commit each; only fixes we ca
   \decsrc{RASD FR-MAP-003 to 005; 29 Dec 2026}
 \end{itemize}
 
-\decision{DEC-20}{LAPS follows only the saved track \planned}
+\decision{DEC-20}{LAPS follows only the saved track: a planner sends the path, the controller only follows it \planned}
 \begin{itemize}
   \item \lead{One source:} the camera helps the pose (option B) and gives no path, so nothing has to choose or switch. Holes stay as saved; the car stops there.
-  \item \lead{Closest point:} searched near the last one, so a neighbouring stretch cannot take over; over the whole track only at the start of a run.
+  \item \lead{Track planner:} when the mode becomes LAPS it puts the points of the track in driving order and sends them on \code{/auto/path}; when the mode leaves LAPS it sends an empty path. The line planner of V1b uses the same topic (DEC-21).
   \item \lead{Direction:} the one closest to the car's heading when A starts the laps, kept for the run. The saved track has none: it is a line found in the floor picture, however the car was driven while mapping.
+  \item \lead{Controller:} follows the points in the order given. A new path is a new start: the integral is reset and the closest point is searched over the whole path, after that only near the last one, so a neighbouring stretch cannot take over. With an empty path, or none, it sends nothing.
+  \item \lead{Two planners, one topic:} latched, so a controller that restarts has its path again. It then gets the last message of each planner, so it keeps the one with the newest time in the header. The planners never plan in the same mode.
+  \item \lead{If the track planner dies:} before A, no path comes and the car stays where it is; during the laps, the controller goes on with the path it has.
   \item \lead{Start:} A works also far from the track: the stack does not check. The operator puts the car on the track, facing the way it should go (\code{docs/software/driving.md}).
-  \item \lead{Rejected:} A refused over a limit on distance and heading. A direction in a config file, or saved with the map: one more thing to set, and a car facing the other way would turn around by itself.
-  \decsrc{RASD FR-PTH-002, 005, 006, FR-MOD-011; 29 and 31 Dec 2026, 1 Jan 2027}
+  \item \lead{Rejected:} A refused over a limit on distance and heading. A direction in a config file, or saved with the map: one more thing to set, and a car facing the other way would turn around by itself. The controller sets the direction and reads the mode or \code{/auto/lock} to know when a run starts: PID and Pure Pursuit would both need it, and the lines of V1b an exception. The map store sends the path: it only saves and loads.
+  \decsrc{RASD FR-PTH-002, 005, 006, FR-MOD-011; 29 and 31 Dec 2026, 1 and 2 Jan 2027}
 \end{itemize}
 
 \decision{DEC-21}{Automatic mapping plans once per press of A \planned}
 \begin{itemize}
   \item \lead{Rule:} one plan for each press (RASD FR-MOD-006), the same for a new map, a resume after a takeover and a continued map. No new plan while the car moves. V1b, after the base platform, on the same nodes.
+  \item \lead{Path:} on \code{/auto/path}, already in driving order, for the same controller as the laps (DEC-20). After a takeover the closed \code{/auto/lock} holds back the old path, and the next A replaces it. How the planner learns of A, as the mode stays MAPPING: \tbd.
   \item \lead{Turning} takes about 2.4\,m (T-12): the car skips about three lines and comes back for them, and needs free floor around the track.
   \item \lead{Time} (calculated): 10\,\x\,8\,m is about 110\,m, 4 minutes at 0.5\,m/s. Smooth driving that slowly is not checked on this motor.
   \item \lead{Planner:} \code{opennav\_coverage} (Fields2Cover), in the simulator first (T-19).
-  \decsrc{RASD FR-MOD-006; 29 Dec 2026}
+  \decsrc{RASD FR-MOD-006; 29 Dec 2026, 2 Jan 2027}
 \end{itemize}
 
 \decision{DEC-22}{On the mux, a stop for everybody is above the joystick, and the two locks are just above the autonomy's commands \planned}
@@ -526,7 +531,7 @@ Upstream fixes can be pulled and offered back, one commit each; only fixes we ca
 \code{/manual/*/drive} & A person; the joystick above the keyboard (DEC-07) \\
 \code{/auto/aeb/stop}\newline \code{/auto/joy\_lost/stop} & They brake only the autonomy. A false alarm of AEB never takes the car from a person; a lost joystick also sets IDLE (DEC-29) \\
 \code{/auto/lock}\newline \code{/auto/safety/lock} & Did the operator let the car drive itself? Is it safe? A lock blocks only what is strictly below it, so not AEB or the joystick \\
-\code{/auto/safety/drive} & The autonomy, slower (DEC-25). Below the locks, or it would drive the car with no run: the path follower may keep sending in DRIVE \\
+\code{/auto/safety/drive} & The autonomy, slower (DEC-25). Below the locks, or it would drive the car with no run: a controller with a bug, or with the old path after a takeover in MAPPING (DEC-21), keeps sending \\
 \code{/auto/drive} & The autonomy. F1TENTH code publishes \code{/drive}: one remap \\
 \bottomrule
 \end{tabularx}
@@ -613,7 +618,7 @@ Safety node dead & silent, so closed & the same \\
 \begin{itemize}
   \item \lead{Why:} only SLAM publishes \code{/map}, and only while it runs: after a restart nobody would.
   \item \lead{Writes} the set of DEC-19 while MAPPING runs. \lead{Loads} the newest, or \code{map\_name}, at the start and when MAPPING ends; without a complete set it sends nothing, and the car is not localized.
-  \item \lead{Owner of \code{/map}:} SLAM from A until the end of MAPPING, the map store otherwise, through \code{nav2\_map\_server}, already in the image. The track is a latched path.
+  \item \lead{Owner of \code{/map}:} SLAM from A until the end of MAPPING, the map store otherwise, through \code{nav2\_map\_server}, already in the image. The saved track is latched too, for the track planner (DEC-20) and the live view.
   \item \lead{Folder:} \code{maps/saved/}. In \code{maps/<world>/} the simulator writes its worlds again at every start, so the newest would be one of those.
   \decsrc{RASD FR-MAP-004, FR-PTH-005; 31 Dec 2026}
 \end{itemize}
@@ -850,10 +855,10 @@ Checked on the bench (24 Dec 2026), with \code{orbbec\_camera} 2.10.7 from the J
 
 \subsection{Path following}
 \begin{itemize}
-  \item \textbf{Input path:} the saved track, \code{nav\_msgs/Path} on one topic, latched, from the map store (FR-PTH-002, 005; DEC-20, DEC-26).
+  \item \textbf{Input path:} \code{/auto/path}, \code{nav\_msgs/Path}, latched, with the points in driving order: from the track planner in LAPS (FR-PTH-002, 006; DEC-20), from the line planner in V1b (DEC-21). A new path starts the controller, an empty one silences it.
   \item \textbf{Input pose:} TF lookup from the path's frame to \code{base\_link} (FR-PTH-003).
   \item \textbf{Output:} \code{/auto/drive}. At the end of an open path the car stops (FR-PTH-005).
-  \item \textbf{Controllers:} the PID and Pure Pursuit, interchangeable (FR-PTH-004). The path is closed, or open when the saved track has a hole (FR-PTH-005).
+  \item \textbf{Controllers:} the PID and Pure Pursuit, interchangeable (FR-PTH-004). The path is closed, or open: a saved track with a hole (FR-PTH-005), or the lines of V1b.
   \item \textbf{Speed:} limited by the curvature of the path, with the braking before the curve (FR-PTH-010); the grip and the deceleration are T-23.
   \item \textbf{Tuning:} each controller publishes its lateral error, heading error and look-ahead point as topics for plotting; every gain is a live parameter (FR-PTH-009).
 \end{itemize}
@@ -888,7 +893,7 @@ Checked on the bench (24 Dec 2026), with \code{orbbec\_camera} 2.10.7 from the J
 \code{FR-LOC-004} & EKF 1, AMCL (DEC-15) & AC-V1-05: start without the IMU, then stop it while driving; in the simulator first \\
 \code{FR-LIN-001} & \code{polimi\_lines} & floor pictures from recorded camera data; AC-V1-01 \\
 \code{FR-LIN-002} & \target{V2} \code{polimi\_lines} & recorded camera data; AC-V2-B \\
-\code{FR-PTH-001} to \code{010} & \code{polimi\_control}, map store (DEC-26) & unit tests on the error, the window search, the direction for a car facing each way, and the speed before and in a curve; a path with a hole; error topics while driving; AC-V1-02 \\
+\code{FR-PTH-001} to \code{010} & \code{polimi\_control}, track planner (DEC-20), map store (DEC-26) \planned & unit tests on the planner (the direction for a car facing each way, the empty path when LAPS ends) and on the controller (the error, the window search, the start on a new path, silence on an empty one, the newest of two paths, the speed before and in a curve); a path with a hole; error topics while driving; AC-V1-02 \\
 \code{FR-MOD-001} to \code{005}, \code{007} to \code{011} & mode node \planned, \code{/auto/lock}, \code{/system/drive} (DEC-22) & AC-V1-04, 06; every mode change, and the loss of the joystick in every mode, also with the keyboard driving, and with \code{joy\_shaper} stopped in place of the gamepad (DEC-29), in the simulator first \\
 \code{FR-MOD-006} & line planner, mode node (DEC-21) \planned & AC-V1-07, in the simulator first \\
 \code{FR-VIW-001}, \code{002} & safety node (what is silent, DEC-25), line planner (the floor still missing, V1b) \planned, \code{foxglove\_bridge} in \code{car.launch.py}, \code{make jet-view} & each topic shown in Foxglove as its node is built; the bridge accepts no publishing (unit test), but for the choice of the pose, with DEC-18 \planned \\
@@ -970,7 +975,7 @@ Hours of work left, by hand, for a developer who knows the code, review and test
   \begin{enumerate}
     \item \code{slam\_toolbox}, the map store (DEC-26), then AMCL with the whole-map search and its recovery (DEC-18), on the odometry as it is, and the rest of the safety node: the pose, the silent sensors, the cap and the lock (DEC-25). The mode node reads \code{/auto/safety/lock} from here on: before, nobody sends it, and silence counts as closed, so A would always be refused. The simulator's \code{localization\_monitor} comes with it (\code{TDD\_Gym} S-13): its errors give the limits of RASD FR-SAF-006, and show whether the motion during a scan matters (T-22). On the car, the measured wheelbase comes first (T-05).
     \item Real odometry covariances (T-13) and the simulator's IMU (\code{TDD\_Gym} S-12), then EKF 1 with the IMU (OI-08).
-    \item The floor picture and the saved track, mapping by joystick (DEC-19), with line detection tried on replayed camera bags of the real tape and on the drawn camera (\code{TDD\_Gym}); path following on the saved track (PID and Pure Pursuit, error topics, speed limited in curves). On the car, the grip and the braking (T-23), the servo (T-24) and the timestamps (T-26) are measured before it drives fast, and AEB's threshold is set (T-25). The base platform is then complete. Measure AMCL's error on the same laps, at each speed of AC-V2-B: it is the baseline that sets its margin.
+    \item The floor picture and the saved track, mapping by joystick (DEC-19), with line detection tried on replayed camera bags of the real tape and on the drawn camera (\code{TDD\_Gym}); the track planner and path following on the saved track (DEC-20; PID and Pure Pursuit, error topics, speed limited in curves). On the car, the grip and the braking (T-23), the servo (T-24) and the timestamps (T-26) are measured before it drives fast, and AEB's threshold is set (T-25). The base platform is then complete. Measure AMCL's error on the same laps, at each speed of AC-V2-B: it is the baseline that sets its margin.
     \item V1b: the automatic lines (DEC-21).
   \end{enumerate}
   As soon as SLAM runs on the Jetson, measure the load (T-16).
