@@ -170,8 +170,8 @@ Maintainer & Our team, later another team & Builds the images, keeps the forks i
 \textbf{UC-004 --- Stop or take over}\\
 \textbf{Actor:} Operator\\
 \textbf{Precondition:} the autonomy is driving\\
-\textbf{Main flow:} the Operator presses the emergency stop or the IDLE button, or drives with the joystick; or the joystick is lost; or an obstacle appears in front of the car\\
-\textbf{Postcondition:} the car stops or follows the joystick, whatever the autonomy sends. It drives by itself again only after the Operator presses A
+\textbf{Main flow:} the Operator presses the emergency stop or the IDLE button, or drives with the joystick; or the joystick is lost; or an obstacle appears in front of the car; or the battery is low (FR-SAF-008)\\
+\textbf{Postcondition:} the car stops or follows the joystick, whatever the autonomy sends. It drives by itself again only after the Operator presses A; after a low battery, only after a restart too
 \end{takeaway}
 
 \begin{takeaway}
@@ -288,7 +288,7 @@ FR-SAF-004 & Automatic emergency braking (AEB) shall stop the autonomy's command
 FR-SAF-005 & Each command input shall time out: a source that stops sending loses control of the car. & V1 & C \\
 FR-SAF-006 & While the car drives by itself, an uncertain pose shall first cap its speed, over a first limit, and then stop it, over a second one. The cap ends by itself when the pose is good again. After a stop the car searches its pose (FR-LOC-002) and the run waits for A; meanwhile a person can drive the car (FR-SAF-001). In V1 the uncertainty is that of AMCL, which grows when the scan stops fitting the map. In V2 it is that of the fused pose, the one the car drives on (FR-ADV-011), and nothing else: a source that gives wrong poses is rejected by the filter, so it no longer corrects the pose and the uncertainty grows (\code{TDD\_F1tenth} DEC-23). Limits \tbd, set from the errors measured in the simulator. & V1 & D \\
 FR-SAF-007 & When the LiDAR, the wheel odometry or AEB goes silent, the car shall stop driving by itself. The joystick keeps working as long as the VESC does. When the sensor is back, the car shall be localized again before A is accepted. The camera and its IMU may be missing (FR-LOC-004). & V1 & D \\
-FR-SAF-008 & When the battery voltage stays under a limit (10.5\,V for the 3S pack, 3.5\,V per cell) for a short time, the car shall stop whatever is driving, as in an emergency stop. A pack is damaged for good below about 3\,V per cell. Only a restart shall end this stop: not the operator, and not the voltage, which rises again when the motor stops. The limit and the time are settings (\code{TDD\_F1tenth} DEC-28). It does not switch the electronics off: the battery alarm and unplugging the pack stay necessary. & V1 & S, D \\
+FR-SAF-008 & When the battery voltage, averaged over a short time, is under a limit (10.5\,V for the 3S pack, 3.5\,V per cell), the car shall stop whatever is driving, as in an emergency stop. A pack is damaged for good below about 3\,V per cell. Only a restart shall end this stop: not the operator, and not the voltage, which rises again when the motor stops. The limit and the time are settings (\code{TDD\_F1tenth} DEC-28). It does not switch the electronics off: the battery alarm and unplugging the pack stay necessary. & V1 & S, D \\
 \bottomrule
 \end{tabularx}
 

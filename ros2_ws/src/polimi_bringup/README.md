@@ -67,7 +67,7 @@ The priorities are in [Driving](../../../docs/software/driving.md#inputs).
 
 The mux publishes `/ackermann_cmd`. The launch stops if the gamepad does not have the highest priority, if a timeout is 0: for the mux that means none, and a lost gamepad would keep control; or if `joy_node`'s rate is too slow for the `joystick` timeout. `joy_shaper` takes that timeout from `mux.yaml` too. Hold teleop to drive: it wins while it sends, and the input drops 0.2 s after the last message. `joystick` and `navigation` keep `f1tenth_stack`'s values; `keyboard` is ours, below the gamepad so the gamepad always takes over.
 
-With a gamepad connected neither the keyboard nor autonomy can drive: [Driving](../../../docs/software/driving.md#gamepad), also for the buttons. The emergency stops and `/system/drive` above the gamepad, the AEB input, `/auto/joy_lost/stop`, `/auto/lock` and the safety node's inputs (`TDD_F1tenth` DEC-22, DEC-25, DEC-28, DEC-29) join `mux.yaml` and this layer with the safety step (`TDD_F1tenth` plan step 3).
+With a gamepad connected neither the keyboard nor autonomy can drive: [Driving](../../../docs/software/driving.md#gamepad), also for the buttons. The emergency stops and `/system/drive` above the gamepad, the AEB input, `/auto/joy_lost/stop` and `/auto/lock` (`TDD_F1tenth` DEC-22, DEC-28, DEC-29) join `mux.yaml` and this layer with the safety step (`TDD_F1tenth` plan step 3). `/auto/safety/drive` and `/auto/safety/lock` (DEC-25) join in step 7a, when the safety node starts to send them: a lock that nobody sends counts as closed, and autonomy would never move.
 
 ## Tests
 
