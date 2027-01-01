@@ -10,17 +10,20 @@
 \input{doc}
 \docbrand{polimi}
 
-\docsetup{Technical Design Document (TDD)}{F1tenth PoliMI}{The car: stack, car interface and deployment}{0.14}{F1tenth PoliMI team}
+\docsetup{Technical Design Document (TDD)}{F1tenth PoliMI}{The car: stack, car interface and deployment}{0.15}{F1tenth PoliMI team}
 \docclassification{Public}
 
 \newcommand{\prop}{\target{Proposed}}
 \newcommand{\planned}{\target{Planned}}
-% one decision: \decision{ID}{title and status}, then its rationale over the full width
-\newenvironment{decisions}{\par\setlength{\parindent}{0pt}\setlength{\parskip}{3pt plus 1pt}\clubpenalty=10000 }{\par\addvspace{\medskipamount}}
+% one decision: \decision{ID}{title and status}, then its rationale over the full width, then \decsrc{sources, dates}
+\newenvironment{decisions}{\par\setlength{\parindent}{0pt}\setlength{\parskip}{3pt plus 1pt}\clubpenalty=10000\widowpenalty=10000
+  \setlist{topsep=0pt,partopsep=0pt,itemsep=1pt,parsep=0pt,leftmargin=1.4em}\LTpre=3pt\LTpost=3pt }{\par\addvspace{\medskipamount}}
 \newcommand{\decision}[2]{\par\penalty0
   \ifdim\dimexpr\pagegoal-\pagetotal\relax<5\baselineskip \vfil\break\fi % no title alone at the end of a page
   \vskip 9pt plus 3pt{\color{secondary!50}\hrule height 0.4pt}\nobreak\vskip 2pt
   {\sffamily\bfseries\raggedright\hangindent=4.6em\hangafter=1\makebox[4.6em][l]{\textcolor{accent}{#1}}#2\par}\nobreak}
+\newcommand{\decsrc}[1]{\unskip\nobreak\hfil\penalty50\hskip1em\hbox{}\nobreak\hfill\mbox{\footnotesize\color{darkgray}#1}{\parfillskip=0pt\finalhyphendemerits=0\par}} % flush right, on the last line if it fits
+\newcommand{\lead}[1]{\textbf{#1}} % a macro of ours: latexdiff breaks a split \textbf
 
 \begin{document}
 \docfrontmatter{
@@ -29,6 +32,7 @@
 0.12 & 2026-12-29 & F1tenth PoliMI team & DEC-03 to DEC-10 confirmed; mark for decided but not built. \code{polimi\_bringup} built, the mux is the stack's (DEC-07, DEC-08); one launch file per side, the simulator's in \code{polimi\_sim\_bringup} (DEC-04, DEC-05). The car's hardware starts from \code{polimi\_car} in the fork (DEC-06), at boot, from finished images (DEC-11). Joystick shaping, one file per gamepad (DEC-14); every sensor but wheel odometry and the LiDAR optional (DEC-15). Configs split into \code{car/} and \code{sim/}, none in the image. Operating modes in the plan; LiDAR, camera and IMU checked on the bench (T-02, T-03, T-08); battery wiring (T-11) \\
 0.13 & 2026-12-31 & F1tenth PoliMI team & Design of the modes and of localization: mode node (DEC-16), joystick silent at rest (DEC-17), one helper finds the pose (DEC-18), floor picture and saved track (DEC-19, DEC-20), automatic lines (DEC-21). V2, the final delivery: EKF 2 (DEC-23), tape matcher (DEC-24, \cref{sec:tapematcher}), the localization figure. Safety on the mux: the stops above the joystick, the two locks and AEB (DEC-22), the safety node that judges the pose (DEC-25). Driving topics under \code{/manual} and \code{/auto}, keyboard at 99 (DEC-07); \code{joy\_shaper} sends the command itself, and a stop does not straighten the wheels (DEC-14). Sensor facts from the bench (\cref{sec:interfaces}), JetPack 7.2.2 (DEC-13), plan and verification to match; new checks T-16 to T-24, settled ones leave the table \\
 0.14 & 2027-01-01 & F1tenth PoliMI team & The six modes as a figure, in \code{/system/mode} alone (DEC-16). New decisions: the map store (DEC-26), AEB's rule and its heartbeat (DEC-27), the stop for a low battery (DEC-28) and for a lost joystick (DEC-29). One emergency topic for each cause, and names for the topics of the safety node, the mode node and the localization helper (DEC-18, 22, 25); \code{/sensors/core} joins the car interface. Plan: hours for each step, the car's build as step 6, AEB in step 3. Base and brackets (\cref{sec:base}), checks T-25 to T-27. The finished Jazzy migration and the Plan B parts are gone. Design decisions as text, no longer a table; figures redrawn \\
+0.15 & 2027-01-01 & F1tenth PoliMI team & Shorter design decisions, as labelled points and small tables, with their sources at the end; what the RASD, the figures or \code{driving.md} already say is referenced, not repeated. No decision changes \\
 }
 
 % ============================================================================
@@ -345,229 +349,305 @@ Two tests in \code{polimi\_sim\_bringup} keep the sides the same: beyond \code{c
 On the car the launch runs in its own container, \code{bringup}, from boot; \code{make jet-start} and \code{make jet-stop} act on it. A node that crashes starts again alone after 2\,s, except the two Orbbec drivers, whose launch files cannot do it. \code{make jet-status} says what works: nodes, gamepad, sensors with their rates, mount TF. The Zenoh router is in the container \code{jet} and goes on when the bringup restarts. The simulator starts with \code{simcar}, a shortcut for \code{sim.launch.py}.
 
 \subsection{Design Decisions}
-The status follows the title. The alternatives have their own paragraph.
+The status follows the title; the sources and dates are in grey at the end. What the RASD already says is not repeated here.
 
 \begin{decisions}
 \decision{DEC-01}{ROS~2 Jazzy on every image \dec}
-Humble ends on 31 May 2027, before or during the summer school; Jazzy is supported to 31 May 2029. Lyrical is too new: no \code{f1tenth\_gym\_ros} branch, no JetPack for its Ubuntu. (OI-13, 21 Oct 2026.)
+Humble ends on 31 May 2027, before or during the summer school; Jazzy is supported to 31 May 2029.
+
+\lead{Rejected:} Lyrical, too new: no \code{f1tenth\_gym\_ros} branch, no JetPack for its Ubuntu.
+\decsrc{OI-13, 21 Oct 2026}
 
 \decision{DEC-02}{One image rebuild adds \code{nav2\_amcl}, \code{robot\_localization}, \code{image\_transport\_plugins}, \code{cv\_bridge} \dec}
-In the Jazzy base apt layer, so AMCL and the EKF can be tried before any stack package exists. \code{cv\_bridge} brings apt's \code{python3-opencv}; the apt layer goes first and pip after, so the gym's pip \code{cv2} and NumPy shadow apt's. Python nodes never import \code{cv\_bridge} (its Python module breaks under the gym's NumPy~2) and convert images with NumPy; C++ nodes are unaffected. A \code{numpy<2} pin is no fallback, as the JAX gym needs NumPy $\geq$ 2.2: if a Python node ever needs \code{cv\_bridge}, build it from source against NumPy~2. Checked after the rebuild. (OI-10, 22 Oct 2026.)
+\begin{itemize}
+  \item \lead{Why:} AMCL and the EKF can be tried before any stack package exists.
+  \item \lead{Order:} apt first, pip after: the gym's pip \code{cv2} and NumPy shadow apt's \code{python3-opencv}, which \code{cv\_bridge} brings.
+  \item \lead{Python nodes} convert images with NumPy, never with \code{cv\_bridge}: it breaks under the gym's NumPy~2. C++ is unaffected.
+  \item \lead{Rejected:} a \code{numpy<2} pin: the JAX gym needs NumPy $\geq$ 2.2. If Python ever needs \code{cv\_bridge}: build it from source against NumPy~2.
+  \decsrc{OI-10, 22 Oct 2026}
+\end{itemize}
 
 \decision{DEC-03}{Seam below the mux, at \code{/ackermann\_cmd} \dec}
-The simulator replaces the VESC, the motor, the chassis and the sensors, nothing above them: it offers the interface of a car with no brain. All driving code, the mux and the safety nodes are what is under test and plug in unchanged, so takeover, the emergency stop and AEB are the same nodes in both places. (R1; confirmed 11 Dec 2026.)
+The simulator replaces only the VESC, the motor, the chassis and the sensors. All driving code, the mux and the safety nodes plug in unchanged, so takeover, the emergency stop and AEB are the same nodes in both places.
+\decsrc{R1, 11 Dec 2026}
 
 \decision{DEC-04}{Plain topics are the contract; no extension mechanism \dec}
-Our launch includes the fork's launch with two arguments. No new code in the fork, and the contract can be checked with \code{ros2 topic info} on both sides. One launch file per side, and both include \code{common.launch.py} (28 Dec 2026). It replaces one launch file with a switch: with that, the car's package started the simulator, so it had to know it. (R2)
+\begin{itemize}
+  \item \lead{How:} our launch includes the fork's with two arguments; no new code in the fork. \code{ros2 topic info} checks both sides.
+  \item \lead{Launch files:} one per side, both include \code{common.launch.py}.
+  \item \lead{Rejected:} one launch file with a switch: the car's package would have to know the simulator.
+  \decsrc{R2, 28 Dec 2026}
+\end{itemize}
 
 \decision{DEC-05}{\code{polimi\_bringup} holds the contract, the common layer's launch and the car's; \code{polimi\_sim\_bringup} the simulator's; one package per function for the logic \dec}
-Functions have different dependencies (the camera stack versus none) and their own tests. The simulator's package uses the car's, never the reverse, and is not on the car (28 Dec 2026). (R3)
+Functions have different dependencies (the camera stack versus none) and their own tests. The simulator's package uses the car's, never the reverse, and is not on the car.
+\decsrc{R3, 28 Dec 2026}
 
 \decision{DEC-06}{The car's hardware starts from our package \code{polimi\_car} in the \code{f1tenth\_system} fork, not from \code{f1tenth\_stack}'s bringup \dec}
-Upstream's \code{bringup\_launch.py} starts the Hokuyo driver, its own mux and a hard-coded laser TF, none of which match our car. It also remaps \code{ackermann\_cmd\_out} to \code{ackermann\_drive}, which matches nothing: the mux publishes \code{ackermann\_cmd}. One repo holds all of the car's hardware, and it can be used without our stack: \code{hardware.launch.py} gets the car's values as arguments from \code{car.launch.py}. A package of its own leaves upstream's files alone, so their updates still merge. The mounts stay with the stack, since the simulator reads the same files (DEC-09).
-
-Cost: a change to how a sensor starts takes a PR in the fork and one here. Until 28 Dec 2026 the sensors started from \code{car.launch.py} and the fork was upstream's only. To change a value in upstream's configs, our copy goes into \code{config/car/}, not into the fork (29 Dec 2026). (R4)
+\begin{itemize}
+  \item \lead{Upstream's \code{bringup\_launch.py} does not fit:} Hokuyo driver, its own mux, a hard-coded laser TF, and a remap of \code{ackermann\_cmd\_out} that the mux does not use (it publishes \code{ackermann\_cmd}).
+  \item \lead{A package of its own:} upstream's files stay untouched, so their updates still merge. It works without our stack: \code{hardware.launch.py} gets the car's values from \code{car.launch.py} as arguments.
+  \item \lead{Not in it:} the mounts, which the simulator reads too (DEC-09); our copies of upstream's configs, which go into \code{config/car/}.
+  \item \lead{Cost:} changing how a sensor starts takes two PRs, one in the fork and one here.
+  \decsrc{R4, 28 and 29 Dec 2026}
+\end{itemize}
 
 \decision{DEC-07}{Our own \code{mux.yaml}, in \code{config/car/} \dec}
-Starts from upstream's values, plus a keyboard input (\code{/manual/key/drive}) just below the joystick, so the gamepad always takes over (18 Dec 2026). The names are ours (DEC-22): upstream's \code{/teleop} is \code{/manual/joy/drive} here, and its \code{/drive} is \code{/auto/drive} (31 Dec 2026). DEC-22 adds the emergency stops and \code{/system/drive} above the joystick, the AEB input and \code{/auto/lock}, DEC-25 the drive and the lock of the safety node \planned, and those are ours, not upstream's.
-
-Since 29 Dec 2026 no config of ours is in a package: there it is built into the car's image, and every edit takes a new one. In \code{config/car/} an edit takes \code{make jet-sync jet-start}. No test runs on that way, so the launch checks the files: it stops if the gamepad is not the highest priority or a timeout is 0. With DEC-22 the first check becomes: only the emergency stops and \code{/system/drive} are above the gamepad \planned. The launch reads only the inputs today; with the locks it also stops if one of them is missing or has a timeout of 0 \planned. Such a lock never expires: if its node dies while it is open, it stays open. (R5)
+\begin{itemize}
+  \item \lead{From upstream:} the values, under our names: \code{/teleop} is \code{/manual/joy/drive}, \code{/drive} is \code{/auto/drive}.
+  \item \lead{Ours:} the keyboard, just below the joystick, so the gamepad always takes over; the inputs and locks of DEC-22 and DEC-25 \planned.
+  \item \lead{Place:} an edit takes \code{make jet-sync jet-start}; in a package it would take a new image.
+  \item \lead{Checks:} no test runs on that way, so the launch stops if:
+  \begin{itemize}
+    \item the gamepad is not the highest priority; with DEC-22, if anything but the emergency stops and \code{/system/drive} is above it \planned;
+    \item a timeout is 0, or a lock is missing \planned. A lock with timeout 0 stays open if its node dies while it is open.
+    \decsrc{R5, 18, 29 and 31 Dec 2026}
+  \end{itemize}
+\end{itemize}
 
 \decision{DEC-08}{The simulator fork runs from a bare clone, after the Jazzy migration \dec}
-During the migration the fork keeps \code{ackermann\_mux} in \code{sim\_car.launch.py} and needs \code{f1tenth\_system} next to it, so the migration changes only the distro, the gym and the repo layout (8 Nov 2026). Afterwards, with \code{polimi\_bringup}'s \code{common.launch.py}: \code{polimi\_sim} drops the mux node and its \code{ackermann\_mux} and \code{f1tenth\_stack} dependencies, and gains \code{teleop\_topic} (default \code{ackermann\_cmd}). Earlier, the simulator would have no mux until the common layer exists. Done (11 Dec 2026, fork \#12). (R6)
+\code{polimi\_sim} has no mux and no \code{ackermann\_mux} or \code{f1tenth\_stack} dependency: the mux is in \code{common.launch.py}. It has \code{teleop\_topic} instead (default \code{ackermann\_cmd}).
+\decsrc{R6, done 11 Dec 2026, fork \#12}
 
 \decision{DEC-09}{The hardware side publishes the mount TF, from the same files \dec}
-Car: \code{car.launch.py} from \code{config/car/*.yaml}. Simulator: \code{polimi\_sim} from the same files via \code{config\_dir}. One file, two readers. (R7)
+One file, two readers: \code{car.launch.py} reads \code{config/car/*.yaml} on the car, \code{polimi\_sim} the same files via \code{config\_dir}.
+\decsrc{R7}
 
 \decision{DEC-10}{\code{odom}\arrowto\code{base\_link} has one owner at a time \dec}
-The odometry publishes it until the EKF lands (OI-08, decided yes 24 Dec 2026); then the EKF does, and \code{publish\_tf} goes off on car and simulator in the same change. Two publishers make the tree jump. \code{map}\arrowto\code{odom} has its own rule, in DEC-18. (R8)
+Two publishers make the tree jump. The odometry publishes it until the EKF lands; then the EKF does, and \code{publish\_tf} goes off on car and simulator in the same change. For \code{map}\arrowto\code{odom}: DEC-18.
+\decsrc{R8, OI-08, 24 Dec 2026}
 
 \decision{DEC-11}{Everything runs in Docker: code bind-mounted on Mac and PC, built into the image on the car \dec}
-One Dockerfile for all; a Mac or PC needs only Docker and git, the car only Docker. On the shared car: no repo, build or GitHub login, and an older image is one command away (27 Dec 2026).
+One Dockerfile for all; a Mac or PC needs only Docker and git, the car only Docker. On the shared car: no repo, build or GitHub login, and an older image is one command away.
+\decsrc{27 Dec 2026}
 
 \decision{DEC-12}{In a fork, upstream's files take only upstreamable fixes; our code lives in \code{polimi\_*} packages, in our repo or in a fork's own folder \dec}
-Upstream fixes can be pulled and offered back, one commit each; only fixes we cannot make from outside touch upstream's files. \code{polimi\_sim} lives in the simulator fork's \code{polimi\_sim/} folder, never mixed with upstream's files (RASD NFR-MNT-001).
+Upstream fixes can be pulled and offered back, one commit each; only fixes we cannot make from outside touch upstream's files. Example: \code{polimi\_sim/} in the simulator fork.
+\decsrc{RASD NFR-MNT-001}
 
 \decision{DEC-13}{JetPack 7.2 on the Orin Nano \dec}
-Now 7.2.2 (Jetson Linux 39.2.2), Ubuntu 24.04 like the \code{ros:jazzy} containers, CUDA 13: the GPU is usable from the container (RASD C-024), for example by a learned line detector (OI-06). JetPack 6 is Ubuntu 22.04, where a 24.04 container runs on the CPU only. \code{flash.sh} installs 7.2.1, and \code{make setup} on the Jetson upgrades it to 7.2.2. (8 Nov 2026.)
+\begin{itemize}
+  \item \lead{Why:} Ubuntu 24.04 like the \code{ros:jazzy} containers, CUDA 13: containers can use the GPU, for example for a learned line detector (OI-06).
+  \item \lead{Version:} 7.2.2 (Jetson Linux 39.2.2): \code{flash.sh} installs 7.2.1, \code{make setup} on the Jetson upgrades it.
+  \item \lead{Rejected:} JetPack 6 (Ubuntu 22.04): a 24.04 container has only the CPU.
+  \decsrc{RASD C-024, 8 Nov 2026}
+\end{itemize}
 
 \decision{DEC-14}{One node of ours turns the joystick into driving commands, in the common layer \dec}
-Game-style layout (RT forward, LT brakes to 0 with RT pressed and reverses with RT released (29 Dec 2026), left stick steering, speed 0 with both triggers released while the stick still steers, so a car braking in a curve can stay in it (31 Dec 2026), RB a latched stop until a new press of LB, which took the place of ``+'', the mode button to be (RASD OI-14, 29 Dec 2026)), speed limit (2.5\,m/s at start, D-pad up / down $\pm$0.5), steering limit (full lock at start, D-pad right / left $\pm$10\,\%) and steering feel (deadzone, expo) are input logic, not driving logic: \code{joy\_shaper} reads \code{/joy} and publishes \code{/manual/joy/drive}, in \code{common.launch.py}, so the car and the simulator drive the same.
-
-Upstream's \code{joy\_teleop} is not used (30 Dec 2026): it copies one axis, scaled, into the command while a button is held, so it can neither combine two triggers nor latch a stop. Until then \code{joy\_shaper} ran in front of it and wrote a made-up gamepad for it, where any held button let \code{/auto/drive} through.
-
-The profile, \code{joy\_shaper.yaml}, gives each action a control by name. \code{/joy} is a standard \code{Joy} with the same numbers for every pad, those the Jetson gives our 8BitDo (\code{joy\_reference.yaml}): each pad has a file with its ID and its own numbers, and \code{joy\_remap} on the car and \code{make joy} on the host convert them when it connects, so pads can be swapped while the car runs (28 Dec 2026).
-
-Raw \code{/joy} stays for the safety code; the RB stop holds only while \code{/joy} flows, until \code{/emergency/joy/stop} is built (DEC-22). What it sends at rest changes with DEC-17.
+\begin{itemize}
+  \item \lead{What:} \code{joy\_shaper}, \code{/joy} \arrowto\ \code{/manual/joy/drive}, in \code{common.launch.py}, so car and simulator drive the same. Controls and limits: \code{docs/software/driving.md}, Gamepad; each action has its control by name in \code{joy\_shaper.yaml}.
+  \item \lead{No trigger pressed:} speed 0 (until DEC-17), but the stick still steers: a car braking in a curve can stay in it.
+  \item \lead{Any gamepad:} \code{/joy} always has the numbers of our 8BitDo on the Jetson (\code{joy\_reference.yaml}). \code{joy\_remap} (car) or \code{make joy} (host) converts each pad from its own file when it connects, so pads can be swapped while the car runs.
+  \item \lead{Limit:} the RB stop holds only while \code{/joy} flows, until \code{/emergency/joy/stop} (DEC-22). Raw \code{/joy} stays for the safety code.
+  \item \lead{Rejected:} upstream's \code{joy\_teleop}: one axis, scaled, while a button is held. It can neither combine two triggers nor latch a stop.
+  \decsrc{RASD OI-14, 28 to 31 Dec 2026}
+\end{itemize}
 
 \decision{DEC-15}{Localization needs wheel odometry and the LiDAR; every other sensor is optional \planned}
-The EKF always fuses forward speed \emph{and} yaw rate from \code{/odom}; the IMU adds a second, better yaw rate, weighted by its covariance, and never replaces the first. So with no IMU the EKF still publishes \code{odom}\arrowto\code{base\_link} and AMCL runs on it. The launch and the nodes do not wait for an optional sensor, and the EKF rejects outliers. The tape correction (V2) follows the same rule: an extra input, not a link in the chain.
-
-The LiDAR and wheel odometry are the core sensors: when either goes silent the car stops driving by itself, the joystick still works, and it localizes again before A is accepted (RASD FR-SAF-007; 29 Dec 2026). Nothing replaces lost wheel odometry: without it nothing measures the forward speed, and the EKF only extrapolates the last one. The motor shares the VESC with it, so losing both at once is the likely case.
-
-\textbf{Alternative:} heading from the IMU only, simpler to tune, but localization stops with the camera. (RASD FR-LOC-004, OI-08, 24 Dec 2026.)
+\begin{itemize}
+  \item \lead{IMU silent:} the chain holds. The EKF always fuses speed \emph{and} yaw rate from \code{/odom}; the IMU only adds a better yaw rate, weighted by its covariance.
+  \item \lead{Camera silent (V2):} the chain holds. The tape correction is an extra input too.
+  \item \lead{LiDAR or wheel odometry silent:} the autonomy stops (RASD FR-SAF-007). Nothing else measures the speed. The odometry shares the VESC with the motor, so both are likely lost at once.
+  \item \lead{Start:} the launch and the nodes do not wait for an optional sensor; the EKF rejects outliers.
+  \item \lead{Rejected:} heading from the IMU only: simpler to tune, but localization stops with the camera.
+  \decsrc{RASD FR-LOC-004, OI-08, 24 and 29 Dec 2026}
+\end{itemize}
 
 \decision{DEC-16}{One mode node owns the mode \planned}
-It alone decides: it reads the buttons, publishes the mode on \code{/system/mode} (\code{std\_msgs/String}, the six values of \cref{fig:modes}), opens \code{/auto/lock} only in LAPS (and for the automatic lines in MAPPING), and starts and stops SLAM (in V2 also EKF 2, DEC-23). The lock has a timeout, so it closes if the node dies. The other nodes only report facts (\code{/localization/scan\_fits}, track not closed), and the path follower knows no mode. It does not judge the pose or the sensors: the safety node does (DEC-25).
-
-LAPS goes back to LAPS\_WAITING, and waits for A, when \code{/auto/safety/lock} closes or goes silent and when AEB brakes. A pause is the same mode as the wait for the first start, so each start makes the same checks. A hole in the track changes nothing: the car stands still in LAPS.
-
-In LAPS\_WAITING, and for the automatic lines in MAPPING, A is refused while \code{/auto/safety/lock} is closed (RASD FR-MOD-006, 011). For SLAM, A starts a new map whatever the lock says, with no map loaded or after Y: in a new room the car cannot be localized before SLAM runs. It continues a loaded map only when the car is localized and the scan fits (RASD FR-MAP-005); from a wrong pose SLAM would draw the room a second time into a good map.
-
-A takeover, on \code{/manual/joy/drive} or \code{/manual/key/drive}, changes LAPS and LAPS\_WAITING to DRIVE and makes the automatic lines wait for A; how the live view shows that wait is decided with V1b \tbd. When LAPS ends it also sends speed 0 on \code{/system/drive} until the car stands still, because a lock alone sends no stop. It reads that from \code{/odom}. A silent \code{/odom} never counts as standing still: the node then goes on until a person drives, or it would let go of a car that still moves. It keeps the steering of the last \code{/ackermann\_cmd}: with the angle left at 0 the wheels would straighten, and a car braking in a curve would leave the track. That input is above the joystick, so it stops sending as soon as a person drives, by joystick or keyboard, and never starts after a takeover: the person has the car after the mux timeout, 0.2\,s. In IDLE it sends all the time, whatever the person presses.
-
-The emergency stops stay in \code{joy\_shaper}, the safety node and the mux (DEC-22, DEC-28): they work without this node.
-
-\textbf{Alternative:} each node keeps its part of the state, which leaves nobody able to say why the car stopped.
-
-\textbf{Also not chosen:} a second topic for the state of the run (waiting, running, paused) beside the mode, because the two could disagree for a moment and it said nothing in IDLE and DRIVE. (29 and 31 Dec 2026, 1 Jan 2027.)
+\begin{itemize}
+  \item \lead{It alone} reads the mode buttons, publishes \code{/system/mode} (\code{std\_msgs/String}), opens \code{/auto/lock}, and starts and stops SLAM, in V2 also EKF 2 (DEC-23). Modes and changes: \cref{fig:modes} and the table under it.
+  \item \lead{Other nodes} only report facts (\code{/localization/scan\_fits}, track not closed). The path follower knows no mode; the safety node judges pose and sensors (DEC-25).
+  \item \lead{If it dies:} \code{/auto/lock} times out and closes; the emergency stops still work (DEC-22, DEC-28).
+  \item \lead{Pause} is LAPS\_WAITING, so each start makes the same checks.
+  \item \lead{A with \code{/auto/safety/lock} closed:} refused for laps and automatic lines, accepted for a new map: a new room has no pose before SLAM runs. A loaded map is continued only from a good pose (RASD FR-MAP-005), or SLAM would draw the room a second time into it.
+  \item \lead{Speed 0 on \code{/system/drive},} because a closed lock alone sends no stop. In IDLE always; when LAPS ends, until \code{/odom} says that the car stands still. A silent \code{/odom} never counts as standing still: then until a person drives.
+  \item \lead{Takeover:} \code{/system/drive} is above the joystick, so after LAPS it ends as soon as a person drives, by joystick or keyboard, and never starts after a takeover. The person has the car after the mux timeout, 0.2\,s. Automatic lines wait for A; how the live view shows it comes with V1b \tbd.
+  \item \lead{Rejected:} each node keeps its part of the state: nobody could say why the car stopped. A second topic for the state of the run: could disagree with the mode, and said nothing in IDLE and DRIVE.
+  \decsrc{29 and 31 Dec 2026, 1 Jan 2027}
+\end{itemize}
 
 \decision{DEC-17}{The joystick is silent at rest \planned}
-Today, with no trigger pressed, \code{joy\_shaper} sends speed 0 at the joystick's priority, so the autonomy cannot drive while a gamepad is connected. \code{joy\_shaper} will send zeros for 1\,s after the release, so the car stops at once, then nothing; while the emergency stop is latched the zeros never end. The time is a setting with its unit in the name. \code{/auto/lock} comes first (DEC-22). (29 Dec 2026.)
+\begin{itemize}
+  \item \lead{Why:} today \code{joy\_shaper} sends speed 0 with no trigger pressed, so the autonomy cannot drive with a gamepad connected.
+  \item \lead{Rule:} zeros for 1\,s after the release (a setting, unit in its name), then nothing. While the emergency stop is latched the zeros never end.
+  \item \lead{Order:} after \code{/auto/lock} (DEC-22).
+  \decsrc{29 Dec 2026}
+\end{itemize}
 
 \decision{DEC-18}{\code{map}\arrowto\code{odom} has one owner per mode; one helper finds the pose, the safety node judges it \planned}
-\code{slam\_toolbox} from A until the end of MAPPING, \code{nav2\_amcl} in every other case, and in V2 EKF 2 in place of AMCL (DEC-23). SLAM's last pose starts AMCL when mapping ends. Until AMCL's first transform nobody sends \code{map}\arrowto\code{odom}, and the car counts as not localized: the helper waits for it, for a time that is a setting, before it searches. In a symmetric room a search could lose a pose that was already known (RASD FR-MOD-005).
-
-The helper searches the whole map, coarse to fine, for the pose where the scan fits, in every mode, whenever a map is loaded and the car is not localized; AMCL starts from it. If several poses score about the same, the operator picks one in Foxglove. It scores the scan at the current pose once more each time A is pressed (the mode node asks on \code{/localization/check\_scan}, the answer is on \code{/localization/scan\_fits}), which also shows a wrong map. During a run it does not score: AMCL already weighs every scan it uses.
-
-With its recovery on (\code{recovery\_alpha\_slow} and \code{\_fast}, off by default), a score that falls below its own average adds random poses, so the covariance of \code{/amcl\_pose} grows. The safety node reads it and decides (DEC-25), so no node stands between the pose and the stop. If the helper dies, that protection stays: only the search and the check at A are lost, and A without an answer is refused. While SLAM runs, SLAM holds the pose and its covariance is not judged.
-
-Two limits of this: a map that is wrong from the start is caught only by the search and at A, because AMCL compares the score with its own past; and people walking past lower the score too, so the recovery is tuned in the simulator (\code{TDD\_Gym} S-13).
-
-\textbf{Alternative:} AMCL's own global search, which needs the car to move and settles on one pose of a symmetric room without saying so. If AMCL is too slow at speed, MIT's \code{particle\_filter} is the alternative to it. A check of our own about once a second was dropped: it repeats AMCL's. (RASD FR-LOC-002, 005; 29 and 30 Dec 2026.)
+\begin{itemize}
+  \item \lead{Owner:} \code{slam\_toolbox} from A until the end of MAPPING, \code{nav2\_amcl} otherwise, in V2 EKF 2 in its place (DEC-23).
+  \item \lead{Handover:} SLAM's last pose starts AMCL. The helper waits for AMCL's first transform (a setting) before it searches: in a symmetric room a search could lose a known pose.
+  \item \lead{Helper:} searches coarse to fine and gives AMCL its start pose (RASD FR-LOC-002). At A it answers \code{/localization/check\_scan} on \code{/localization/scan\_fits}; during a run it does not check, because AMCL already weighs every scan. If it dies, A without an answer is refused, and the judging goes on.
+  \item \lead{Judging:} AMCL's recovery is on (\code{recovery\_alpha\_slow}, \code{\_fast}, off by default): a score below its own average adds random poses, the covariance of \code{/amcl\_pose} grows, and the safety node reads it (DEC-25). Not judged while SLAM runs.
+  \item \lead{Limits:} a map wrong from the start is caught only by the search and at A, because AMCL compares with its own past. People walking past lower the score too: tuned in the simulator (\code{TDD\_Gym} S-13).
+  \item \lead{Rejected:} AMCL's own global search: the car has to move, and it settles on one pose of a symmetric room without saying so. Our own check about once a second: repeats AMCL's.
+  \item \lead{If AMCL is too slow at speed:} MIT's \code{particle\_filter}.
+  \decsrc{RASD FR-LOC-002, 005, FR-MOD-005; 29 and 30 Dec 2026}
+\end{itemize}
 
 \decision{DEC-19}{The track comes from a floor picture, saved with the map \planned}
-Each camera view is projected on the floor and kept with the SLAM pose it was taken at; together they are one picture of the floor in the map, and the tape is found in it. The picture grows live in Foxglove.
-
-The tape is searched in the whole picture again every few seconds (a setting), so holes show while the car still maps, after each redraw, and a last time when MAPPING ends; that result is the saved track. It is a separate, slower step, so it never holds up the picture.
-
-When SLAM corrects its poses the picture is drawn again. \code{slam\_toolbox} publishes the corrected position of every past pose, but not its corrected heading (Jazzy source): we work the heading out from how the neighbouring positions moved. A patch of about three lines would give it exactly, but means a fork of our own, so \code{slam\_toolbox} is not forked unless the picture is not sharp enough.
-
-Size, calculated and not measured on the Jetson: at 5\,mm per pixel a room of 10\,\x\,8\,m takes about 10\,MB, with about 5 small views a second. A map is saved as one set: image, pose graph, camera views, floor picture, track, and in V2 the distance to the nearest tape (DEC-24). Continuing it gives the graph the localized pose as its start (T-18).
-
-Fallback: one lap driven by joystick and recorded.
-
-\textbf{Alternatives:} placing only the tape points found in each image, less data, but a missed or false detection goes straight into the track; or drawing the tape on a grid like the room map, which averages out mistakes but is hard to undo when SLAM corrects a pose. (RASD FR-MAP-003 to 005; 29 Dec 2026.)
+\begin{itemize}
+  \item \lead{How:} each camera view is projected on the floor at its SLAM pose, and the tape is found in the whole picture (RASD FR-MAP-003). Finding it is a separate, slower step (its period is a setting), so the picture never waits.
+  \item \lead{SLAM corrects its poses:} \code{slam\_toolbox} publishes the corrected positions, not the headings (Jazzy source), so we derive these from how the neighbouring positions moved. A patch of about three lines would give them exactly, but needs a fork: only if the picture is not sharp enough.
+  \item \lead{Saved set:} image, pose graph, camera views, floor picture, track, in V2 the distance to the nearest tape (DEC-24). Continued from the localized pose (T-18).
+  \item \lead{Size} (calculated, not measured on the Jetson): about 10\,MB for 10\,\x\,8\,m at 5\,mm per pixel, about 5 small views a second.
+  \item \lead{Fallback:} one lap driven by joystick and recorded.
+  \item \lead{Rejected:} only the tape points of each image: less data, but a wrong or missed detection goes straight into the track. The tape on a grid: averages out mistakes, but is hard to undo when SLAM corrects a pose.
+  \decsrc{RASD FR-MAP-003 to 005; 29 Dec 2026}
+\end{itemize}
 
 \decision{DEC-20}{LAPS follows only the saved track \planned}
-The camera helps the pose (option B); it gives no path. One source, so nothing has to choose or switch. The track is used as it was saved: a hole is not closed, the car stops there.
-
-The closest point is searched near the last one, so a neighbouring stretch cannot take over. Only the first search of a run covers the whole track, so A starts the run also far from the track or facing the wrong way. The stack does not check it (31 Dec 2026): the operator puts the car on the track, in the direction of the laps (\code{docs/software/driving.md}). That is the direction in which the track was driven while mapping \prop; for a map made with the automatic lines (V1b) it is \tbd.
-
-\textbf{Alternative:} A refused over a limit on distance and heading. (RASD FR-PTH-002, 005, 006, FR-MOD-011; 29 and 31 Dec 2026.)
+\begin{itemize}
+  \item \lead{One source:} the camera helps the pose (option B) and gives no path, so nothing has to choose or switch. Holes stay as saved; the car stops there.
+  \item \lead{Closest point:} searched near the last one, so a neighbouring stretch cannot take over; over the whole track only at the start of a run.
+  \item \lead{Start:} A works also far from the track or facing the wrong way: the stack does not check. The operator puts the car on the track, in the direction of the laps (\code{docs/software/driving.md}): the one driven while mapping \prop; with the automatic lines (V1b) \tbd.
+  \item \lead{Rejected:} A refused over a limit on distance and heading.
+  \decsrc{RASD FR-PTH-002, 005, 006, FR-MOD-011; 29 and 31 Dec 2026}
+\end{itemize}
 
 \decision{DEC-21}{Automatic mapping plans once per press of A \planned}
-V1b, after the base platform, on the same nodes. Each press plans parallel lines over the known free floor that the floor picture does not show yet; the car drives them and stops. The same rule covers a new map, a resume after a takeover and a continued map, and nothing is planned again while the car moves.
-
-The car needs about 2.4\,m to turn round (T-12), so it cannot turn into the next line: it skips about three and comes back for them, and needs free floor around the track. A room of 10\,\x\,8\,m is about 110\,m of driving, 4 minutes at 0.5\,m/s (calculated; smooth driving that slowly is not checked on this motor).
-
-Planner: \code{opennav\_coverage} (Fields2Cover), to try in the simulator first (T-19). (RASD FR-MOD-006; 29 Dec 2026.)
+\begin{itemize}
+  \item \lead{Rule:} one plan for each press (RASD FR-MOD-006), the same for a new map, a resume after a takeover and a continued map. No new plan while the car moves. V1b, after the base platform, on the same nodes.
+  \item \lead{Turning} takes about 2.4\,m (T-12): the car skips about three lines and comes back for them, and needs free floor around the track.
+  \item \lead{Time} (calculated): 10\,\x\,8\,m is about 110\,m, 4 minutes at 0.5\,m/s. Smooth driving that slowly is not checked on this motor.
+  \item \lead{Planner:} \code{opennav\_coverage} (Fields2Cover), in the simulator first (T-19).
+  \decsrc{RASD FR-MOD-006; 29 Dec 2026}
+\end{itemize}
 
 \decision{DEC-22}{On the mux, a stop for everybody is above the joystick, and the two locks are just above the autonomy's commands \planned}
-A topic starts with \code{/manual} when a person drives and with \code{/auto} when it concerns only the autonomy; an emergency stop starts with \code{/emergency}, and has one topic for each cause. Then comes the subsystem, and \code{drive} for a command, \code{lock} for a lock, or \code{stop} for a topic that only ever carries speed 0: AEB, the lost joystick and the emergency stops. \code{/system/drive} sends only speed 0 too and keeps its name. F1TENTH code publishes \code{/drive}, so a node from elsewhere needs one remap to \code{/auto/drive}.
-
-A lock blocks only what is strictly below it. From the top (numbers in \cref{fig:cmd}): the emergency stops, all on one level: \code{/emergency/joy/stop} (\code{joy\_shaper}, speed 0 while the RB stop is latched) and \code{/emergency/battery/stop} (safety node, DEC-28); then \code{/system/drive} (mode node, speed 0 in IDLE, and after a run until the car stands still), \code{/manual/joy/drive}, \code{/manual/key/drive}, \code{/auto/aeb/stop} and \code{/auto/joy\_lost/stop} (safety node, DEC-29) on one level, \code{/auto/lock} and \code{/auto/safety/lock} on one level, \code{/auto/safety/drive} (DEC-25), \code{/auto/drive}. An input that keeps sending beats all those below it, so the emergency stop needs no lock, and in IDLE the joystick cannot move the car either.
-
-The autonomy has two locks, because they answer two questions: \code{/auto/lock}, did the operator let the car drive itself, and \code{/auto/safety/lock}, is it safe to. An input that goes silent blocks nothing, a lock with a timeout does. The mode node holds \code{/auto/lock} open only during a run (LAPS, or RASD FR-MOD-006), so it closes if that node dies. Both are above \code{/auto/safety/drive}, which is still the autonomy driving, only slower: the path follower may keep sending \code{/auto/drive} in DRIVE, and its capped copy would drive the car with no run. Both are below AEB and the joystick, which they must not block. \code{/auto/lock} is built before the silent joystick (DEC-17), which removes what holds \code{/auto/drive} back today (\code{docs/software/driving.md}, Gamepad). After a takeover the mode node stays silent, since it would outrank the joystick (DEC-16).
-
-\code{joy\_shaper} needs a timer of its own for \code{/emergency/joy/stop}: today it publishes only when \code{/joy} arrives, and the stop would end with the gamepad. The stop keeps the last steering, like AEB's. Today that is the last one \code{joy\_shaper} sent itself; with the joystick silent at rest the autonomy may be driving, so it then comes from \code{/ackermann\_cmd}.
-
-AEB is below the joystick and the keyboard because it brakes only the autonomy (RASD FR-SAF-004): a false alarm never takes the car from a person. It is not an emergency stop either: it releases when the obstacle is no longer a threat, the RB stop only when the operator clears it. Its speed 0 keeps the steering of the last \code{/ackermann\_cmd}, like the mode node's (DEC-16).
-
-The mode node goes to IDLE when a message arrives on either of the two, or on \code{/auto/joy\_lost/stop}, and stays there until the operator chooses a mode once they are silent again. So if \code{joy\_shaper} dies during a stop, \code{/emergency/joy/stop} ends after 0.2\,s, but \code{/system/drive} holds the car; and its death at any other time is caught by the safety node (DEC-29). With one topic for each cause, the topic that is sending also says why the car stands, for the mode node and for Foxglove. On one level the mux forwards the first of its list that is sending (its source), which changes nothing between stops that all send speed 0.
-
-\textbf{Alternative:} a lock for the emergency stop, which sends nothing and also hides the joystick's speed 0, so the car would keep its last command until the VESC timeout.
-
-\textbf{Also not chosen (31 Dec 2026):} one lock for both questions, held by the safety node, which mixes the operator's choice with safety and needs a status topic beside it; a lock of the system at 150, which blocks the joystick; a \code{/mode/drive} below the joystick for the stop after a run, since \code{/system/drive} does it; no lock, with the path follower checking the run itself, because a bug in it would then drive the car with no run; the whole system on one level at 40, because the joystick would then move the car in IDLE; one topic for two senders, because the last message wins, on a lock too.
-
-The names under \code{/localization}, \code{/auto/safety/silent\_inputs} and \code{/auto/joy\_lost/stop} are \prop. The mux's behaviour is still to confirm in the simulator (RASD OI-09). (29 and 31 Dec 2026.)
+\begin{tabularx}{\textwidth}{@{}L{4.6cm} Y@{}}
+\toprule
+\hd{Input, from the top} & \hd{Why there} (numbers and senders: \cref{fig:cmd}) \\
+\midrule
+\code{/emergency/*/stop} & Stops everybody: an input that keeps sending beats all those below it, so no lock is needed \\
+\code{/system/drive} & Speed 0 in IDLE and after a run (DEC-16): in IDLE the joystick cannot move the car either \\
+\code{/manual/*/drive} & A person; the joystick above the keyboard (DEC-07) \\
+\code{/auto/aeb/stop}\newline \code{/auto/joy\_lost/stop} & Only for the autonomy: a false alarm never takes the car from a person \\
+\code{/auto/lock}\newline \code{/auto/safety/lock} & Did the operator let the car drive itself? Is it safe? A lock blocks only what is strictly below it, so not AEB or the joystick \\
+\code{/auto/safety/drive} & The autonomy, slower (DEC-25). Below the locks, or it would drive the car with no run: the path follower may keep sending in DRIVE \\
+\code{/auto/drive} & The autonomy. F1TENTH code publishes \code{/drive}: one remap \\
+\bottomrule
+\end{tabularx}
+\begin{itemize}
+  \item \lead{Names:} who it concerns (\code{/manual} a person, \code{/auto} only the autonomy, \code{/emergency} everybody), the subsystem, then \code{drive}, \code{lock}, or \code{stop} for only ever speed 0. Exception: \code{/system/drive}. One topic for each cause, so the one sending says why the car stands.
+  \item \lead{Silence:} a silent input blocks nothing, a silent lock with a timeout does. \code{/auto/lock} is open only during a run (LAPS, or RASD FR-MOD-006), so it closes if the mode node dies.
+  \item \lead{To IDLE:} an emergency stop or \code{/auto/joy\_lost/stop} sends the mode node to IDLE, until they are silent and the operator chooses a mode. So if \code{joy\_shaper} dies during a stop, its topic ends after 0.2\,s but \code{/system/drive} holds the car; at any other time DEC-29 notices.
+  \item \lead{Steering:} every stop, \code{/system/drive} included, keeps that of the last \code{/ackermann\_cmd}: with straight wheels a car braking in a curve leaves the track.
+  \item \lead{To build:} a timer in \code{joy\_shaper} for its stop, as today it publishes only when \code{/joy} arrives; \code{/auto/lock} before DEC-17, which removes what holds \code{/auto/drive} back today.
+  \item \lead{Open:} the names under \code{/localization}, \code{/auto/safety/silent\_inputs}, \code{/auto/joy\_lost/stop} \prop; the mux's behaviour, to confirm in the simulator (RASD OI-09).
+  \item \lead{Rejected:}
+  \begin{itemize}
+    \item a lock for the emergency stop: hides the joystick's speed 0, the car goes on until the VESC timeout;
+    \item one lock for both questions: mixes the operator's choice with safety, needs a status topic;
+    \item no lock, the path follower checks the run: a bug in it would drive the car with no run;
+    \item a system lock at 150 (blocks the joystick), or the system at 40 (the joystick moves the car in IDLE);
+    \item \code{/mode/drive} below the joystick for the stop after a run: \code{/system/drive} does it;
+    \item one topic for two senders: the last message wins, on a lock too.
+    \decsrc{29 and 31 Dec 2026}
+  \end{itemize}
+\end{itemize}
 
 \decision{DEC-23}{In V2, EKF 2 owns the pose in the map \target{V2}}
-A second \code{robot\_localization} filter, in the \code{map} frame, fuses \code{/odom}, the IMU, \code{/amcl\_pose} and the tape matcher's pose (DEC-24). It publishes \code{map}\arrowto\code{odom} and the fused pose; AMCL then runs with \code{tf\_broadcast: false}. AMCL's motion still comes from EKF 1, never from EKF 2: its own output would come back as new evidence.
-
-Five rules, from the source of both packages (Jazzy).
-
-\textbf{Start pose:} the helper and the end of MAPPING give it to AMCL and to EKF 2 (\code{set\_pose}); otherwise EKF 2 rejects AMCL's new pose as an outlier until its own covariance has grown.
-
-\textbf{Mapping:} EKF 2 is stopped while SLAM runs, and starts again from SLAM's last pose. Its \code{toggle} service is not enough: it stops the inputs, but the transform goes on.
-
-\textbf{Late inputs:} \code{smooth\_lagged\_data} on, with a \code{history\_length} longer than the slowest input. It is off by default, and a late image or scan then corrects the current pose with an old measurement: at 3\,m/s, 10\,ms are 3\,cm.
-
-\textbf{Standing still:} \code{dynamic\_process\_noise\_covariance} on; it is off by default. At rest AMCL and the tape matcher send nothing, and with a constant process noise the covariance would still grow: a waiting car would pass the stop limit and search its pose again and again. With it on, the noise of the pose scales with the speed (its variance with the square), so at rest the covariance stays as it is.
-
-\textbf{Stopping:} the limits of RASD FR-SAF-006 use the covariance of EKF 2. It comes out too small, because AMCL's poses already contain the odometry and depend on each other, so AMCL's covariance is inflated and checked against the simulator's truth. It is the only signal, so EKF 2 has to reject wrong poses: \code{poseN\_rejection\_threshold}, a Mahalanobis distance, is set for both poses, because by default nothing is rejected. A rejected source corrects nothing, and the covariance grows until the car slows down and stops.
-
-Simulated on a straight, with the threshold at 3 and the stop limit at 15\,cm along the track: AMCL jumps of 1\,m or more always stopped the car, sideways ones too, because its whole pose is rejected. Jumps along the track up to about 0.5\,m were mostly accepted in the end, and a slow drift along a straight is never seen. The time to the stop depends on EKF 2's process noise: 1.4\,s to 25\,s for 0.12 to 0.03\,m$/\sqrt{\mathrm{s}}$, with a constant noise. With the noise scaled by the speed the stop comes later when the car is slow, so these times are to be simulated again. Threshold, noise and limits are therefore tuned together, in the simulator.
-
-\textbf{Alternative not chosen:} a check of our own that compares the tape's pose with AMCL's. It repeats the filter's test, and with a fixed limit it would stop the car when AMCL is unsure and the tape still holds. (RASD FR-ADV-011, 013, FR-SAF-006; 30 and 31 Dec 2026.)
+\begin{itemize}
+  \item \lead{What:} a second \code{robot\_localization} filter, in the \code{map} frame (\cref{fig:localization}). AMCL then runs with \code{tf\_broadcast: false} and takes its motion from EKF 1, never from EKF 2, whose output would come back as new evidence.
+\end{itemize}
+\begin{tabularx}{\textwidth}{@{}L{2.2cm} L{6.6cm} Y@{}}
+\toprule
+\hd{Case} & \hd{Rule} & \hd{Otherwise (Jazzy source)} \\
+\midrule
+Start pose & given to EKF 2 too (\code{set\_pose}), by the helper and at the end of MAPPING & it rejects AMCL's new pose until its own covariance has grown \\
+Mapping & EKF 2 stopped, started again from SLAM's last pose & \code{toggle} stops only the inputs, the transform goes on \\
+Late inputs & \code{smooth\_lagged\_data} on, \code{history\_length} longer than the slowest input & off by default: old data corrects the current pose; 10\,ms at 3\,m/s are 3\,cm \\
+Standing still & \code{dynamic\_process\_noise\_covariance} on: noise scales with the speed, variance with its square & off by default: the covariance grows at rest, and a waiting car searches its pose again and again \\
+Wrong poses & \code{poseN\_rejection\_threshold} (Mahalanobis) on both poses: once rejected, the covariance grows until the car stops & nothing is rejected by default, and this covariance is the only signal (RASD FR-SAF-006) \\
+Covariance & AMCL's inflated, checked against the simulator's truth & too small: AMCL's poses contain the odometry and depend on each other \\
+\bottomrule
+\end{tabularx}
+\begin{itemize}
+  \item \lead{Simulated} (straight, threshold 3, stop limit 15\,cm along the track): AMCL jumps of 1\,m or more, sideways too, always stopped the car. Jumps along the track up to about 0.5\,m were mostly accepted in the end, and a slow drift along a straight is never seen.
+  \item \lead{Time to the stop:} 1.4\,s to 25\,s for a constant process noise of 0.12 to 0.03\,m$/\sqrt{\mathrm{s}}$; later at low speed once the noise scales with it, to be simulated again. So threshold, noise and limits are tuned together, in the simulator.
+  \item \lead{Rejected:} our own check of the tape's pose against AMCL's: repeats the filter's test, and its fixed limit would stop the car when AMCL is unsure and the tape still holds.
+  \decsrc{RASD FR-ADV-011, 013, FR-SAF-006; 30 and 31 Dec 2026}
+\end{itemize}
 
 \decision{DEC-24}{A tape matcher turns the tape into a pose for EKF 2 \target{V2}}
-\code{robot\_localization} takes odometry, poses, twists and IMU data, not points or lines. So a node of ours matches the points of the tape to the saved map and gives EKF 2 a pose with its full covariance (\cref{sec:tapematcher}).
-
-An EKF of our own that takes the points directly, as the vineyard example of the course does, may replace the matcher and EKF 2 later: same inputs, same outputs. It was as accurate in a Monte Carlo simulation, so it is worth building only if AC-V2-B shows a limit of \code{robot\_localization}.
-
-\textbf{Alternative not chosen:} lateral and heading error against the track's centre, simpler, but at the entry of a curve it gave 3.2\textdegree\ of error against 1.5\textdegree, and a covariance far too small. (RASD FR-ADV-012; 30 Dec 2026.)
+\begin{itemize}
+  \item \lead{Why:} \code{robot\_localization} takes poses, not points or lines. Our node matches the tape's points to the saved map and gives a pose with its full covariance (\cref{sec:tapematcher}).
+  \item \lead{Later, maybe:} our own EKF on the points, as in the course's vineyard example, in place of the matcher and EKF 2. As accurate in a Monte Carlo simulation, so only if AC-V2-B shows a limit of \code{robot\_localization}.
+  \item \lead{Rejected:} lateral and heading error against the track's centre: simpler, but 3.2\textdegree\ of error at the entry of a curve against 1.5\textdegree, and a covariance far too small.
+  \decsrc{RASD FR-ADV-012; 30 Dec 2026}
+\end{itemize}
 
 \decision{DEC-25}{A safety node slows down and blocks the autonomy, through the mux \planned}
-It judges the pose itself: from the covariance of \code{/amcl\_pose}, in V2 of EKF 2's pose (DEC-23), it publishes on \code{/localization/state} localized, uncertain over the first limit, or not localized over the second (RASD FR-LOC-005). It also watches the age of \code{/scan}, \code{/odom}, \code{/auto/aeb/alive} (DEC-27) and TF \code{map}\arrowto\code{odom}, and publishes which of them are silent on \code{/auto/safety/silent\_inputs}, for the live view (RASD FR-VIW-001). An old transform means that AMCL, EKF 2 or SLAM has died, and counts as not localized. The age of \code{/amcl\_pose} cannot show it, because AMCL sends no pose at rest; it repeats the transform with every scan, also at rest, and sends none before it has a start pose (source of \code{nav2\_amcl}, Jazzy). The age counts from the arrival, because AMCL stamps the transform ahead of time. A scan that does not fit at A counts as not localized too, until the helper has found a new pose; the helper's silence changes nothing.
-
-\textbf{All good:} \code{/auto/safety/lock} (40) is open and it sends no command. While SLAM runs (mode MAPPING), the covariance does not close it (DEC-18); an old transform or a silent sensor still does.
-
-\textbf{Uncertain pose:} for each \code{/auto/drive} message it sends a copy on \code{/auto/safety/drive} (30) with the speed capped and the same steering, because the mux passes whole messages and cannot change one. It never sends this on a timer, or a dead controller would leave the car driving on its last steering.
-
-\textbf{Not localized, or a core sensor or AEB silent:} it closes \code{/auto/safety/lock}, which blocks \code{/auto/drive} and its own copy. It sends no speed 0: the mode node sees the lock, goes to LAPS\_WAITING, closes \code{/auto/lock} and brakes on \code{/system/drive} (DEC-16). If the mode node is dead, its lock is closed too, and the car stops at the VESC timeout (T-17).
-
-All of it is below the joystick and the keyboard: a person can always drive the car away, which changes LAPS and LAPS\_WAITING to DRIVE. The cap and the lock end by themselves when all is good again, also while a person drives. Only the run waits for A.
-
-It is a node of its own, apart from AEB, so a crash in one leaves the other. If it dies, its lock goes silent, which counts as closed: \code{/auto/drive} is blocked, and the mode node goes to LAPS\_WAITING and brakes. AEB cannot share \code{/auto/safety/lock}: the mux keeps the last message of a lock, so the ``open'' of one node would cancel the ``closed'' of the other.
-
-\textbf{Alternatives:} the helper judges the pose and reports it, one more node that can die, with its last ``localized'' left standing; a speed limit topic that each controller has to respect; the mode node, which would then also change driving commands; a stop input of its own, \code{/auto/safety/stop} at 40 with \code{/auto/safety/drive} at 20, or \code{/auto/safety/lock} at 30 beside a \code{/auto/safety/drive} that also sends speed 0, which repeat the mode node's brake. (RASD FR-SAF-006, 007; 31 Dec 2026.)
+\begin{tabularx}{\textwidth}{@{}L{5.6cm} L{2.9cm} Y@{}}
+\toprule
+\hd{State} & \hd{\code{/auto/safety/lock}} & \hd{Effect} \\
+\midrule
+Localized & open & none \\
+Uncertain: covariance over the first limit & open & each \code{/auto/drive} message copied to \code{/auto/safety/drive}, speed capped, same steering \\
+Not localized: over the second limit, scan does not fit at A, old TF \code{map}\arrowto\code{odom} & closed & the autonomy is blocked; the mode node goes to LAPS\_WAITING and brakes (DEC-16). If that is dead: VESC timeout (T-17) \\
+\code{/scan}, \code{/odom} or \code{/auto/aeb/alive} silent & closed & the same; the silent ones are on \code{/auto/safety/silent\_inputs} (RASD FR-VIW-001) \\
+Safety node dead & silent, so closed & the same \\
+\bottomrule
+\end{tabularx}
+\begin{itemize}
+  \item \lead{Pose:} the covariance is that of \code{/amcl\_pose}, in V2 of EKF 2 (DEC-23); it does not count while SLAM runs (DEC-18). The state is on \code{/localization/state}. After a scan that does not fit it stays not localized until the helper finds a new pose; the helper's silence changes nothing.
+  \item \lead{Old transform:} AMCL, EKF 2 or SLAM is dead. \code{/amcl\_pose} cannot show it: at rest AMCL sends no pose but repeats the transform with every scan, once it has a start pose (Jazzy source). Age from the arrival: AMCL stamps the transform ahead of time.
+  \item \lead{A copy,} because the mux cannot change a message. Never on a timer: a dead controller would leave the car driving on its last steering.
+  \item \lead{Release:} cap and lock end by themselves when all is good, also while a person drives, which is always possible; only the run waits for A.
+  \item \lead{Apart from AEB:} a crash in one leaves the other. No shared lock: the mux keeps the last message, so one's ``open'' would cancel the other's ``closed''.
+  \item \lead{Rejected:}
+  \begin{itemize}
+    \item the helper judges the pose: one more node that can die, its last ``localized'' left standing;
+    \item a speed limit topic: each controller has to respect it;
+    \item the mode node: it would then also change driving commands;
+    \item a stop input of its own (\code{/auto/safety/stop} at 40 and \code{/auto/safety/drive} at 20, or the lock at 30 and speed 0 on \code{/auto/safety/drive}): repeats the mode node's brake.
+    \decsrc{RASD FR-LOC-005, FR-SAF-006, 007; 31 Dec 2026}
+  \end{itemize}
+\end{itemize}
 
 \decision{DEC-26}{One node, the map store, writes and loads the saved maps \planned}
-Without it nobody sends \code{/map} after a restart: SLAM publishes it only while it runs, and AMCL and the helper only read it. The map store writes the set of DEC-19 while MAPPING runs. When the stack starts and when MAPPING ends it loads one: the newest, or \code{map\_name}.
-
-\code{/map} has one owner at a time, like \code{map}\arrowto\code{odom} (DEC-18): SLAM from A until the end of MAPPING, the map store in every other case. It serves the room map with \code{nav2\_map\_server}, already in the image, and publishes the track as a latched path. Without a complete set it sends nothing, and the car counts as not localized.
-
-Its folder is \code{maps/saved/}: beside it, in \code{maps/<world>/}, the simulator writes its worlds again at every start, and the newest folder would be one of those. (RASD FR-MAP-004, FR-PTH-005; 31 Dec 2026.)
+\begin{itemize}
+  \item \lead{Why:} only SLAM publishes \code{/map}, and only while it runs: after a restart nobody would.
+  \item \lead{Writes} the set of DEC-19 while MAPPING runs. \lead{Loads} the newest, or \code{map\_name}, at the start and when MAPPING ends; without a complete set it sends nothing, and the car is not localized.
+  \item \lead{Owner of \code{/map}:} SLAM from A until the end of MAPPING, the map store otherwise, through \code{nav2\_map\_server}, already in the image. The track is a latched path.
+  \item \lead{Folder:} \code{maps/saved/}. In \code{maps/<world>/} the simulator writes its worlds again at every start, so the newest would be one of those.
+  \decsrc{RASD FR-MAP-004, FR-PTH-005; 31 Dec 2026}
+\end{itemize}
 
 \decision{DEC-27}{AEB judges every beam, and says that it is alive \planned}
-\textbf{Rule:} for each beam ahead, the time to collision is $r/(v\cos\theta)$, with $r$ the range, $\theta$ the beam's angle from the direction of motion and $v$ the speed from \code{/odom}. AEB brakes when the smallest one is under the threshold (T-25). Ranges at or below \code{range\_min} are skipped: a beam with no echo is 0.0, and would read as a collision.
-
-\textbf{Release:} as soon as no beam is under the threshold. That can be before the car has stopped, because the time grows as the speed falls; by then the mode node has gone to LAPS\_WAITING, and brakes until the car stands still (DEC-16).
-
-\textbf{Alive:} AEB speaks only to brake, so for the mux a dead AEB looks like a free road. It publishes \code{/auto/aeb/alive} once for each scan it has judged, never on a timer; when that goes silent the safety node closes \code{/auto/safety/lock}, as for a silent LiDAR (DEC-25).
-
-\textbf{Limit of using every beam:} an obstacle beside the car, at a distance $d$ from its line of motion, brakes it when $d < v\,T/2$, with $T$ the threshold: 0.6\,m at 3\,m/s and 0.4\,s.
-
-\textbf{Alternatives:} only the beams in a corridor along the steered path, with fewer false alarms in curves but more geometry, built only if full laps in the simulator show false brakes; a lock of its own on the mux in place of the message to the safety node, a third lock for the mode node to follow. (RASD FR-SAF-004; 31 Dec 2026.)
+\begin{itemize}
+  \item \lead{Rule:} brake when the smallest time to collision of the beams ahead, $r/(v\cos\theta)$, is under the threshold $T$ (T-25). $r$: range; $\theta$: angle from the direction of motion; $v$: speed from \code{/odom}. Ranges at or below \code{range\_min} are skipped: no echo is 0.0, and would read as a collision.
+  \item \lead{Release:} when no beam is under $T$, maybe before the car has stopped, as the time grows when the speed falls; by then the mode node brakes (DEC-16).
+  \item \lead{Alive:} for the mux a dead AEB looks like a free road. So \code{/auto/aeb/alive}, once for each scan judged, never on a timer; its silence closes \code{/auto/safety/lock} (DEC-25).
+  \item \lead{Limit:} an obstacle beside the car brakes it at a distance $d < v\,T/2$ from its line of motion: 0.6\,m at 3\,m/s and 0.4\,s.
+  \item \lead{Rejected:} only the beams in a corridor along the steered path: fewer false alarms in curves, more geometry; built only if full laps in the simulator show false brakes. A lock of its own on the mux: a third one for the mode node to follow.
+  \decsrc{RASD FR-SAF-004; 31 Dec 2026}
+\end{itemize}
 
 \decision{DEC-28}{The safety node stops the car when the battery is low \planned}
-\textbf{Rule:} it reads the voltage of the pack in \code{/sensors/core} (\code{voltage\_input}), which \code{vesc\_driver} publishes. When the average of the last 3\,s is under 10.5\,V (3.5\,V per cell), it sends speed 0 on \code{/emergency/battery/stop}, at a fixed rate and with the steering of the last \code{/ackermann\_cmd}. Both values are settings, in \code{safety.yaml}; the 3\,s are \prop\ (T-27).
-
-The average lets the short drops pass, when the motor pulls, and it is not fooled by the short rises, when the car coasts or brakes: a rule on every single reading would start again at each curve, and stop the car late. A 3S pack is damaged for good below about 9\,V. The stop comes well before, because the VESC, once set as in \code{wiring\_issues.md} (P06), limits the motor from 10.2\,V and cuts it at 9.6\,V: at 9\,V there would be nothing left to stop.
-
-\textbf{Release:} only a restart of the stack; LB does not clear it. With no current the voltage rises again, so a stop that followed it would let the car go and stop it again, over and over. A restart does not get around it: with the pack still low, the stop comes back. A new pack needs a restart anyway, because the battery feeds the Jetson too. The stop is above the joystick, so the car is carried back. The mode node goes to IDLE (DEC-22).
-
-\textbf{Limits:} it stops the car, not the drain: the Jetson and the LiDAR go on emptying the pack, down to about 7.6\,V, so the 3S alarm and unplugging the battery stay necessary. If \code{/sensors/core} is silent there is no battery stop, but \code{/odom} is computed from it and is silent too, which blocks the autonomy (DEC-25). If the node dies during a stop, \code{/emergency/battery/stop} ends after 0.2\,s; the car stays in IDLE, and the restarted node starts a new average.
-
-\textbf{In the simulator}, \code{battery\_model} publishes the same topic with a voltage set by hand (\code{TDD\_Gym}, Components).
-
-\textbf{Alternatives:} \code{/auto/safety/lock}, which stops only the autonomy, so a person could empty the pack; a \code{/battery} topic of the standard type \code{BatteryState}, one more node on the car to convert it. (RASD FR-SAF-008; 31 Dec 2026.)
+\begin{itemize}
+  \item \lead{Rule:} average of \code{voltage\_input} (\code{/sensors/core}, from \code{vesc\_driver}) over the last 3\,s under 10.5\,V (3.5\,V per cell): speed 0 on \code{/emergency/battery/stop}, at a fixed rate. Both are settings in \code{safety.yaml}; the 3\,s are \prop\ (T-27).
+  \item \lead{Average:} ignores the short drops when the motor pulls and the short rises when it coasts. A rule on single readings would start again at each curve and stop late.
+  \item \lead{10.5\,V:} below about 9\,V a 3S pack is damaged for good. The VESC, once set (\code{wiring\_issues.md}, P06), limits the motor from 10.2\,V and cuts it at 9.6\,V, so at 9\,V nothing is left to stop.
+  \item \lead{Release:} only a restart of the stack, not LB: with no current the voltage rises, and the car would go and stop over and over. With the pack still low the stop comes back; a new pack needs a restart anyway, as it feeds the Jetson too. The car is carried back.
+  \item \lead{Limits:} it stops the car, not the drain: Jetson and LiDAR empty the pack down to about 7.6\,V, so the 3S alarm and unplugging stay necessary. \code{/sensors/core} silent: no battery stop, but \code{/odom} is computed from it and silent too, which blocks the autonomy (DEC-25). Node dead during a stop: the topic ends after 0.2\,s, the car stays in IDLE, and the restarted node starts a new average.
+  \item \lead{Simulator:} \code{battery\_model}, same topic, voltage set by hand (\code{TDD\_Gym}, Components).
+  \item \lead{Rejected:} \code{/auto/safety/lock}: stops only the autonomy, a person could empty the pack. \code{/battery} as a standard \code{BatteryState}: one more node on the car to convert it.
+  \decsrc{RASD FR-SAF-008; 31 Dec 2026}
+\end{itemize}
 
 \decision{DEC-29}{The safety node stops the autonomy when the joystick is lost \planned}
-\code{joy\_shaper} publishes \code{/manual/joy/alive} once for each \code{/joy} message it has handled, never on a timer. When that is silent for 0.5\,s, the gamepad is lost, or \code{joy\_node}, \code{joy\_remap} or \code{joy\_shaper} has died: in every case RB does nothing any more, and the autonomy must not drive without it. The safety node then sends speed 0 on \code{/auto/joy\_lost/stop}, with the steering of the last \code{/ackermann\_cmd}. \code{joy\_shaper} only says that it is alive; what follows is decided here.
-
-\textbf{Level:} 50, with AEB, below the keyboard: a person at the keyboard has the car in hand. The mode node goes to IDLE when this topic sends, and its speed 0 on \code{/system/drive} then stops the keyboard too (RASD FR-MOD-007).
-
-\textbf{Release:} by itself, when \code{/manual/joy/alive} is back. The car does not drive off, because the mode node waits for a mode.
-
-\textbf{At the start} silence counts as lost; the car is in IDLE then anyway.
-
-\textbf{Limits:} if the mode node is dead too, the autonomy is still braked, but the keyboard can drive with no working RB. If the safety node itself is dead nobody watches the joystick, but \code{/auto/safety/lock} is silent too, which blocks the autonomy (DEC-25).
-
-The 0.5\,s are a setting, \prop: longer than the mux timeout, so a short gap of a Bluetooth gamepad does not end a run.
-
-\textbf{Alternatives:} an emergency stop at 200, which adds only the case of a person at the keyboard with the mode node dead, and would be the one emergency that ends by itself; \code{/auto/safety/lock}, as for a silent LiDAR, which blocks but does not brake. (RASD FR-MOD-007; 31 Dec 2026.)
+\begin{itemize}
+  \item \lead{Signal:} \code{/manual/joy/alive}, from \code{joy\_shaper} once for each \code{/joy} message handled, never on a timer. Silent: the gamepad is lost, or \code{joy\_node}, \code{joy\_remap} or \code{joy\_shaper} is dead, so RB does nothing.
+  \item \lead{Rule:} silent for 0.5\,s: speed 0 on \code{/auto/joy\_lost/stop}. A setting, \prop, longer than the mux timeout: a short Bluetooth gap does not end a run. At the start silence counts as lost; the car is in IDLE anyway.
+  \item \lead{Level:} with AEB, below the keyboard: a person there has the car in hand. Then the mode node goes to IDLE, and \code{/system/drive} stops the keyboard too (RASD FR-MOD-007).
+  \item \lead{Release:} by itself when the signal is back; the car waits in IDLE for a mode.
+  \item \lead{Limits:} mode node dead too: the autonomy is still braked, but the keyboard drives with no working RB. Safety node dead: nobody watches the joystick, but the silent \code{/auto/safety/lock} blocks the autonomy (DEC-25).
+  \item \lead{Rejected:} an emergency stop at 200: adds only the case of a person at the keyboard with the mode node dead, and would be the one emergency that ends by itself. \code{/auto/safety/lock}: blocks but does not brake.
+  \decsrc{RASD FR-MOD-007; 31 Dec 2026}
+\end{itemize}
 \end{decisions}
 
 \subsection{Tape matcher \target{V2}}\label{sec:tapematcher}
