@@ -9,7 +9,7 @@
 \input{doc}
 \docbrand{polimi}
 
-\docsetup{Technical Design Document (TDD)}{F1tenth PoliMI}{The simulator: gym, bridge and car models}{0.11}{F1tenth PoliMI team}
+\docsetup{Technical Design Document (TDD)}{F1tenth PoliMI}{The simulator: gym, bridge and car models}{0.12}{F1tenth PoliMI team}
 \docclassification{Public}
 
 \newcommand{\prop}{\target{Proposed}}
@@ -25,13 +25,11 @@
 \begin{document}
 \docfrontmatter{
 0.01 & 2026-10-25 & F1tenth PoliMI team & Initial draft from \code{simulator.md} and \code{polimi\_sim} \\
-0.02 & 2026-11-08 & F1tenth PoliMI team & Whole simulator design: the Jazzy and JAX gym target, the room world with a taped track, camera, IMU, evaluation monitors, the \code{/sim} namespace and truth frame, the config overlay; this document is the simulator's design home; steering limits \\
-0.03--0.06 & 2026-11-09 & F1tenth PoliMI team & Right-sized: IMU, localization monitor, camera and world extras deferred (S-12 to S-15), simpler off-track rule (DEC-14); camera sources \code{render} and \code{bag}, images converted with NumPy, never \code{cv\_bridge} in Python. The Jazzy migration comes first, then bag replay; bench bags carry the stand's camera pose; the build order is the \code{TDD\_F1tenth} plan \\
-0.07 & 2026-11-09 & F1tenth PoliMI team & Jazzy migration done for the simulator: JAX gym \code{dev-jax}, our fork of the \code{dev-jazzy} bridge as a submodule with \code{polimi\_sim} inside, one \code{SegmentScanSimulator2D} per LiDAR block, rear-axle poses, labelled defaults and the config overlay (DEC-15) \\
-0.08 & 2026-11-10 & F1tenth PoliMI team & Matched to the repo: \code{polimi\_sim} and its defaults in the fork, a file in \code{config\_dir} wins; rear-axle poses done; \code{demo\_room} not built yet; S-05, the migration is done \\
+0.02--0.08 & 2026-11-10 & F1tenth PoliMI team & Whole simulator design, then right-sized (S-12 to S-15): room world with a taped track, camera from \code{render} or \code{bag}, evaluation monitors, the \code{/sim} names, the config overlay (DEC-15). Jazzy migration done: the JAX gym and our fork of the bridge as a submodule, with \code{polimi\_sim} inside \\
 0.09 & 2026-11-11 & F1tenth PoliMI team & Review of plan 01.5 against the migrated code: the car-interface figure (shared with \code{TDD\_F1tenth}); remaps scoped to their node instead of a Foxglove patch (DEC-10); laps decided (S-09); contacts and resets as the JAX gym reports them (S-11); the room's collision map; known limits \\
 0.10 & 2026-12-29 & F1tenth PoliMI team & Built: the \code{/sim} names and the \code{sim\_world} truth frame (DEC-10), room worlds, \code{track\_monitor} and \code{sim\_reset} (DEC-11, DEC-14), the drawn camera (DEC-12). The mux and the joystick chain are the stack's (DEC-09); a gamepad on the host drives it (S-01). LiDAR and camera as measured on the bench: angles, no-echo value, factory lens values, 848\x480 at 60\,Hz (S-03, S-06). Configs split into \code{car/} and \code{sim/} (DEC-15). IMU model and localization monitor planned, not deferred (S-12, S-13) \\
 0.11 & 2026-12-31 & F1tenth PoliMI team & The driving topics are \code{/manual/joy/drive}, \code{/manual/key/drive} (99) and \code{/auto/drive}; \code{joy\_shaper} sends the command itself; mode node and safety node in the car-interface figure. Without a gamepad, buttons in Foxglove take its place, planned. Line detection is scored on its points (V2), \code{localization\_monitor} comes with AMCL in V1 and scores AMCL and the fused pose (S-13). The camera mount is chosen by running the stack with different mounts (S-07); camera pitch before AC-V2-B (S-10). A beam with no echo is 0.0; tyre friction, braking and servo to be measured (S-02). S-01, S-05, S-06, S-09 and S-11 settled, their details moved where they belong \\
+0.12 & 2027-01-01 & F1tenth PoliMI team & \code{battery\_model}, planned: a battery voltage set by hand on \code{/sensors/core}, to test the battery stop (\code{TDD\_F1tenth} DEC-28). \code{/map} comes from the map store while SLAM does not run. The camera sits on a small printed part of its own (S-07). The mux priorities are only in \code{TDD\_F1tenth}. DEC-11 and DEC-12 decided; design decisions as text, no longer a table; the car-interface figure updated \\
 }
 
 % ============================================================================
