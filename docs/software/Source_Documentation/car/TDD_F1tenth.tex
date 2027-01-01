@@ -400,7 +400,7 @@ Functions have different dependencies (the camera stack versus none) and their o
   \item \lead{Checks:} no test runs on that way, so the launch stops if:
   \begin{itemize}
     \item the gamepad is not the highest priority; with DEC-22, if anything but the emergency stops and \code{/system/drive} is above it \planned;
-    \item a timeout is 0, or a lock is missing \planned. A lock with timeout 0 stays open if its node dies while it is open.
+    \item the timeout of an input is 0; with the locks, also if one is missing or has timeout 0 \planned. A lock with timeout 0 stays open if its node dies while it is open.
     \decsrc{R5, 18, 29 and 31 Dec 2026}
   \end{itemize}
 \end{itemize}
@@ -477,9 +477,9 @@ Upstream fixes can be pulled and offered back, one commit each; only fixes we ca
 \decision{DEC-18}{\code{map}\arrowto\code{odom} has one owner per mode; one helper finds the pose, the safety node judges it \planned}
 \begin{itemize}
   \item \lead{Owner:} \code{slam\_toolbox} from A until the end of MAPPING, \code{nav2\_amcl} otherwise, in V2 EKF 2 in its place (DEC-23).
-  \item \lead{Handover:} SLAM's last pose starts AMCL. The helper waits for AMCL's first transform (a setting) before it searches: in a symmetric room a search could lose a known pose.
+  \item \lead{Handover:} SLAM's last pose starts AMCL. Until AMCL's first transform the car is not localized; the helper waits for it, for a set time (a setting), before it searches: in a symmetric room a search could lose a known pose.
   \item \lead{Helper:} searches coarse to fine and gives AMCL its start pose (RASD FR-LOC-002). At A it answers \code{/localization/check\_scan} on \code{/localization/scan\_fits}; during a run it does not check, because AMCL already weighs every scan. If it dies, A without an answer is refused, and the judging goes on.
-  \item \lead{Judging:} AMCL's recovery is on (\code{recovery\_alpha\_slow}, \code{\_fast}, off by default): a score below its own average adds random poses, the covariance of \code{/amcl\_pose} grows, and the safety node reads it (DEC-25). Not judged while SLAM runs.
+  \item \lead{Judging:} AMCL's recovery is on (\code{recovery\_alpha\_slow}, \code{\_fast}, off by default): a score below its own average adds random poses, the covariance of \code{/amcl\_pose} grows, and the safety node reads it (DEC-25). While SLAM runs only the covariance is ignored: an old transform or a silent sensor still closes the lock.
   \item \lead{Limits:} a map wrong from the start is caught only by the search and at A, because AMCL compares with its own past. People walking past lower the score too: tuned in the simulator (\code{TDD\_Gym} S-13).
   \item \lead{Rejected:} AMCL's own global search: the car has to move, and it settles on one pose of a symmetric room without saying so. Our own check about once a second: repeats AMCL's.
   \item \lead{If AMCL is too slow at speed:} MIT's \code{particle\_filter}.
@@ -523,7 +523,7 @@ Upstream fixes can be pulled and offered back, one commit each; only fixes we ca
 \code{/emergency/*/stop} & Stops everybody: an input that keeps sending beats all those below it, so no lock is needed \\
 \code{/system/drive} & Speed 0 in IDLE and after a run (DEC-16): in IDLE the joystick cannot move the car either \\
 \code{/manual/*/drive} & A person; the joystick above the keyboard (DEC-07) \\
-\code{/auto/aeb/stop}\newline \code{/auto/joy\_lost/stop} & Only for the autonomy: a false alarm never takes the car from a person \\
+\code{/auto/aeb/stop}\newline \code{/auto/joy\_lost/stop} & They brake only the autonomy. A false alarm of AEB never takes the car from a person; a lost joystick also sets IDLE (DEC-29) \\
 \code{/auto/lock}\newline \code{/auto/safety/lock} & Did the operator let the car drive itself? Is it safe? A lock blocks only what is strictly below it, so not AEB or the joystick \\
 \code{/auto/safety/drive} & The autonomy, slower (DEC-25). Below the locks, or it would drive the car with no run: the path follower may keep sending in DRIVE \\
 \code{/auto/drive} & The autonomy. F1TENTH code publishes \code{/drive}: one remap \\
@@ -586,14 +586,14 @@ Covariance & AMCL's inflated, checked against the simulator's truth & too small:
 \midrule
 Localized & open & none \\
 Uncertain: covariance over the first limit & open & each \code{/auto/drive} message copied to \code{/auto/safety/drive}, speed capped, same steering \\
-Not localized: over the second limit, scan does not fit at A, old TF \code{map}\arrowto\code{odom} & closed & the autonomy is blocked; the mode node goes to LAPS\_WAITING and brakes (DEC-16). If that is dead: VESC timeout (T-17) \\
+Not localized: over the second limit, scan does not fit at A, TF \code{map}\arrowto\code{odom} old or never received & closed & the autonomy is blocked; the mode node goes to LAPS\_WAITING and brakes (DEC-16). If that is dead: VESC timeout (T-17) \\
 \code{/scan}, \code{/odom} or \code{/auto/aeb/alive} silent & closed & the same; the silent ones are on \code{/auto/safety/silent\_inputs} (RASD FR-VIW-001) \\
 Safety node dead & silent, so closed & the same \\
 \bottomrule
 \end{tabularx}
 \begin{itemize}
   \item \lead{Pose:} the covariance is that of \code{/amcl\_pose}, in V2 of EKF 2 (DEC-23); it does not count while SLAM runs (DEC-18). The state is on \code{/localization/state}. After a scan that does not fit it stays not localized until the helper finds a new pose; the helper's silence changes nothing.
-  \item \lead{Old transform:} AMCL, EKF 2 or SLAM is dead. \code{/amcl\_pose} cannot show it: at rest AMCL sends no pose but repeats the transform with every scan, once it has a start pose (Jazzy source). Age from the arrival: AMCL stamps the transform ahead of time.
+  \item \lead{Transform:} none received means no pose yet, an old one that AMCL, EKF 2 or SLAM is dead. \code{/amcl\_pose} cannot show it: at rest AMCL sends no pose but repeats the transform with every scan, once it has a start pose (Jazzy source). Age from the arrival: AMCL stamps the transform ahead of time.
   \item \lead{A copy,} because the mux cannot change a message. Never on a timer: a dead controller would leave the car driving on its last steering.
   \item \lead{Release:} cap and lock end by themselves when all is good, also while a person drives, which is always possible; only the run waits for A.
   \item \lead{Apart from AEB:} a crash in one leaves the other. No shared lock: the mux keeps the last message, so one's ``open'' would cancel the other's ``closed''.
