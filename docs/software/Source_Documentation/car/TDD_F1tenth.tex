@@ -250,7 +250,7 @@ How the final delivery finds the pose while the car drives (DEC-15, DEC-18, DEC-
   \node[data, text width=2.0cm] (img)  at (0,-0.6) {camera image};
   \node[svc, text width=2.0cm] (e1) at (3.9,3.6) {EKF 1};
   \node[svc, text width=2.0cm] (amcl) at (7.3,4.8) {AMCL};
-  \node[svc, densely dashed, text width=2.0cm] (lin) at (3.9,-0.6) {\code{polimi\_lines}};
+  \node[svc, densely dashed, text width=2.0cm] (lin) at (3.65,-0.6) {\code{polimi\_lines}};
   \node[svc, densely dashed, text width=2.0cm] (tm) at (7.3,-0.6) {tape matcher};
   \node[svc, densely dashed, text width=2.0cm] (e2) at (10.6,2.3) {EKF 2};
   \node[svc, text width=2.0cm] (help) at (13.9,2.3) {localization helper};
@@ -264,18 +264,19 @@ How the final delivery finds the pose while the car drives (DEC-15, DEC-18, DEC-
   \draw[http] (scan.east) -- (amcl.west);
   \draw[thick, accent] (odom.east) -| (1.9,2.3);
   \draw[thick, accent] (imu.east) -| (1.9,2.3);
-  \draw[http] (1.9,2.3) -- node[lbl, below, pos=0.55] {$v$, $\omega$} (e2.west);
+  \draw[http] (1.9,2.3) -- node[lbl, below=2pt, pos=0.55] {$v$, $\omega$} (e2.west);
   \draw[http] (3.9,2.3) -- (e1.south);
-  \draw[http] (e1.east) -| node[lbl, below, pos=0.25] {\code{odom}\arrowto\code{base\_link}} (amcl.south);
+  \draw[http] (e1.east) -| (amcl.south);
+  \node[lbl, text=darkgray, anchor=west] at (7.45,3.75) {\code{odom}\arrowto\code{base\_link}};
   \draw[http] (img.east) -- (lin.west);
   \draw[http] (lin.east) -- node[lbl, above] {points} (tm.west);
   \draw[http] (amcl.east) -| node[lbl, above, pos=0.25] {\code{/amcl\_pose}} (e2.north);
-  \draw[http] ([yshift=-2mm]tm.east) -| node[lbl, below, pos=0.25] {pose, $R$} ([xshift=5mm]e2.south);
-  \draw[http, densely dashed] ([xshift=-5mm]e2.south) |- node[lbl, above, pos=0.8] {prediction} ([yshift=2mm]tm.east);
+  \draw[http] ([yshift=-2mm]tm.east) -| node[lbl, below=2pt, pos=0.25] {pose, $R$} ([xshift=5mm]e2.south);
+  \draw[http, densely dashed] ([xshift=-5mm]e2.south) |- node[lbl, above=1pt, pos=0.75] {prediction} ([yshift=2mm]tm.east);
   \node[svc, text width=2.0cm] (safe) at (13.9,4.8) {safety node};
-  \draw[http] (e2.east) -- (12.2,2.3) |- node[lbl, left, pos=0.25] {$P$} (safe.west);
-  \draw[http] (safe.south) -- node[lbl, left, align=right] {state of\\the pose} (help.north);
-  \draw[http, <->] (help.south) -- node[lbl, left] {scan fits? at A} (mode.north);
+  \draw[http] (e2.east) -- (12.2,2.3) |- node[lbl, left=3pt, pos=0.25] {$P$} (safe.west);
+  \draw[http] (safe.south) -- node[lbl, left=3pt, align=right] {state of\\the pose} (help.north);
+  \draw[http, <->] (help.south) -- node[lbl, left=3pt] {scan fits? at A} (mode.north);
   \draw[http] (safe.east) -- ++(0.35,0) |- (mode.east);
 \end{tikzpicture}
 \caption{Localization in V2. Dashed boxes come with V2. EKF 2 publishes \code{map}\arrowto\code{odom}, and its uncertainty $P$ is the only thing that slows down or stops the car for a bad pose (RASD FR-SAF-006): the safety node turns it into localized, uncertain or not localized, and slows down the car or closes \code{/auto/safety/lock} (the line on the right); the mode node then goes to LAPS\_WAITING and brakes (DEC-25). When the car is not localized, the helper searches its pose. Not drawn: the distance image comes from the map store too (DEC-26); the helper also reads \code{/scan} and \code{/map} and gives the start pose to AMCL and EKF 2; the floor picture is made while mapping (DEC-19).}\label{fig:localization}
