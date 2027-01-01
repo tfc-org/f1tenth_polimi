@@ -479,7 +479,7 @@ Upstream fixes can be pulled and offered back, one commit each; only fixes we ca
   \item \lead{Owner:} \code{slam\_toolbox} from A until the end of MAPPING, \code{nav2\_amcl} otherwise, in V2 EKF 2 in its place (DEC-23).
   \item \lead{Handover:} SLAM's last pose starts AMCL. Until AMCL's first transform the car is not localized; the helper waits for it, for a set time (a setting), before it searches: in a symmetric room a search could lose a known pose.
   \item \lead{Helper:} searches coarse to fine and gives AMCL its start pose (RASD FR-LOC-002). At A it answers \code{/localization/check\_scan} on \code{/localization/scan\_fits}; during a run it does not check, because AMCL already weighs every scan. If it dies, A without an answer is refused, and the judging goes on.
-  \item \lead{Judging:} AMCL's recovery is on (\code{recovery\_alpha\_slow}, \code{\_fast}, off by default): a score below its own average adds random poses, the covariance of \code{/amcl\_pose} grows, and the safety node reads it (DEC-25). While SLAM runs only the covariance is ignored: an old transform or a silent sensor still closes the lock.
+  \item \lead{Judging:} AMCL's recovery is on (\code{recovery\_alpha\_slow}, \code{\_fast}, off by default): a score below its own average adds random poses, the covariance of \code{/amcl\_pose} grows, and the safety node reads it (DEC-25).
   \item \lead{Limits:} a map wrong from the start is caught only by the search and at A, because AMCL compares with its own past. People walking past lower the score too: tuned in the simulator (\code{TDD\_Gym} S-13).
   \item \lead{Rejected:} AMCL's own global search: the car has to move, and it settles on one pose of a symmetric room without saying so. Our own check about once a second: repeats AMCL's.
   \item \lead{If AMCL is too slow at speed:} MIT's \code{particle\_filter}.
@@ -592,10 +592,10 @@ Safety node dead & silent, so closed & the same \\
 \bottomrule
 \end{tabularx}
 \begin{itemize}
-  \item \lead{Pose:} the covariance is that of \code{/amcl\_pose}, in V2 of EKF 2 (DEC-23); it does not count while SLAM runs (DEC-18). The state is on \code{/localization/state}. After a scan that does not fit it stays not localized until the helper finds a new pose; the helper's silence changes nothing.
+  \item \lead{Pose:} the covariance is that of \code{/amcl\_pose}, in V2 of EKF 2 (DEC-23). While SLAM runs only the covariance is ignored: an old transform or a silent sensor still closes the lock. The state is on \code{/localization/state}. After a scan that does not fit it stays not localized until the helper finds a new pose; the helper's silence changes nothing.
   \item \lead{Transform:} none received means no pose yet, an old one that AMCL, EKF 2 or SLAM is dead. \code{/amcl\_pose} cannot show it: at rest AMCL sends no pose but repeats the transform with every scan, once it has a start pose (Jazzy source). Age from the arrival: AMCL stamps the transform ahead of time.
   \item \lead{A copy,} because the mux cannot change a message. Never on a timer: a dead controller would leave the car driving on its last steering.
-  \item \lead{Release:} cap and lock end by themselves when all is good, also while a person drives, which is always possible; only the run waits for A.
+  \item \lead{Release:} cap and lock end by themselves when all is good, also while a person drives: neither blocks a person. Only the run waits for A.
   \item \lead{Apart from AEB:} a crash in one leaves the other. No shared lock: the mux keeps the last message, so one's ``open'' would cancel the other's ``closed''.
   \item \lead{Rejected:}
   \begin{itemize}
