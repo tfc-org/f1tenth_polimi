@@ -15,6 +15,12 @@
 \newcommand{\prop}{\target{Proposed}}
 \newcommand{\planned}{\target{Planned}}
 \newcommand{\deferred}{\target{Deferred}}
+% one decision: \decision{ID}{title and status}, then its rationale over the full width
+\newenvironment{decisions}{\par\setlength{\parindent}{0pt}\setlength{\parskip}{3pt plus 1pt}\clubpenalty=10000 }{\par\addvspace{\medskipamount}}
+\newcommand{\decision}[2]{\par\penalty0
+  \ifdim\dimexpr\pagegoal-\pagetotal\relax<5\baselineskip \vfil\break\fi % no title alone at the end of a page
+  \vskip 9pt plus 3pt{\color{secondary!50}\hrule height 0.4pt}\nobreak\vskip 2pt
+  {\sffamily\bfseries\raggedright\hangindent=4.6em\hangafter=1\makebox[4.6em][l]{\textcolor{accent}{#1}}#2\par}\nobreak}
 
 \begin{document}
 \docfrontmatter{
@@ -229,31 +235,63 @@ The simulator runs in the \code{arm} (Apple Silicon) and \code{x86} images only,
 Foxglove connects on \code{ws://localhost:8765} (the launch argument \code{foxglove\_port}; the host scripts pass \code{FOXGLOVE\_PORT}, the same port inside and out), with our layout \code{polimi\_sim/config/foxglove/polimi\_sim.json} (fixed frame \code{sim\_world}, \code{/sim/map}, the pose tool on \code{/sim/initialpose}); RViz through the optional noVNC container. Give the container at least 6 CPUs in Docker Desktop: with 10, the raw \code{720p30} stream (83\,MB/s) held 30\,Hz and the physics 100\,Hz, with and without Foxglove on the preview (gate G-B1, 26 Nov 2026). Never open the raw image topic in Foxglove; use the preview.
 
 \subsection{Design Decisions}
-IDs here are local to this document; \code{TDD\_F1tenth}'s are written with its name.
+IDs here are local to this document; \code{TDD\_F1tenth}'s are written with its name. The status follows the title.
 
-\begin{tabularx}{\textwidth}{@{}L{1.4cm} L{4.2cm} Y@{}}
-\toprule
-\hd{ID} & \hd{Decision} & \hd{Rationale / alternatives} \\
-\midrule
-\endhead
-DEC-01 & Model nodes between gym and stack; the gym stays physics and truth \dec & The stack meets the car's rates, frames and errors without changing the gym. Each model can be switched off (ideal mode) to see what it changes. \\
-DEC-02 & Each thing is defined once, in its own file \dec & Map, laser, mount and gym settings are chosen independently and merged at launch. The gym's own LiDAR takes its beams, angles, ranges and mount from the same laser and mount files, so the laser is never described twice. \\
-DEC-03 & The gym's LiDAR stays on, noise-free, on \code{/sim/scan\_unused} \dec & The JAX gym checks wall contact against wall segments, not on this scan; the scan is kept to compare against. The stack's \code{/scan} comes only from \code{lidar\_model}. \\
-DEC-04 & Two frame trees: truth apart from the estimate \dec & The truth tree is where the car is; \code{odom}\arrowto\code{base\_link}\arrowto\code{laser} is where it thinks it is. Nothing joins them except SLAM, localization or the debug option. The truth hangs from \code{sim\_world}, not from \code{map}, which belongs to SLAM and AMCL (DEC-10). \\
-DEC-05 & \code{lidar\_model} ray-casts with the gym's own caster \dec & From the truth pose composed with the mount, in blocks along the sweep, so motion distortion comes from real poses; the map matches the gym's. On the JAX gym, one exact ray--segment scanner (\code{SegmentScanSimulator2D}) per block, built and compiled at start; the blocks together give exactly the gym's own full scan. \\
-DEC-06 & Ideal mode is the same graph with overrides \dec & Same nodes, topics and frames; only the imperfections go. The overrides live in \code{sim\_car.launch.py} (\code{IDEAL\_*}) and win over the parameter files. \\
-DEC-07 & Controllers read beam angles from each \code{LaserScan} \dec & \code{angle\_min + i * angle\_increment}, never hard-coded indices, so the same code runs with any laser and on the car. \\
-DEC-08 & \code{sim/gym.yaml} is the bridge's \code{config/sim.yaml} at the pinned commit, minus our keys \dec & Re-copied when the bridge is bumped; its header lists what differs. It is one of the fork's default configs (DEC-15). \\
-DEC-09 & The mux leaves the simulator after the Jazzy migration \dec & Follows \code{TDD\_F1tenth} DEC-08: the fork then runs from a bare clone, the stack's common layer owns the mux, and \code{teleop\_bridge} publishes on \code{teleop\_topic}. Through the migration the mux stays, so the simulator always has one. Done (11 Dec 2026, fork \#12). \\
-DEC-10 & The simulator's own names live under \code{/sim} and \code{sim\_world} \dec & The truth frame becomes \code{sim\_world} (a fork parameter \code{truth\_frame}, default \code{map} as upstream); the gym's map is remapped to \code{/sim/map} and its reset input to \code{/sim/initialpose}. \code{/map}, \code{map} and \code{/initialpose} then belong to SLAM and AMCL, as on the car: giving AMCL an initial pose no longer teleports the car, and the stack cannot reach the truth through TF. Only \code{truth\_frame} changes the bridge (one parameter, upstream's default kept); the remaps name their node (\code{bridge:/initialpose}, \code{map\_server:/map}), so upstream's launch and its \code{foxglove\_bridge} stay untouched; checked with the simulator running (gate G-0b), so the fallback \code{start\_foxglove} is not needed. \\
-DEC-11 & One world source file generates everything the simulator needs & Room, objects with a height, tape and start in one hand-edited file; a generator writes the collision map, the LiDAR slice, the camera scene and the tape truth from it, so a layout change is one edit and one command, and the LiDAR, the collisions and the camera never disagree. \\
-DEC-12 & The camera draws flat-shaded polygons with OpenCV, with no imperfections & What closed-loop work needs is correct geometry (the real intrinsics and mount) and the driver's topics and timing. A per-pixel ray tracer, off-screen OpenGL, Gazebo and photoreal simulators were considered: slower, new dependencies or no Apple Silicon. Robustness to real images is developed on camera bags of the real tape; imperfections are added only when a real-versus-simulated comparison shows the stack needs one (S-10). \\
-DEC-13 & The IMU is planar truth motion plus lever arm, noise and bias \planned & Used by the \code{odom} EKF (RASD OI-08), option B and exercise 5; the first two were decided on 24 Dec 2026 (S-12). Body pitch and roll are not simulated; pitch comes with S-10. \\
-DEC-14 & Leaving the track is measured, not felt \dec & Tape stops nothing (RASD C-005), so \code{track\_monitor} scores it from the truth: off track when the CoG's lateral offset exceeds $\mathit{width}/2 + \mathit{tape\ width} + \mathit{track\ width}/2$, i.e.\ all four wheels past a tape's outer edge for a car aligned with the track. Heading is ignored: a simpler stand-in for per-wheel contact patches. \\
-DEC-15 & Default configs in the fork, measured car configs in our repo; the car's files and the simulator's in two folders \dec & The fork ships labelled defaults (stock f1tenth vehicle, datasheet sensors), never our measured car, so it runs on its own. Our \code{ros2\_ws/config/} is passed as \code{config\_dir}; for each file the launch takes ours if present, else the default, and logs which. \code{car/} is what the car runs with, and the simulator reads it; \code{sim/} is only the simulator's, and never reaches the car (28 Dec 2026). \\
-DEC-16 & The simulator's design lives in this document \dec & One source of truth with release history; the fork's README stays short and points here (8 Nov 2026). \\
-\bottomrule
-\end{tabularx}
+\begin{decisions}
+\decision{DEC-01}{Model nodes between gym and stack; the gym stays physics and truth \dec}
+The stack meets the car's rates, frames and errors without changing the gym. Each model can be switched off (ideal mode) to see what it changes.
+
+\decision{DEC-02}{Each thing is defined once, in its own file \dec}
+Map, laser, mount and gym settings are chosen independently and merged at launch. The gym's own LiDAR takes its beams, angles, ranges and mount from the same laser and mount files, so the laser is never described twice.
+
+\decision{DEC-03}{The gym's LiDAR stays on, noise-free, on \code{/sim/scan\_unused} \dec}
+The JAX gym checks wall contact against wall segments, not on this scan; the scan is kept to compare against. The stack's \code{/scan} comes only from \code{lidar\_model}.
+
+\decision{DEC-04}{Two frame trees: truth apart from the estimate \dec}
+The truth tree is where the car is; \code{odom}\arrowto\code{base\_link}\arrowto\code{laser} is where it thinks it is. Nothing joins them except SLAM, localization or the debug option. The truth hangs from \code{sim\_world}, not from \code{map}, which belongs to SLAM and AMCL (DEC-10).
+
+\decision{DEC-05}{\code{lidar\_model} ray-casts with the gym's own caster \dec}
+From the truth pose composed with the mount, in blocks along the sweep, so motion distortion comes from real poses; the map matches the gym's. On the JAX gym, one exact ray--segment scanner (\code{SegmentScanSimulator2D}) per block, built and compiled at start; the blocks together give exactly the gym's own full scan.
+
+\decision{DEC-06}{Ideal mode is the same graph with overrides \dec}
+Same nodes, topics and frames; only the imperfections go. The overrides live in \code{sim\_car.launch.py} (\code{IDEAL\_*}) and win over the parameter files.
+
+\decision{DEC-07}{Controllers read beam angles from each \code{LaserScan} \dec}
+\code{angle\_min + i * angle\_increment}, never hard-coded indices, so the same code runs with any laser and on the car.
+
+\decision{DEC-08}{\code{sim/gym.yaml} is the bridge's \code{config/sim.yaml} at the pinned commit, minus our keys \dec}
+Re-copied when the bridge is bumped; its header lists what differs. It is one of the fork's default configs (DEC-15).
+
+\decision{DEC-09}{The mux leaves the simulator after the Jazzy migration \dec}
+Follows \code{TDD\_F1tenth} DEC-08: the fork then runs from a bare clone, the stack's common layer owns the mux, and \code{teleop\_bridge} publishes on \code{teleop\_topic}. Through the migration the mux stays, so the simulator always has one. Done (11 Dec 2026, fork \#12).
+
+\decision{DEC-10}{The simulator's own names live under \code{/sim} and \code{sim\_world} \dec}
+The truth frame becomes \code{sim\_world} (a fork parameter \code{truth\_frame}, default \code{map} as upstream); the gym's map is remapped to \code{/sim/map} and its reset input to \code{/sim/initialpose}.
+
+\code{/map}, \code{map} and \code{/initialpose} then belong to SLAM and AMCL, as on the car: giving AMCL an initial pose no longer teleports the car, and the stack cannot reach the truth through TF. Only \code{truth\_frame} changes the bridge (one parameter, upstream's default kept); the remaps name their node (\code{bridge:/initialpose}, \code{map\_server:/map}), so upstream's launch and its \code{foxglove\_bridge} stay untouched; checked with the simulator running (gate G-0b), so the fallback \code{start\_foxglove} is not needed.
+
+\decision{DEC-11}{One world source file generates everything the simulator needs}
+Room, objects with a height, tape and start in one hand-edited file; a generator writes the collision map, the LiDAR slice, the camera scene and the tape truth from it, so a layout change is one edit and one command, and the LiDAR, the collisions and the camera never disagree.
+
+\decision{DEC-12}{The camera draws flat-shaded polygons with OpenCV, with no imperfections}
+What closed-loop work needs is correct geometry (the real intrinsics and mount) and the driver's topics and timing.
+
+A per-pixel ray tracer, off-screen OpenGL, Gazebo and photoreal simulators were considered: slower, new dependencies or no Apple Silicon.
+
+Robustness to real images is developed on camera bags of the real tape; imperfections are added only when a real-versus-simulated comparison shows the stack needs one (S-10).
+
+\decision{DEC-13}{The IMU is planar truth motion plus lever arm, noise and bias \planned}
+Used by the \code{odom} EKF (RASD OI-08), option B and exercise 5; the first two were decided on 24 Dec 2026 (S-12). Body pitch and roll are not simulated; pitch comes with S-10.
+
+\decision{DEC-14}{Leaving the track is measured, not felt \dec}
+Tape stops nothing (RASD C-005), so \code{track\_monitor} scores it from the truth: off track when the CoG's lateral offset exceeds $\mathit{width}/2 + \mathit{tape\ width} + \mathit{track\ width}/2$, i.e.\ all four wheels past a tape's outer edge for a car aligned with the track. Heading is ignored: a simpler stand-in for per-wheel contact patches.
+
+\decision{DEC-15}{Default configs in the fork, measured car configs in our repo; the car's files and the simulator's in two folders \dec}
+The fork ships labelled defaults (stock f1tenth vehicle, datasheet sensors), never our measured car, so it runs on its own. Our \code{ros2\_ws/config/} is passed as \code{config\_dir}; for each file the launch takes ours if present, else the default, and logs which. \code{car/} is what the car runs with, and the simulator reads it; \code{sim/} is only the simulator's, and never reaches the car (28 Dec 2026).
+
+\decision{DEC-16}{The simulator's design lives in this document \dec}
+One source of truth with release history; the fork's README stays short and points here (8 Nov 2026).
+\end{decisions}
 
 % ============================================================================
 \section{Data}
