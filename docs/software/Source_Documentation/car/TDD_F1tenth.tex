@@ -80,8 +80,8 @@ The seam sits below the mux, at \code{/ackermann\_cmd}, the topic the VESC reads
   \node[svc] (aeb)  at (1.6,3.1) {AEB,\\safety node};
   \node[svc, text width=2.6cm] (mux) at (6.2,3.1) {\code{ackermann\_mux}\\priorities, lock};
   \node[svc, densely dashed] (mode) at (10.8,3.1) {mode node\\(planned)};
-  \draw[dashed, accent, thick] (-2.4,1.4) -- (12.8,1.4);
-  \node[lbl, text=accent] at (10.8,1.4) {car interface};
+  \draw[accent, line width=2pt] (-2.4,1.4) -- (12.8,1.4);
+  \node[lbl, text=accent, font=\sffamily\footnotesize\bfseries, inner sep=3pt] at (10.8,1.4) {car interface};
   \node[ext, text width=4.6cm, minimum height=1.5cm] (car) at (2.4,-0.7) {\textbf{car} (\code{car.launch.py})\\\code{f1tenth\_system}:\\\code{polimi\_car}, drivers};
   \node[ext, text width=4.6cm, minimum height=1.5cm] (sim) at (10.0,-0.7) {\textbf{simulator} (\code{sim.launch.py})\\\code{f1tenth\_gym\_ros}:\\gym, bridge, \code{polimi\_sim}};
   \draw[http] (pid.south) -- (11.2,4.9) -- node[lbl] {\code{/auto/drive}} (6.2,4.9) -- (mux.north);
@@ -90,9 +90,9 @@ The seam sits below the mux, at \code{/ackermann\_cmd}, the topic the VESC reads
   \draw[http] (mux.south) -- (6.2,0.6) -| (car.north);
   \draw[http] (6.2,0.6) -| (sim.north);
   \node[lbl, anchor=west] at (6.3,1.85) {\code{/ackermann\_cmd}};
-  \draw[dashed, darkgray] (sim.south) |- (2.4,-2.0);
-  \draw[aux] (car.south) -- (2.4,-2.0) -- node[lbl] {sensors, \code{/odom}, TF} (-2.4,-2.0) |- (-1.6,6.3);
-  \draw[aux] (-2.4,3.1) -- (-1.6,3.1);
+  \draw[semithick, darkgray] (sim.south) |- (2.4,-2.0);
+  \draw[http] (car.south) -- (2.4,-2.0) -- node[lbl] {sensors, \code{/odom}, TF} (-2.1,-2.0) |- (-1.6,6.3);
+  \draw[http] (-2.1,3.1) -- (-1.6,3.1);
 \end{tikzpicture}
 \caption{Layers. Only \code{/ackermann\_cmd} goes down through the car interface; sensors, odometry and TF come up with the same names whichever hardware runs.}\label{fig:layers}
 \end{docfigure}
