@@ -73,14 +73,14 @@ The stack is a black box: it talks to the car and to the simulator through the s
     only/.style={svc, text width=3.0cm, minimum height=0.95cm, minimum width=3.2cm},
   ]
   % columns: car x=2.4, stack ports x=8.6, simulator x=14.8; one row per car-interface topic
-  \draw[zone=darkgray] (0.45,2.75) rectangle (4.35,-9.45);
-  \node[zlabel=darkgray] at (0.45,2.75) {car, \code{car.launch.py} (Orin)};
-  \draw[zone=accent, solid, thick] (5.9,2.75) rectangle (11.3,-9.45);
-  \node[zlabel=accent] at (5.9,2.75) {driving stack: a black box};
-  \draw[zone=primary] (12.85,2.75) rectangle (17.75,-9.45);
-  \node[zlabel=primary] at (12.85,2.75) {simulator, \code{sim.launch.py} (Mac)};
+  \draw[zone=darkgray] (0.45,3.2) rectangle (4.35,-9.45);
+  \node[zlabel=darkgray] at (0.45,3.2) {car, \code{car.launch.py} (Orin)};
+  \draw[zone=accent, solid, thick] (5.9,3.2) rectangle (11.3,-9.45);
+  \node[zlabel=accent] at (5.9,3.2) {driving stack: a black box};
+  \draw[zone=primary] (12.85,3.2) rectangle (17.75,-9.45);
+  \node[zlabel=primary] at (12.85,3.2) {simulator, \code{sim.launch.py} (Mac)};
 
-  \node[font=\sffamily\scriptsize, align=center, text width=5.1cm] at (8.6,1.35) {%
+  \node[font=\sffamily\scriptsize, align=center, text width=5.1cm] at (8.6,1.7) {%
     logic: SLAM / AMCL, line detection,\\PID / Pure Pursuit\\
     common: mode node, safety node, AEB,\\mux, lock, \code{joy\_shaper}\\
     owns \code{/map}, \code{/initialpose},\\\code{/auto/drive}, TF \code{map}\arrowto\code{odom}};
@@ -110,7 +110,7 @@ The stack is a black box: it talks to the car and to the simulator through the s
 
   \node[simn] (sscan) at (14.8,0.0)  {\code{lidar\_model}};
   \node[simn] (sodom) at (14.8,-1.1) {\code{odom\_model}};
-  \node[simn] (scam) at (14.8,-2.2) {\code{camera\_model}; a bag\\(\code{camera\_source:=}) planned};
+  \node[simn, font=\sffamily\scriptsize, inner sep=1pt] (scam) at (14.8,-2.2) {\code{camera\_model};\\planned: a bag\\(\code{camera\_source:=})};
   \node[simn, plan] (simu) at (14.8,-3.3) {\code{imu\_model}};
   \node[simn] (sstf)  at (14.8,-4.4) {\code{sim\_car.launch.py}};
   \node[simn] (sjoy) at (14.8,-5.5) {\code{joy\_udp}, from\\\code{make joy} on the host};
