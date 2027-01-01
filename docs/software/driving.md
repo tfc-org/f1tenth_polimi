@@ -18,7 +18,7 @@ Every command goes through the stack's mux ([`mux.yaml`](../../ros2_ws/config/ca
 
 **Operating modes are planned, not built:** IDLE at start, then mapping, DRIVE and laps, changed with a button; mapping and laps wait for A before they start (`RASD_F1tenth` FR-MOD; the figure is in `TDD_F1tenth`, Operating modes). Until then nothing below depends on a mode.
 
-**Before the laps (planned):** in DRIVE, put the car on the track, facing the direction of the laps. Then press "+" (LAPS_WAITING) and A; driving before A goes back to DRIVE. **Nothing checks where the car is:** from far away or facing the wrong way A is accepted too, and the car crosses the room or turns around by itself to reach the track.
+**Before the laps (planned):** in DRIVE, put the car on the track, facing the way it should go: the laps go in the direction closest to where the car points when A is pressed. Then press "+" (LAPS_WAITING) and A; driving before A goes back to DRIVE. **Nothing checks where the car is:** from far away A is accepted too, and the car crosses the room by itself to reach the track.
 
 ## Gamepad
 
