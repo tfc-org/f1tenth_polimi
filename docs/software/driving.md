@@ -16,13 +16,13 @@ Every command goes through the stack's mux ([`mux.yaml`](../../ros2_ws/config/ca
 - The gamepad beats the keyboard; both beat autonomy.
 - On the car the keyboard has no source by default (keyboard teleop over the laptop link); in the simulator it is `make teleop` or the Foxglove panel ([Keyboard and Foxglove](#keyboard-and-foxglove)).
 
-**Operating modes are planned, not built:** IDLE at start, then mapping, DRIVE and laps, changed with a button; mapping and laps wait for A before they start (`RASD_F1tenth` FR-MOD; the figure is in `TDD_F1tenth`, Operating modes). Until then nothing below depends on a mode.
+**Operating modes are planned, not built:** eight of them, IDLE at start, then mapping, DRIVE and laps, changed with a button; mapping and laps wait for A before they start (`RASD_F1tenth` FR-MOD; the figure is in `TDD_F1tenth`, Operating modes). Until then nothing below depends on a mode.
 
 **Before the laps (planned):** in DRIVE, put the car on the track, facing the way it should go: the laps go in the direction closest to where the car points when A is pressed. Then press "+" (LAPS_WAITING) and A; driving before A goes back to DRIVE. **Nothing checks where the car is:** from far away A is accepted too, and the car crosses the room by itself to reach the track.
 
-**Automatic mapping (planned, V1b):** the first A starts the map, and **some seconds later the car drives off by itself** along the lines. Keep the floor around it free. To map by joystick, just drive: that cancels the lines, and the map goes on.
+**Automatic mapping (planned, V1b):** the first A starts the map, and **some seconds later the car drives off by itself** along the lines (MAPPING_AUTO). Keep the floor around it free. To map by joystick, just drive: that cancels the lines, and the map goes on (MAPPING). A stops the lines, and A again plans the rest.
 
-**"Map not saved" (planned):** when a save fails, for example because the disk is full, Foxglove shows this error with the reason. After X, Y or "+" the car stays in MAPPING: free some disk space, then press again. In IDLE (after "-", an emergency stop or a lost joystick) it is saved again every few seconds, and A does nothing until then. **Do not restart the stack or unplug the battery until the error is gone:** the map is only in memory.
+**"Map not saved" (planned):** when a save fails, for example because the disk is full, Foxglove shows this error with the reason. After X, Y or "+" the mode goes from MAPPING_SAVING back to MAPPING: free some disk space, then press again. It also shows while you map, when one of the saves every 30 s fails: the map goes on. In IDLE (after "-", an emergency stop or a lost joystick) it is saved again every few seconds, and A does nothing until then. **Do not restart the stack or unplug the battery until the error is gone:** the map is only in memory.
 
 **Choosing the pose (planned):** when several poses fit, for example in a symmetric room, Foxglove shows them. Click near the right one with **Pose estimate**, in the direction the car faces. **Never use that tool during the laps or the automatic lines:** it moves the pose at any time, and the car would drive from the wrong place.
 
