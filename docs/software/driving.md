@@ -20,6 +20,8 @@ Every command goes through the stack's mux ([`mux.yaml`](../../ros2_ws/config/ca
 
 **Before the laps (planned):** in DRIVE, put the car on the track, facing the way it should go: the laps go in the direction closest to where the car points when A is pressed. Then press "+" (LAPS_WAITING) and A; driving before A goes back to DRIVE. **Nothing checks where the car is:** from far away A is accepted too, and the car crosses the room by itself to reach the track.
 
+**Automatic mapping (planned, V1b):** the first A starts the map, and **some seconds later the car drives off by itself** along the lines. Keep the floor around it free. To map by joystick, just drive: that cancels the lines, and the map goes on.
+
 **Choosing the pose (planned):** when several poses fit, for example in a symmetric room, Foxglove shows them. Click near the right one with **Pose estimate**, in the direction the car faces. **Never use that tool during the laps or the automatic lines:** it moves the pose at any time, and the car would drive from the wrong place.
 
 ## Gamepad
