@@ -119,10 +119,10 @@ The seam sits below the mux, at \code{/ackermann\_cmd}, the topic the VESC reads
 \multicolumn{3}{@{}l}{\textit{Logic}} \\
 \code{slam\_toolbox} & Map the room (FR-MAP) & \code{/scan}, TF \arrowto\ \code{/map}, \code{/slam\_toolbox/\allowbreak graph\_visualization} (its corrected positions), TF \code{map}\arrowto\code{odom}, in V2 \code{/slam\_pose} in its place (DEC-23), while it runs \\
 mapping controller \planned & Runs a mapping session: SLAM on and off, when to save, and again after a failed save (FR-MAP-001, 005, DEC-26) & \code{/system/mode}, SLAM's lifecycle and its \code{/map}, TF (the pose to continue from); services \code{/map/save}, \code{/map/load} \arrowto\ \code{/map/state}, \code{/diagnostics} (map not saved) \\
-map store \planned & Saves a map as one set, and loads one: the latest, or \code{map\_name} (FR-MAP-004, FR-PTH-005, DEC-26) & services \code{/map/save} and \code{/map/load}, from the mapping controller; \code{/map}, \code{/map/floor}, \code{/map/floor/views}, \code{/map/floor/track}, in V2 \code{/map/floor/tape\_distance}, SLAM's pose graph (service \code{serialize\_map}) \arrowto\ \code{maps/saved/}; \code{/map} while SLAM does not run; \code{/map/track}, the saved track, latched; in V2 \code{/map/tape\_distance} \\
+map store \planned & Saves a map as one set, and loads one: the latest, or \code{map\_name} (FR-MAP-004, FR-PTH-005, DEC-26) & services \code{/map/save} and \code{/map/load}, from the mapping controller; \code{/map}, \code{/map/floor}, \code{/map/floor/views}, \code{/map/floor/track}, in V2 \code{/map/floor/tape\_distance}, SLAM's pose graph (service \code{serialize\_map}) \arrowto\ \code{maps/saved/}; \code{/map} while SLAM does not run; \code{/map/track}, the saved track, and \code{/map/views}, the saved views, latched; in V2 \code{/map/tape\_distance} \\
 AMCL & Pose in the room map (FR-LOC) & \code{/scan}, TF \code{odom}\arrowto\code{base\_link}, \code{/map}, \code{/initialpose} \arrowto\ TF \code{map}\arrowto\code{odom}, \code{/amcl\_pose}; in V2 only \code{/amcl\_pose} (DEC-23) \\
 localization controller \planned & Says whether the car is localized, uncertain or not localized (FR-LOC-005); finds the pose in the whole map, switches AMCL on and off, and sends every start pose but the operator's (DEC-18) & \code{/system/mode}, \code{/map/state}, \code{/scan}, \code{/map}, TF and its age, AMCL's lifecycle, \code{/amcl\_pose}, in V2 \code{/slam\_pose} and \code{/localization/pose} in its place, \code{/initialpose} (the operator's choice) \arrowto\ \code{/localization/state}, \code{/initialpose} (the start pose, for AMCL and EKF 2), \code{/localization/candidates} \\
-floor picture \planned & Joins the camera's views into one picture of the floor in the map (DEC-19) & camera image, info, TF, \code{/slam\_toolbox/\allowbreak graph\_visualization} \arrowto\ \code{/map/floor} (the picture), \code{/map/floor/views} (the single views) \\
+floor picture \planned & Joins the camera's views into one picture of the floor in the map (DEC-19) & camera image, info, TF, \code{/slam\_toolbox/\allowbreak graph\_visualization}, \code{/map/views} (those of the loaded map) \arrowto\ \code{/map/floor} (the picture), \code{/map/floor/views} (the single views) \\
 line planner \planned & Later (V1b): the parallel lines of automatic mapping (DEC-21) & action \code{/auto/plan/lines}; \code{/map}, \code{/map/floor}, TF, \code{opennav\_coverage} \arrowto\ the path, as its result; \code{/map/floor/missing}, the floor not seen yet \\
 track planner \planned & The path of the laps: the saved track, in the direction the car faces (FR-PTH-002, 006, DEC-20) & action \code{/auto/plan/laps}; \code{/map/track} (the saved track), TF \arrowto\ the path, as its result; \code{/diagnostics} (track not closed) \\
 driving controller \planned & Gets a path from a planner, has it driven, and says how it ended (DEC-20) & \code{/system/mode}; actions \code{/auto/plan/laps}, \code{/auto/plan/lines} (V1b) and \code{/auto/path/follow} \arrowto\ \code{/auto/state} \\
@@ -261,55 +261,55 @@ Every node of the stack in the final delivery (V2) and every connection between 
   \node[font=\sffamily\footnotesize\bfseries, text=accent, anchor=west] at (1590,221) {Planning};
   \fill[accent!7, rounded corners=6pt] (1990,200) rectangle (2430,796);
   \node[font=\sffamily\footnotesize\bfseries, text=accent, anchor=west] at (2010,221) {Driving};
-  \fill[accent!7, rounded corners=6pt] (80,1942) rectangle (2430,2222);
-  \node[font=\sffamily\footnotesize\bfseries, text=accent, anchor=west] at (100,1963) {Safety (cross-subsystem)};
+  \fill[accent!7, rounded corners=6pt] (80,1969) rectangle (2430,2249);
+  \node[font=\sffamily\footnotesize\bfseries, text=accent, anchor=west] at (100,1990) {Safety (cross-subsystem)};
   \node[font=\sffamily\footnotesize\bfseries, anchor=east] at (-12,846) {Shared topics};
-  \foreach \y/\t in {870/{/system/mode}, 913/{/scan}, 940/{camera}, 967/{IMU}, 994/{/odom}, 1021/{/sensors/core}, 1048/{/joy}, 1075/{/manual/key/drive}, 1102/{TF}, 1145/{/map}, 1172/{/map/track}, 1199/{/map/floor}, 1226/{/map/floor/missing}, 1253/{/map/tape\_distance}, 1280/{/map/state}, 1307/{/slam\_pose}, 1350/{/localization/state}, 1377/{/initialpose}, 1404/{/localization/candidates}, 1431/{/amcl\_pose}, 1458/{/odom/fused}, 1501/{/auto/state}, 1528/{/auto/drive}, 1555/{/auto/path}, 1582/{/auto/path/lateral\_error}, 1609/{/auto/path/heading\_error}, 1636/{/auto/path/look\_ahead}, 1663/{/ackermann\_cmd}, 1690/{/manual/joy/alive}, 1733/{/auto/safety/lock}, 1760/{/auto/aeb/stop}, 1787/{/auto/joy\_lost/stop}, 1814/{/emergency/battery/stop}, 1841/{/diagnostics}} {
+  \foreach \y/\t in {870/{/system/mode}, 913/{/scan}, 940/{camera}, 967/{IMU}, 994/{/odom}, 1021/{/sensors/core}, 1048/{/joy}, 1075/{/manual/key/drive}, 1102/{TF}, 1145/{/map}, 1172/{/map/track}, 1199/{/map/views}, 1226/{/map/floor}, 1253/{/map/floor/missing}, 1280/{/map/tape\_distance}, 1307/{/map/state}, 1334/{/slam\_pose}, 1377/{/localization/state}, 1404/{/initialpose}, 1431/{/localization/candidates}, 1458/{/amcl\_pose}, 1485/{/odom/fused}, 1528/{/auto/state}, 1555/{/auto/drive}, 1582/{/auto/path}, 1609/{/auto/path/lateral\_error}, 1636/{/auto/path/heading\_error}, 1663/{/auto/path/look\_ahead}, 1690/{/ackermann\_cmd}, 1717/{/manual/joy/alive}, 1760/{/auto/safety/lock}, 1787/{/auto/aeb/stop}, 1814/{/auto/joy\_lost/stop}, 1841/{/emergency/battery/stop}, 1868/{/diagnostics}} {
     \draw[lane] (10,\y) -- (2490,\y);
     \node[anchor=east] at (-2,\y) {\texttt{\t}};
     \node[anchor=west] at (2502,\y) {\texttt{\t}};
     \foreach \x in {480,1930} \node[lab, inner sep=2pt] at (\x,\y) {\texttt{\t}};
   }
-  \draw[wire, {Stealth[length=2mm]}-] (100,58) -- (28,58) -- (28,1663);
-  \draw[wire] (100,98) -- (60,98) -- (60,1690);
-  \draw[wire, {Stealth[length=2mm]}-] (1545,112) -- (1545,1814);
+  \draw[wire, {Stealth[length=2mm]}-] (100,58) -- (28,58) -- (28,1690);
+  \draw[wire] (100,98) -- (60,98) -- (60,1717);
+  \draw[wire, {Stealth[length=2mm]}-] (1545,112) -- (1545,1841);
   \draw[wire] (1560,112) -- (1560,870);
-  \draw[wire, {Stealth[length=2mm]}-] (2420,66) -- (2476,66) -- (2476,1841);
-  \draw[wire] (2420,92) -- (2438,92) -- (2438,1377);
+  \draw[wire, {Stealth[length=2mm]}-] (2420,66) -- (2476,66) -- (2476,1868);
+  \draw[wire] (2420,92) -- (2438,92) -- (2438,1404);
   \draw[wire, {Stealth[length=2mm]}-] (180,262) -- (94,262) -- (94,1145);
-  \draw[wire] (180,284) -- (108,284) -- (108,1841);
+  \draw[wire] (180,284) -- (108,284) -- (108,1868);
   \draw[wire, {Stealth[length=2mm]}-] (180,416) -- (122,416) -- (122,1102);
-  \draw[wire] (180,440) -- (136,440) -- (136,1307);
-  \draw[wire, {Stealth[length=2mm]}-] (180,570) -- (150,570) -- (150,1102);
-  \draw[wire] (180,594) -- (164,594) -- (164,1199);
-  \draw[wire] (290,768) -- (290,1841);
-  \draw[wire] (670,768) -- (670,1253);
-  \draw[wire, {Stealth[length=2mm]}-] (1400,260) -- (1472,260) -- (1472,1431);
-  \draw[wire] (1400,284) -- (1458,284) -- (1458,1404);
-  \draw[wire, {Stealth[length=2mm]}-] (850,416) -- (820,416) -- (820,1377);
-  \draw[wire] (850,440) -- (834,440) -- (834,1431);
+  \draw[wire] (180,440) -- (136,440) -- (136,1334);
+  \draw[wire, {Stealth[length=2mm]}-] (180,570) -- (150,570) -- (150,1199);
+  \draw[wire] (180,594) -- (164,594) -- (164,1226);
+  \draw[wire] (290,768) -- (290,1868);
+  \draw[wire] (670,768) -- (670,1280);
+  \draw[wire, {Stealth[length=2mm]}-] (1400,260) -- (1472,260) -- (1472,1458);
+  \draw[wire] (1400,284) -- (1458,284) -- (1458,1431);
+  \draw[wire, {Stealth[length=2mm]}-] (850,416) -- (820,416) -- (820,1404);
+  \draw[wire] (850,440) -- (834,440) -- (834,1458);
   \draw[wire, {Stealth[length=2mm]}-] (880,614) -- (880,994);
-  \draw[wire] (1020,614) -- (1020,1458);
-  \draw[wire, {Stealth[length=2mm]}-] (1400,416) -- (1444,416) -- (1444,1377);
+  \draw[wire] (1020,614) -- (1020,1485);
+  \draw[wire, {Stealth[length=2mm]}-] (1400,416) -- (1444,416) -- (1444,1404);
   \draw[wire] (1400,440) -- (1430,440) -- (1430,1102);
-  \draw[wire, {Stealth[length=2mm]}-] (1400,582) -- (1416,582) -- (1416,1280);
+  \draw[wire, {Stealth[length=2mm]}-] (1400,582) -- (1416,582) -- (1416,1307);
   \draw[wire, {Stealth[length=2mm]}-] (1290,768) -- (1290,940);
   \draw[wire, {Stealth[length=2mm]}-] (1642,416) -- (1584,416) -- (1584,1172);
-  \draw[wire] (1642,440) -- (1598,440) -- (1598,1841);
-  \draw[wire, {Stealth[length=2mm]}-] (1642,570) -- (1612,570) -- (1612,1199);
-  \draw[wire] (1642,594) -- (1626,594) -- (1626,1226);
-  \draw[wire] (2410,273) -- (2424,273) -- (2424,1501);
+  \draw[wire] (1642,440) -- (1598,440) -- (1598,1868);
+  \draw[wire, {Stealth[length=2mm]}-] (1642,570) -- (1612,570) -- (1612,1226);
+  \draw[wire] (1642,594) -- (1626,594) -- (1626,1253);
+  \draw[wire] (2410,273) -- (2424,273) -- (2424,1528);
   \draw[wire, {Stealth[length=2mm]}-] (2220,460) -- (2220,1102);
-  \draw[wire] (2360,460) -- (2360,1636);
-  \draw[wire, {Stealth[length=2mm]}-] (309,1987) -- (309,913);
-  \draw[wire] (324,1987) -- (324,1760);
-  \draw[wire, {Stealth[length=2mm]}-] (910,1987) -- (910,913);
-  \draw[wire] (940,1987) -- (940,1733);
-  \draw[wire, {Stealth[length=2mm]}-] (1690,2142) -- (1690,1075);
-  \draw[wire] (1720,2142) -- (1720,1663);
-  \draw[wire] (2430,2342) -- (2457,2342) -- (2457,913);
-  \foreach \x/\y in {60/1690, 1560/870, 2438/1377, 108/1280, 108/1841, 136/1145, 136/1307, 164/1199, 290/1841, 670/1145, 670/1172, 670/1253, 1458/1404, 1458/1350, 834/1431, 1020/1102, 1020/1458, 1430/1102, 1598/1841, 1626/1226, 2424/1501, 2360/1528, 2360/1555, 2360/1582, 2360/1609, 2360/1636, 324/1760, 940/1733, 940/1787, 940/1814, 940/1841, 1720/1663, 1720/1841, 2457/913, 2457/940, 2457/967, 2457/994, 2457/1021, 2457/1048, 2457/1075, 2457/1102} \node[send] at (\x,\y) {};
-  \foreach \x/\y in {28/1048, 28/1663, 1545/994, 1545/1048, 1545/1075, 1545/1663, 1545/1760, 1545/1733, 1545/1787, 1545/1814, 2476/1280, 2476/1404, 2476/1555, 2476/1841, 2476/1226, 2476/1458, 2476/870, 2476/1350, 2476/1501, 2476/1582, 2476/1609, 2476/1636, 94/1102, 94/1145, 122/913, 122/1102, 150/940, 150/1102, 1472/913, 1472/1102, 1472/1145, 1472/1307, 1472/1377, 1472/1431, 820/913, 820/1102, 820/1145, 820/1377, 880/967, 880/994, 1444/967, 1444/994, 1444/1307, 1444/1377, 1416/1102, 1416/1253, 1416/1280, 1290/940, 1584/1102, 1584/1172, 1612/1102, 1612/1145, 1612/1199, 2220/1102, 309/913, 309/994, 309/1663, 910/913, 910/994, 910/1021, 910/1663, 910/1690, 910/1528, 1690/1075} \node[read] at (\x,\y) {};
+  \draw[wire] (2360,460) -- (2360,1663);
+  \draw[wire, {Stealth[length=2mm]}-] (309,2014) -- (309,913);
+  \draw[wire] (324,2014) -- (324,1787);
+  \draw[wire, {Stealth[length=2mm]}-] (910,2014) -- (910,913);
+  \draw[wire] (940,2014) -- (940,1760);
+  \draw[wire, {Stealth[length=2mm]}-] (1690,2169) -- (1690,1075);
+  \draw[wire] (1720,2169) -- (1720,1690);
+  \draw[wire] (2430,2369) -- (2457,2369) -- (2457,913);
+  \foreach \x/\y in {60/1717, 1560/870, 2438/1404, 108/1307, 108/1868, 136/1145, 136/1334, 164/1226, 290/1868, 670/1145, 670/1172, 670/1199, 670/1280, 1458/1431, 1458/1377, 834/1458, 1020/1102, 1020/1485, 1430/1102, 1598/1868, 1626/1253, 2424/1528, 2360/1555, 2360/1582, 2360/1609, 2360/1636, 2360/1663, 324/1787, 940/1760, 940/1814, 940/1841, 940/1868, 1720/1690, 1720/1868, 2457/913, 2457/940, 2457/967, 2457/994, 2457/1021, 2457/1048, 2457/1075, 2457/1102} \node[send] at (\x,\y) {};
+  \foreach \x/\y in {28/1048, 28/1690, 1545/994, 1545/1048, 1545/1075, 1545/1690, 1545/1787, 1545/1760, 1545/1814, 1545/1841, 2476/1307, 2476/1431, 2476/1582, 2476/1868, 2476/1253, 2476/1485, 2476/870, 2476/1377, 2476/1528, 2476/1609, 2476/1636, 2476/1663, 94/1102, 94/1145, 122/913, 122/1102, 150/940, 150/1102, 150/1199, 1472/913, 1472/1102, 1472/1145, 1472/1334, 1472/1404, 1472/1458, 820/913, 820/1102, 820/1145, 820/1404, 880/967, 880/994, 1444/967, 1444/994, 1444/1334, 1444/1404, 1416/1102, 1416/1280, 1416/1307, 1290/940, 1584/1102, 1584/1172, 1612/1102, 1612/1145, 1612/1226, 2220/1102, 309/913, 309/994, 309/1690, 910/913, 910/994, 910/1021, 910/1690, 910/1717, 910/1555, 1690/1075} \node[read] at (\x,\y) {};
   \draw[link, st] (570,112) -- (570,240);
   \draw[link, st] (675,240) -- (675,112);
   \draw[link, st] (1050,112) -- (1050,240);
@@ -317,7 +317,7 @@ Every node of the stack in the final delivery (V2) and every connection between 
   \draw[link, st] (2080,112) -- (2080,240);
   \draw[link, st] (2190,240) -- (2190,112);
   \draw[link, st] (700,258) -- (890,258);
-  \draw[link, st] (890,287) -- (800,287) -- (800,1987);
+  \draw[link, st] (890,287) -- (800,287) -- (800,2014);
   \draw[link, se] (290,306) -- (290,396);
   \draw[link, se] (640,306) -- (640,396);
   \draw[link, to] (400,428) -- (580,428);
@@ -337,14 +337,14 @@ Every node of the stack in the final delivery (V2) and every connection between 
   \draw[link, ac] (2100,306) -- (2100,582) -- (1872,582);
   \draw[link, ac] (1757,614) -- (1757,704);
   \draw[link, ac] (2290,306) -- (2290,396);
-  \draw[link, to] (2290,460) -- (2290,2142);
-  \draw[link, to] (1515,112) -- (1515,2142);
+  \draw[link, to] (2290,460) -- (2290,2169);
+  \draw[link, to] (1515,112) -- (1515,2169);
   \draw[link, to] (275,78) -- (455,78);
-  \draw[link, to] (100,78) -- (44,78) -- (44,2172) -- (100,2172);
-  \draw[link, to] (330,2019) -- (640,2019);
-  \draw[link, to] (215,2051) -- (215,2142);
-  \draw[link, to] (810,2051) -- (810,2142);
-  \draw[link, to] (1260,2202) -- (1260,2282);
+  \draw[link, to] (100,78) -- (44,78) -- (44,2199) -- (100,2199);
+  \draw[link, to] (330,2046) -- (640,2046);
+  \draw[link, to] (215,2078) -- (215,2169);
+  \draw[link, to] (810,2078) -- (810,2169);
+  \draw[link, to] (1260,2229) -- (1260,2309);
   \node[lab, text=stackstate] at (570,165) {\texttt{/system/mode}};
   \node[lab, text=stackstate] at (675,165) {\texttt{/map/state}};
   \node[lab, text=stackstate] at (1050,165) {\texttt{/system/mode}};
@@ -352,7 +352,7 @@ Every node of the stack in the final delivery (V2) and every connection between 
   \node[lab, text=stackstate] at (2080,165) {\texttt{/system/mode}};
   \node[lab, text=stackstate] at (2190,165) {\texttt{/auto/state}};
   \node[lab, text=stackstate] at (795,258) {\texttt{/map/state}};
-  \node[lab, text=stackstate] at (800,1907) {\texttt{/localization/state}};
+  \node[lab, text=stackstate] at (800,1934) {\texttt{/localization/state}};
   \node[lab, text=stackservice] at (290,350) {on and off};
   \node[lab, text=stackservice] at (640,350) {\texttt{/map/save}\\\texttt{/map/load}};
   \node[lab, text=stacktopic] at (490,428) {\texttt{/map}\\pose graph};
@@ -372,14 +372,14 @@ Every node of the stack in the final delivery (V2) and every connection between 
   \node[lab, text=stackaction] at (1976,582) {\texttt{/auto/plan/lines}};
   \node[lab, text=stackaction] at (1757,658) {\texttt{/compute\_coverage\_path}};
   \node[lab, text=stackaction] at (2290,350) {\texttt{/auto/path/follow}};
-  \node[lab, text=stacktopic] at (2290,1907) {\texttt{/auto/drive}};
-  \node[lab, text=stacktopic] at (1515,1907) {\texttt{/auto/lock}\\\texttt{/system/drive}};
+  \node[lab, text=stacktopic] at (2290,1934) {\texttt{/auto/drive}};
+  \node[lab, text=stacktopic] at (1515,1934) {\texttt{/auto/lock}\\\texttt{/system/drive}};
   \node[lab, text=stacktopic] at (365,78) {\texttt{/manual/joy/drive}\\\texttt{/emergency/joy/stop}};
-  \node[lab, text=stacktopic] at (44,1907) {\texttt{/manual/joy/drive}\\\texttt{/emergency/joy/stop}};
-  \node[lab, text=stacktopic] at (485,2019) {\texttt{/auto/aeb/alive}};
-  \node[lab, text=stacktopic] at (215,2096) {\texttt{/auto/aeb/stop}};
-  \node[lab, text=stacktopic] at (810,2096) {\texttt{/auto/safety/lock}\\\texttt{/auto/safety/drive}\\\texttt{/auto/joy\_lost/stop}\\\texttt{/emergency/battery/stop}};
-  \node[lab, text=stacktopic] at (1260,2248) {\texttt{/ackermann\_cmd}};
+  \node[lab, text=stacktopic] at (44,1934) {\texttt{/manual/joy/drive}\\\texttt{/emergency/joy/stop}};
+  \node[lab, text=stacktopic] at (485,2046) {\texttt{/auto/aeb/alive}};
+  \node[lab, text=stacktopic] at (215,2123) {\texttt{/auto/aeb/stop}};
+  \node[lab, text=stacktopic] at (810,2123) {\texttt{/auto/safety/lock}\\\texttt{/auto/safety/drive}\\\texttt{/auto/joy\_lost/stop}\\\texttt{/emergency/battery/stop}};
+  \node[lab, text=stacktopic] at (1260,2275) {\texttt{/ackermann\_cmd}};
   \draw[fill=white, draw=darkgray, line width=0.8pt, rounded corners=3pt] (100,44) rectangle (275,112);
   \node[font=\sffamily\footnotesize\bfseries, anchor=base west] at (114,71) {\texttt{joy\_shaper}};
   \node[anchor=base west] at (114,93) {Gamepad commands};
@@ -438,18 +438,18 @@ Every node of the stack in the final delivery (V2) and every connection between 
   \draw[fill=white, draw=darkgray, line width=0.8pt, rounded corners=3pt] (2170,396) rectangle (2410,460);
   \node[font=\sffamily\footnotesize\bfseries, anchor=base west] at (2184,423) {path follower};
   \node[anchor=base west] at (2184,445) {PID or Pure Pursuit};
-  \draw[fill=white, draw=darkgray, line width=0.8pt, rounded corners=3pt] (100,1987) rectangle (330,2051);
-  \node[font=\sffamily\footnotesize\bfseries, anchor=base west] at (114,2014) {AEB};
-  \node[anchor=base west] at (114,2036) {Brakes for an obstacle};
-  \draw[fill=white, draw=darkgray, line width=0.8pt, rounded corners=3pt] (640,1987) rectangle (980,2051);
-  \node[font=\sffamily\footnotesize\bfseries, anchor=base west] at (654,2014) {safety node};
-  \node[anchor=base west] at (654,2036) {Watches sensors, pose, battery, gamepad};
-  \draw[fill=white, draw=darkgray, line width=0.8pt, rounded corners=3pt] (100,2142) rectangle (2410,2202);
-  \node[font=\sffamily\footnotesize\bfseries, anchor=base west] at (114,2169) {\texttt{ackermann\_mux}};
-  \node[anchor=base west] at (114,2191) {Highest priority wins; two locks};
-  \draw[fill=lightgray, draw=darkgray, line width=1.2pt, rounded corners=6pt] (80,2282) rectangle (2430,2402);
-  \node[font=\sffamily\normalsize\bfseries, anchor=base west] at (108,2332) {The car, or the simulator};
-  \node[font=\sffamily\footnotesize, anchor=base west] at (108,2368) {\texttt{f1tenth\_system} or \texttt{f1tenth\_gym\_ros}, closed: the same topics from both. It takes only \texttt{/ackermann\_cmd}; what it sends goes up on the right to the lanes.};
+  \draw[fill=white, draw=darkgray, line width=0.8pt, rounded corners=3pt] (100,2014) rectangle (330,2078);
+  \node[font=\sffamily\footnotesize\bfseries, anchor=base west] at (114,2041) {AEB};
+  \node[anchor=base west] at (114,2063) {Brakes for an obstacle};
+  \draw[fill=white, draw=darkgray, line width=0.8pt, rounded corners=3pt] (640,2014) rectangle (980,2078);
+  \node[font=\sffamily\footnotesize\bfseries, anchor=base west] at (654,2041) {safety node};
+  \node[anchor=base west] at (654,2063) {Watches sensors, pose, battery, gamepad};
+  \draw[fill=white, draw=darkgray, line width=0.8pt, rounded corners=3pt] (100,2169) rectangle (2410,2229);
+  \node[font=\sffamily\footnotesize\bfseries, anchor=base west] at (114,2196) {\texttt{ackermann\_mux}};
+  \node[anchor=base west] at (114,2218) {Highest priority wins; two locks};
+  \draw[fill=lightgray, draw=darkgray, line width=1.2pt, rounded corners=6pt] (80,2309) rectangle (2430,2429);
+  \node[font=\sffamily\normalsize\bfseries, anchor=base west] at (108,2359) {The car, or the simulator};
+  \node[font=\sffamily\footnotesize, anchor=base west] at (108,2395) {\texttt{f1tenth\_system} or \texttt{f1tenth\_gym\_ros}, closed: the same topics from both. It takes only \texttt{/ackermann\_cmd}; what it sends goes up on the right to the lanes.};
   \draw[draw=darkgray, line width=0.5pt, rounded corners=3pt] (80,-84) rectangle (2430,-20);
   \node[font=\sffamily\footnotesize\bfseries, anchor=west] at (100,-52) {Legend};
   \draw[fill=accent, draw=accent, rounded corners=2pt] (200,-65) rectangle (244,-39);
@@ -787,7 +787,7 @@ Not localized & covariance over the second limit; \code{map}\arrowto\code{odom} 
 \begin{itemize}
   \item \lead{How:} each camera view is projected on the floor at its SLAM pose, and the tape is found in the whole picture (RASD FR-MAP-003). Finding it is a separate, slower step (its period is a setting), so the picture never waits.
   \item \lead{SLAM corrects its poses:} \code{slam\_toolbox} publishes the corrected positions, not the headings (Jazzy source), so we derive these from how the neighbouring positions moved. A patch of about three lines would give them exactly, but needs a fork: only if the picture is not sharp enough.
-  \item \lead{Saved set:} image, pose graph, camera views, floor picture, track, in V2 the distance to the nearest tape (DEC-24). Continued from the localized pose (T-18).
+  \item \lead{Saved set:} \cref{sec:data}. Continued from the localized pose (T-18).
   \item \lead{Size} (calculated, not measured on the Jetson): about 10\,MB for 10\,\x\,8\,m at 5\,mm per pixel, about 5 small views a second.
   \item \lead{Fallback:} one lap driven by joystick and recorded.
   \item \lead{Rejected:} only the tape points of each image: less data, but a wrong or missed detection goes straight into the track. The tape on a grid: averages out mistakes, but is hard to undo when SLAM corrects a pose.
@@ -952,16 +952,15 @@ MAPPING\_WAITING, ``new map'' & no map: \code{/map} is empty, and the sets on th
   \item \lead{Two services} of the store, called only by the mapping controller: \code{/map/save} (\code{std\_srvs/Trigger}) and \code{/map/load} (\code{std\_srvs/SetBool}; false: no map). The answer holds the folder, or the reason of the failure. No answer in a set time (a setting) is a failure.
   \item \lead{A failed save never loses the map:} SLAM keeps it, and an \code{ERROR} ``map not saved'' is on \code{/diagnostics} until a save works, also for the ones every 30\,s. If the stack is stopped meanwhile, what was mapped since the last save that worked is lost.
   \item \lead{Name of a set} (DEC-19): a new map gets a folder \code{map\_yyyymmdd.rr} with the date and a revision, 01 or one more than the highest of that day (\cref{sec:data}). The store takes it at the first save with no map loaded. A continued map is saved under the name it was loaded with, also one the operator gave it by renaming the folder (\code{my\_house}): only a copy made by hand keeps it as it was. The name in use is in \code{maps/saved/.current}, so a store that starts again goes on with it.
-  \item \lead{Each save replaces the set of that name,} never another one: it is written to the name with \code{.tmp}, renamed to \code{.new} when it is complete, and only then put in place of the set before. A failed save deletes its \code{.tmp}. At its start the store deletes a \code{.tmp} and puts a \code{.new} in place, so a power cut never costs more than the last save.
-  \item \lead{Track and floor picture} are saved as a pair: a save waits for a track found in a picture newer than its request, so the last one holds the floor driven just before X. Not in a set time (a setting, shorter than the controller's): it saves the last ones with a \code{WARN}, as a missing camera must not hold back the room map.
-  \item \lead{Loads} the highest date and revision, read from the names \code{map\_yyyymmdd.rr} alone, at the start and after the last save. A renamed set is loaded only by \code{map\_name}. With \code{map\_name} set, always that one, also after a new mapping: the car's last pose does not fit it, so the localization controller searches (DEC-18). Without a complete set: no map.
-  \item \lead{If a node dies:} SLAM: nothing is left to save; a \code{WARN}, and the last complete set is loaded. In MAPPING and MAPPING\_AUTO that is ``failed'', and the mode goes to MAPPING\_WAITING: SLAM does not start again by itself. The map store: the save fails, and SLAM keeps the map. Started again, it saves on under the same name; with SLAM off, the mapping controller calls \code{/map/load} again, with the same value as before. The mapping controller: SLAM goes on; started again, it asks SLAM for its lifecycle state and reads the mode.
+  \item \lead{Each save replaces the set of that name,} never another one: it is written to the name with \code{.tmp}, renamed to \code{.new} when it is complete, forced to the disk (\code{fsync}), and only then put in place of the set before. A failed save deletes its \code{.tmp}. At its start the store deletes a \code{.tmp} and puts a \code{.new} in place, so a power cut never costs more than the last save.
+  \item \lead{Track and floor picture} are saved as a pair: the track carries the time stamp of its picture, and a save waits for the track of the latest one, so the last save holds the floor driven just before X. Not in a set time (a setting, shorter than the controller's): it saves the last ones with a \code{WARN}, as a missing camera must not hold back the room map.
+  \item \lead{Loads} the highest date and revision, read from the names \code{map\_yyyymmdd.rr} alone, at the start and after the last save. A renamed set is loaded only by \code{map\_name}. With \code{map\_name} set, always that one, also after a new mapping: the car's last pose does not fit it, so the localization controller searches (DEC-18). Without a complete set: no map. \code{map\_name} names no complete set: ``failed'', an \code{ERROR} with that name on \code{/diagnostics}, and A is refused until Y.
+  \item \lead{A set is loaded as a whole:} SLAM gets the pose graph when the map is continued, the floor picture its views (\code{/map/views}), and the others the room map, the track and, in V2, the tape distance. So a continued map starts from everything it had.
+  \item \lead{If a node dies:} SLAM: nothing is left to save; a \code{WARN}, and the last complete set is loaded. In MAPPING and MAPPING\_AUTO that is ``failed'', and the mode goes to MAPPING\_WAITING: SLAM does not start again by itself. The map store: the save fails, and SLAM keeps the map. Started again, it saves on under the same name; with SLAM off, the mapping controller calls \code{/map/load} again, with the same value as before. The floor picture: it goes on from the views of the last save, as \code{/map/views} is sent again after each one; a running floor picture already has them. The mapping controller: SLAM goes on; started again, it asks SLAM for its lifecycle state and reads the mode.
   \item \lead{No more scans} is SLAM's service \code{pause\_new\_measurements}: a toggle that outlives the clean up, so the controller reads the parameter \code{paused\_new\_measurements} first, and undoes it before the clean up.
   \item \lead{SLAM} is switched by the mapping controller alone, with the ROS lifecycle, and not by \code{nav2\_lifecycle\_manager}. The store has it write the pose graph (\code{serialize\_map}).
   \item \lead{Owner of \code{/map}:} SLAM while it is active, the map store otherwise. It uses \code{nav2\_map\_server}, already in the image. The saved track is on \code{/map/track} (\code{nav\_msgs/Path}), latched, for the track planner (DEC-20) and the live view: under \code{/map} because it is saved with the map and in its coordinates. In the same way \code{/map/floor/track} and, in V2, \code{/map/floor/tape\_distance} are just computed by \code{polimi\_lines}, \code{/map/tape\_distance} is the saved one.
   \item \lead{Track not closed:} a \code{WARN} on \code{/diagnostics}, from \code{polimi\_lines} while mapping and from the track planner after loading; no topic of its own.
-  \item \lead{Folder:} \code{maps/saved/}. Apart from \code{maps/<world>/}, which the simulator writes again at every start.
-  \item \lead{Date:} the clock of the Jetson, which can restart in 1970 without internet. \code{make jet-clock} sets it before mapping. A map with a wrong date is accepted, and not corrected: it is not the latest, so it is renamed by hand or named in \code{map\_name}.
   \item \lead{Rejected:} one node for the session and the files: a full disk and the order of SLAM's start are two different jobs. SLAM started and killed as a process: slower, and a node would manage processes. SLAM and AMCL always on: load on the Jetson, and two nodes on \code{/map}.
   \decsrc{RASD FR-MAP-001, 004, 005, FR-PTH-005; 31 Dec 2026, 2 Jan 2027}
 \end{itemize}
@@ -1247,7 +1246,7 @@ Checked on the bench (24 Dec 2026), with \code{orbbec\_camera} 2.10.7 from the J
 \code{FR-DRV-004} & \code{car.launch.py} (DEC-09) & \code{tf2\_echo base\_link laser} matches \code{laser\_mount.yaml}, its yaw minus \code{front\_deg} (\cref{sec:interfaces}) \\
 \code{FR-DRV-005} & calibration runbook in \code{docs/software/} & the procedure run on the car; its result in \code{camera\_mount.yaml} \\
 \code{FR-MAP-001}, \code{002} & \code{slam\_toolbox}, mapping controller (DEC-26) \planned & AC-V1-01 \\
-\code{FR-MAP-003} to \code{005} & floor picture, \code{slam\_toolbox} (DEC-19), mapping controller, map store (DEC-26) \planned & AC-V1-01; the last seconds of a map are in the set; a save that fails (full disk) or takes too long, then works, after X and after an emergency stop: the mode goes back to MAPPING or is IDLE at once, nothing is missing, and the set before is intact; the mode node, the mapping controller, the map store or SLAM stopped meanwhile; the sets of earlier sessions still there after a long one; the second new map of a day gets revision 02, the first of the next day 01; a renamed map, loaded by name and continued, keeps its name, also when the map store starts again meanwhile; a restart loads the highest, also with a generated world beside it, or the one named; the power cut at each step of a save; the track closed just before X is in the set; no camera: the room map is saved all the same; in the simulator the track against the tape's true centre line \\
+\code{FR-MAP-003} to \code{005} & floor picture, \code{slam\_toolbox} (DEC-19), mapping controller, map store (DEC-26) \planned & AC-V1-01; the last seconds of a map are in the set; a save that fails (full disk) or takes too long, then works, after X and after an emergency stop: the mode goes back to MAPPING or is IDLE at once, nothing is missing, and the set before is intact; the mode node, the mapping controller, the map store or SLAM stopped meanwhile; the sets of earlier sessions still there after a long one; the second new map of a day gets revision 02, the first of the next day 01; a renamed map, loaded by name and continued, keeps its name, also when the map store starts again meanwhile; a restart loads the highest, also with a generated world beside it, or the one named; the power cut at each step of a save; the track closed just before X is in the set; no camera: the room map is saved all the same; a map continued for a minute still has all its floor and track; a \code{map\_name} that does not exist; in the simulator the track against the tape's true centre line \\
 \code{FR-LOC-001}, \code{002}, \code{005} & AMCL, localization controller (DEC-18) \planned & AC-V1-01, 06; in the simulator a symmetric room (a click near a candidate gives its exact pose), a wrong map, and furniture moved during a run \\
 \code{FR-LOC-003} & EKF 1 (DEC-10, DEC-15) & simulator: heading error of \code{odom} against the truth, with and without the IMU \\
 \code{FR-LOC-004} & EKF 1, AMCL (DEC-15) & AC-V1-05: start without the IMU, then stop it while driving; in the simulator first \\
