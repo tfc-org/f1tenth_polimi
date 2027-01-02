@@ -11,9 +11,9 @@ from rclpy.node import Node
 from rclpy.parameter import Parameter
 from sensor_msgs.msg import Joy
 
-from polimi_bringup.car_config import controls, gamepad_timeout, joy_reference
-from polimi_bringup.gamepads import positions
-from polimi_bringup.joy_shaping import SETTINGS, Shaper, setting_problems
+from polimi_joy.config import controls, gamepad_timeout, joy_reference
+from polimi_joy.gamepads import positions
+from polimi_joy.joy_shaping import SETTINGS, Shaper, setting_problems
 
 
 class JoyShaper(Node):

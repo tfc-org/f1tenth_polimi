@@ -16,7 +16,7 @@ Two launch files start the same driving stack, `common.launch.py`, each on its o
 `car.launch.py` starts:
 
 - `polimi_car`'s `hardware.launch.py` with our car's values: the SL450 (`/scan`, frame `laser`), the Gemini 335L (colour and IMU, depth off) and `joy_node`, whose topic becomes `/joy_raw`.
-- `joy_remap`, from `/joy_raw` to `/joy`.
+- [`polimi_joy`](../polimi_joy/README.md)'s `joy_remap`, from `/joy_raw` to `/joy`.
 - `base_link → laser` and `base_link → camera_link`.
 - A view-only `foxglove_bridge` for [`make jet-view`](../../../docs/software/docker.md#see-the-car-make-jet-view).
 
@@ -45,17 +45,13 @@ Only `/ackermann_cmd` goes from the stack to the hardware; every other row comes
 
 ## The common layer
 
-`common.launch.py` starts what runs unchanged on the car and in the simulator (DEC-03): `ackermann_mux` with [`car/mux.yaml`](../../config/car/mux.yaml), and `joy_shaper`, which turns the gamepad into driving commands:
+`common.launch.py` starts what runs unchanged on the car and in the simulator (DEC-03): `ackermann_mux` with [`car/mux.yaml`](../../config/car/mux.yaml), and [`polimi_joy`](../polimi_joy/README.md)'s `joy_shaper`, which turns the gamepad into driving commands:
 
 ```
 /joy ─> joy_shaper ─ /manual/joy/drive ─> ackermann_mux
 ```
 
-| Node | Does | Config |
-|---|---|---|
-| `joy_shaper` | Game-style driving: **RT** forward up to `max_speed` (2.5 m/s at start), **LT** brakes RT's speed down to 0, and with RT released reverses up to `max_reverse` (1.0 m/s), **left stick** steering (deadzone 0.05, expo 0.6) up to `max_steer` of full lock (0.34 rad; 100% at start). Both triggers released: speed 0. **RB** latches an emergency stop: speed 0 until a new press of **LB** clears it. No other button changes what it sends. **D-pad** up / down ±0.5 m/s, right / left ±10% of lock. `controls` in its file gives each action its control, by name. One `/manual/joy/drive` for each `/joy`, and none without. After the mux's `joystick` timeout (0.2 s) without `/joy` each trigger must be seen released again. Raw `/joy` stays as it is for anything else that reads it | [`car/joy_shaper.yaml`](../../config/car/joy_shaper.yaml); live: `ros2 param set /joy_shaper max_speed 3.0`, `max_reverse`, `max_steer`, `steer_deadzone`, `steer_expo`; out-of-range values are refused |
-
-The shaping is input logic, not driving logic: it lives here so the car and the simulator drive the same. `/joy` has the numbers of `joy_reference.yaml` for every pad: `joy_remap` on the car and `make joy` on the host convert each pad's own, with `polimi_bringup/gamepads.py` ([Driving](../../../docs/software/driving.md#button-and-axis-numbers)). The RB stop is the gamepad's: it holds only while `/joy` flows; the stop that holds without it, `/emergency/joy/stop`, is planned (`TDD_F1tenth` DEC-22).
+What the gamepad does, and the nodes behind it: [`polimi_joy`](../polimi_joy/README.md).
 
 | Input, highest priority first | Topic | Timeout |
 |---|---|---|
@@ -71,7 +67,7 @@ With a gamepad connected neither the keyboard nor autonomy can drive: [Driving](
 
 ## Tests
 
-The launch files' choices are plain data in `polimi_bringup/selection.py`, so the tests run without ROS:
+The launch files' choices are plain data in `polimi_bringup/selection.py`, so the tests run without ROS (`pyproject.toml` tells `pytest` where `polimi_joy` is):
 
 ```bash
 cd ros2_ws/src/polimi_bringup && python3 -m pytest test -q

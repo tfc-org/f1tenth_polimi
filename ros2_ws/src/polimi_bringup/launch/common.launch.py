@@ -11,8 +11,9 @@ from launch.launch_description_entity import LaunchDescriptionEntity
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-from polimi_bringup.car_config import joy_shaper_file, mux_file
+from polimi_bringup.car_config import mux_file
 from polimi_bringup.selection import JOY_SHAPER, MUX, RESPAWN
+from polimi_joy.config import joy_shaper_file
 
 
 def _setup(context: LaunchContext) -> Sequence[LaunchDescriptionEntity]:

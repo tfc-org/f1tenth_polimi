@@ -25,8 +25,10 @@ docker compose exec -T "$SERVICE" bash -c "source /etc/bashrc_polimi && cb" || e
 package polimi_sim_bringup
 package f1tenth_system/polimi_car
 package f1tenth_gym_ros/polimi_sim
-suite polimi_bringup uv run --directory ros2_ws/src/polimi_bringup --no-project --with pytest --with pyyaml \
-    python -m pytest test -q -rs -p no:cacheprovider
+for name in polimi_joy polimi_bringup; do
+    suite "$name" uv run --directory "ros2_ws/src/$name" --no-project --with pytest --with pyyaml \
+        python -m pytest test -q -rs -p no:cacheprovider
+done
 suite "scripts/jetson/test.sh" docker run --rm -v "$PWD/scripts/jetson:/t:ro" ubuntu:22.04 bash /t/test.sh
 suite "scripts/jetson/test_laptop.sh" bash scripts/jetson/test_laptop.sh
 suite "scripts/jetson/test_lidar_ip.py" uv run --no-project --with pytest python -m pytest scripts/jetson/test_lidar_ip.py -q -p no:cacheprovider

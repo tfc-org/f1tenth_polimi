@@ -16,9 +16,9 @@ import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'polimi_bringup'))
-from polimi_bringup.car_config import controls, joy_node_values, joy_reference
-from polimi_bringup.gamepads import convert, load_gamepads, pick
+sys.path.insert(0, str(ROOT / 'ros2_ws' / 'src' / 'polimi_joy'))
+from polimi_joy.config import controls, joy_node_values, joy_reference
+from polimi_joy.gamepads import convert, load_gamepads, pick
 
 CONFIG_DIR = str(ROOT / 'ros2_ws' / 'config')
 # macOS numbers a pad in its own way. On Linux the numbers should be the Jetson's, so its files are used.

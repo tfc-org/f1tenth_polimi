@@ -13,15 +13,13 @@ from polimi_bringup.car_config import (
     camera_driver_file,
     camera_fps,
     camera_tf_arguments,
-    gamepads_folder,
-    joy_node_file,
-    joy_shaper_file,
     laser_tf_arguments,
     lidar_arguments,
     lidar_rate,
     mux_file,
 )
 from polimi_bringup.selection import FOXGLOVE_VIEW
+from polimi_joy.config import gamepads_folder, joy_node_file, joy_shaper_file
 
 REPO = pathlib.Path(__file__).parents[4]
 CONFIG = REPO / 'ros2_ws' / 'config'
@@ -209,6 +207,15 @@ def test_the_layout_shows_what_the_car_publishes() -> None:
     made_here = {script['sourceCode'].split('output = "')[1].split('"')[0] for script in layout['userNodes'].values()}
     planned = {'/map', '/amcl_pose', '/robot_description', '/system/mode'}
     assert topics - named - made_here == planned | {'/diagnostics'}
+
+
+def test_the_mux_has_the_three_inputs() -> None:
+    topics = yaml.safe_load((CONFIG / 'car' / 'mux.yaml').read_text())['ackermann_mux']['ros__parameters']['topics']
+    assert topics == {
+        'navigation': {'topic': 'auto/drive', 'timeout': 0.2, 'priority': 10},
+        'keyboard': {'topic': 'manual/key/drive', 'timeout': 0.2, 'priority': 99},
+        'joystick': {'topic': 'manual/joy/drive', 'timeout': 0.2, 'priority': 100},
+    }
 
 
 @repo_only

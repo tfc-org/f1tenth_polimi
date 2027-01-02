@@ -30,7 +30,7 @@ Every command goes through the stack's mux ([`mux.yaml`](../../ros2_ws/config/ca
 
 ## Gamepad
 
-Game style, like most driving games. `joy_shaper` turns each `/joy` into one driving command on `/manual/joy/drive` ([`joy_shaper.yaml`](../../ros2_ws/config/car/joy_shaper.yaml)). On the car `/joy` comes from `joy_node`, through `joy_remap`; in the simulator `make joy` sends it from the host ([Drive (gamepad)](simulator.md#drive-gamepad)).
+Game style, like most driving games. `joy_shaper`, in [`polimi_joy`](../../ros2_ws/src/polimi_joy/README.md), turns each `/joy` into one driving command on `/manual/joy/drive` ([`joy_shaper.yaml`](../../ros2_ws/config/car/joy_shaper.yaml)). On the car `/joy` comes from `joy_node`, through `joy_remap`; in the simulator `make joy` sends it from the host ([Drive (gamepad)](simulator.md#drive-gamepad)).
 
 | Control | Does |
 |---|---|

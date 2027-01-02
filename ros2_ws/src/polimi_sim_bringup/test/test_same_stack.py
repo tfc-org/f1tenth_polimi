@@ -16,7 +16,7 @@ CAR = [
     'joy/joy_node',
     'orbbec_camera/orbbec_camera::OBCameraNodeDriver',   # the LiDAR
     'orbbec_camera/orbbec_camera::OBCameraNodeDriver',   # the camera
-    'polimi_bringup/joy_remap',
+    'polimi_joy/joy_remap',
     'rclcpp_components/component_container',
     'rclcpp_components/component_container',
     'tf2_ros/static_transform_publisher',   # the LiDAR's mount
@@ -43,18 +43,19 @@ SIM = [
 ]
 
 
-def test_the_cars_package_does_not_name_the_simulator() -> None:
-    car = SRC / 'polimi_bringup'
-    files = [car / 'setup.py', car / 'package.xml', *(f for d in ('launch', 'polimi_bringup') for f in (car / d).glob('*.*')),
+def test_the_cars_packages_do_not_name_the_simulator() -> None:
+    bringup, joy = SRC / 'polimi_bringup', SRC / 'polimi_joy'
+    files = [*(package / name for package in (bringup, joy) for name in ('setup.py', 'package.xml')),
+             *(f for folder in (bringup / 'launch', bringup / 'polimi_bringup', joy / 'polimi_joy') for f in folder.glob('*.*')),
              *(ROS2_WS / 'config' / 'car' / f for f in ('joy_shaper.yaml', 'joy_reference.yaml', 'mux.yaml'))]
-    assert len(files) > 10
+    assert len(files) > 16
     named = {f.name: found for f in files if (found := re.findall(r'polimi_sim|\bsim(?:_car)?\.launch|joy_udp|hw:=', f.read_text()))}
     assert not named
 
 
 def test_the_mux_listens_where_the_gamepad_and_the_keyboard_send() -> None:
     inputs = yaml.safe_load((ROS2_WS / 'config/car/mux.yaml').read_text())['ackermann_mux']['ros__parameters']['topics']
-    shaper = (SRC / 'polimi_bringup/polimi_bringup/joy_shaper.py').read_text()
+    shaper = (SRC / 'polimi_joy/polimi_joy/joy_shaper.py').read_text()
     sim = (SRC / 'polimi_sim_bringup/launch/sim.launch.py').read_text()
     assert re.findall(r"create_publisher\(AckermannDriveStamped, '(.+?)'", shaper) == [inputs['joystick']['topic']]
     assert re.findall(r"\('teleop_topic', '(.+?)'\)", sim) == [inputs['keyboard']['topic']]

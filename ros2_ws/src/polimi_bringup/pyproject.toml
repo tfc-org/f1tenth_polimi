@@ -5,8 +5,13 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["ANN", "F", "E", "W", "B", "UP"]
 
+# The tests run without ROS, where polimi_joy is not installed.
+[tool.pytest.ini_options]
+pythonpath = ["../polimi_joy"]
+
 [tool.mypy]
 files = ["polimi_bringup", "launch"]
+mypy_path = "$MYPY_CONFIG_FILE_DIR/../polimi_joy"
 python_version = "3.12"
 strict = true
 ignore_missing_imports = true
