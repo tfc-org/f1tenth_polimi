@@ -22,6 +22,8 @@ Every command goes through the stack's mux ([`mux.yaml`](../../ros2_ws/config/ca
 
 **Automatic mapping (planned, V1b):** the first A starts the map, and **some seconds later the car drives off by itself** along the lines. Keep the floor around it free. To map by joystick, just drive: that cancels the lines, and the map goes on.
 
+**"Map not saved" (planned):** when a save fails, for example because the disk is full, Foxglove shows this error with the reason. After X, Y or "+" the car stays in MAPPING: free some disk space, then press again. In IDLE (after "-", an emergency stop or a lost joystick) it is saved again every few seconds, and A does nothing until then. **Do not restart the stack or unplug the battery until the error is gone:** the map is only in memory.
+
 **Choosing the pose (planned):** when several poses fit, for example in a symmetric room, Foxglove shows them. Click near the right one with **Pose estimate**, in the direction the car faces. **Never use that tool during the laps or the automatic lines:** it moves the pose at any time, and the car would drive from the wrong place.
 
 ## Gamepad
