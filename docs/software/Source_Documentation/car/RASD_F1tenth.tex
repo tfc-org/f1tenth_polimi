@@ -8,7 +8,7 @@
 \input{doc}
 \docbrand{polimi}
 
-\docsetup{Requirements Analysis and Specification Document (RASD)}{F1tenth PoliMI}{The car: base platform and advanced topic}{0.09}{F1tenth PoliMI team}
+\docsetup{Requirements Analysis and Specification Document (RASD)}{F1tenth PoliMI}{The car: base platform and advanced topic}{0.10}{F1tenth PoliMI team}
 \docclassification{Public}
 
 \begin{document}
@@ -18,6 +18,7 @@
 0.07 & 2026-12-29 & F1tenth PoliMI team & Advanced topic: hybrid localization, option B (OI-01); EKF in the base platform (OI-08), localization works without the IMU or the camera (FR-LOC-004, AC-V1-05). Operating modes IDLE, DRIVE, MAPPING and LAPS (FR-MOD, OI-14) and the live view (FR-VIW); no deadman (FR-SAF-003). OI-09: today's indirect autonomy gate and how the mux locks behave. The car's hardware starts from our fork (C-022). Camera at 848\x480 and 60\,fps, measured (NFR-PER-003) \\
 0.08 & 2026-12-31 & F1tenth PoliMI team & Modes, mapping, localization and laps decided: four modes and their buttons (FR-MOD, OI-14); maps saved as one set and continued later (FR-MAP); the track comes only from the tape in the floor picture (FR-MAP-003, FR-PTH; UC-002, FR-PTH-007 and AC-V1-03 dropped); the car finds its pose by itself (FR-LOC-002, 005). Automatic mapping is phase V1b (FR-MOD-006, AC-V1-07), V2 the final delivery (FR-LIN-002, FR-ADV-012, 013, AC-V2-B). Speed limited in curves (FR-PTH-010). Joystick silent at rest (FR-DRV-002). Safety: the stop holds without the joystick, AEB brakes only the autonomy, an uncertain pose or a silent core sensor slows down or stops it (FR-SAF-002 to 007). No off-track report (FR-OFF-001). The autonomy's topic is \code{/auto/drive}. JetPack 7.2.2 (C-024); risks on grip, pitch and low objects; settled items in a table of their own \\
 0.09 & 2027-01-01 & F1tenth PoliMI team & Six modes in one topic, with a waiting mode for the mapping and for the laps, and no second state beside it (FR-MOD-001 to 011, FR-VIW-001); driving in the laps goes to DRIVE. Low battery: the car stops, under 10.5\,V (FR-SAF-008, UC-004, AC-V1-04). A silent AEB stops the autonomy, like a silent core sensor; its threshold is to be measured (FR-SAF-004, 007). The operator puts the car on the track, in the direction of the laps: the stack does not check it (UC-003, FR-MOD-011). The date the car is built joins the timeline; the risk on the chassis leaves the table, with its Plan B \\
+0.10 & 2027-01-02 & F1tenth PoliMI team & Eight modes: MAPPING\_AUTO for the automatic lines, MAPPING\_SAVING until the map is saved (FR-MOD-001 to 006, 009 to 011, FR-SAF-003). The map is saved every 30\,s and however the mapping ends; a failed save never loses it (FR-MAP-001). Saved maps are named by date and revision, and a continued one keeps its name (FR-MAP-004). The path comes in a request to drive it, and the path follower only follows it (FR-PTH-002, 004); the laps go in the direction closest to the car's heading (FR-PTH-006, UC-003). The scan is checked about once a second before a start, not during a run (FR-LOC-005) \\
 }
 
 % ============================================================================
