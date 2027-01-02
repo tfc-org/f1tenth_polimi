@@ -217,10 +217,10 @@ The mode node \planned\ (DEC-16) is in exactly one of six modes, and publishes i
 \midrule
 \code{IDLE} & off & closed & always \\
 \code{MAPPING\_WAITING} & off & closed & no \\
-\code{MAPPING} & on & closed; in V1b open for the automatic lines & no \\
+\code{MAPPING} & on & closed; in V1b open for the automatic lines & in V1b after the automatic lines, until the car stands still \\
 \code{DRIVE} & off & closed & no \\
 \code{LAPS\_WAITING} & off & closed & after LAPS, until the car stands still \\
-\code{LAPS} & off & open & no \\
+\code{LAPS} & off & open, until the end of an open path (DEC-20) & no \\
 \bottomrule
 \end{tabularx}
 
@@ -461,8 +461,8 @@ Upstream fixes can be pulled and offered back, one commit each; only fixes we ca
   \item \lead{If it dies:} \code{/auto/lock} times out and closes; the emergency stops still work (DEC-22, DEC-28).
   \item \lead{Pause} is LAPS\_WAITING, so each start makes the same checks.
   \item \lead{A with \code{/auto/safety/lock} closed:} refused for laps and automatic lines, accepted for a new map: a new room has no pose before SLAM runs. A loaded map is continued only from a good pose (RASD FR-MAP-005), or SLAM would draw the room a second time into it.
-  \item \lead{Speed 0 on \code{/system/drive},} because a closed lock alone sends no stop. In IDLE always; when LAPS ends, until \code{/odom} says that the car stands still. A silent \code{/odom} never counts as standing still: then until a person drives.
-  \item \lead{Takeover:} \code{/system/drive} is above the joystick, so after LAPS it ends as soon as a person drives, by joystick or keyboard, and never starts after a takeover. The person has the car after the mux timeout, 0.2\,s. Automatic lines wait for A; how the live view shows it comes with V1b \tbd.
+  \item \lead{Speed 0 on \code{/system/drive},} because a closed lock alone sends no stop. In IDLE always; when a run ends (LAPS or the automatic lines), until \code{/odom} says that the car stands still. A silent \code{/odom} never counts as standing still: then until a person drives.
+  \item \lead{Takeover:} \code{/system/drive} is above the joystick, so after a run it ends as soon as a person drives, by joystick or keyboard, and never starts after a takeover. The person has the car after the mux timeout, 0.2\,s. Automatic lines wait for A; how the live view shows it comes with V1b \tbd.
   \item \lead{Rejected:} each node keeps its part of the state: nobody could say why the car stopped. A second topic for the state of the run: could disagree with the mode, and said nothing in IDLE and DRIVE.
   \decsrc{29 and 31 Dec 2026, 1 Jan 2027}
 \end{itemize}
@@ -507,21 +507,22 @@ Upstream fixes can be pulled and offered back, one commit each; only fixes we ca
 \hd{Action, from the mode node} & \hd{To} & \hd{What it does} \\
 \midrule
 \code{/auto/plan\_laps}\newline \code{/auto/plan\_lines} & track planner\newline line planner (DEC-21) & One type for both, ours: the result is a \code{nav\_msgs/Path} in driving order, or the reason why there is none \\
-\code{/auto/follow\_path} & controller & Drives a path to its end. \code{nav2\_msgs/\allowbreak FollowPath}, already in the image with AMCL: the path in; while it drives, the distance left; then how it ended \\
+\code{/auto/follow\_path} & controller & Drives an open path to its end, a closed one until it is cancelled. \code{nav2\_msgs/\allowbreak FollowPath}, already in the image with AMCL: the path in, regular reports while it drives, then how it ended \\
 \bottomrule
 \end{tabularx}
 \begin{itemize}
   \item \lead{At A:} after its checks (DEC-16) the mode node asks the planner, then gives the path to the controller. Only when the controller has accepted it does the mode become LAPS and \code{/auto/lock} open. No track, or no answer in a set time (a setting): A is refused, with the reason. A takeover or a stop during the wait cancels the request.
   \item \lead{Direction:} the track planner orders the points the way closest to the car's heading at A, kept for the run. The saved track has none: it is a line found in the floor picture, however the car was driven while mapping.
   \item \lead{Controller:} follows the points in the order given. A new path is a new start, and replaces the one before: the integral is reset and the closest point is searched over the whole path, after that only near the last one, so a neighbouring stretch cannot take over. Without a path it sends nothing. It publishes the path it drives on \code{/auto/path}, only for the live view.
-  \item \lead{End:} whatever ends the run, the mode node closes the lock and cancels the path. At the end of an open path the controller stops the car and says so; the mode stays LAPS (RASD FR-PTH-005).
-  \item \lead{If the controller dies} or reports a failure, or its reports on the distance left stop for a set time (a setting): LAPS\_WAITING and speed 0, as after AEB. A restarted controller has no path and waits for A.
+  \item \lead{Closed or open:} a path is closed when its last point repeats the first. The lines of V1b are always open.
+  \item \lead{End:} whatever ends the run, the mode node closes the lock and cancels the path. The end of an open path is not a failure: the controller stops the car and says so, the lock closes, and the mode stays LAPS (RASD FR-PTH-005).
+  \item \lead{If the controller dies} or reports a failure, or its reports stop while it drives, for a set time (a setting): LAPS\_WAITING and speed 0, as after AEB. A restarted controller has no path and waits for A.
   \item \lead{Start:} A works also far from the track: the stack does not check. The operator puts the car on the track, facing the way it should go (\code{docs/software/driving.md}).
   \item \lead{Rejected:}
   \begin{itemize}
     \item A refused over a limit on distance and heading;
-    \item a direction in a config file, or saved with the map: one more thing to set, and a car facing the other way would turn around by itself;
-    \item the controller sets the direction: PID and Pure Pursuit would both need it, and the lines of V1b an exception;
+    \item the direction in a config file, or saved with the map: a car facing the other way would turn around by itself;
+    \item the direction set by the controller: PID and Pure Pursuit would both need it, and the lines of V1b an exception;
     \item the path on a topic from both planners: an empty path to stop, a rule for which of two messages counts, LAPS with no track, and nobody knows when the path is finished;
     \item a service for the track planner, as its answer is quick: two ways to ask for the same thing.
     \decsrc{RASD FR-PTH-002, 004 to 006, FR-MOD-011; 29 and 31 Dec 2026, 1 and 2 Jan 2027}
@@ -531,7 +532,7 @@ Upstream fixes can be pulled and offered back, one commit each; only fixes we ca
 \decision{DEC-21}{Automatic mapping plans once per press of A \planned}
 \begin{itemize}
   \item \lead{Rule:} one plan for each press (RASD FR-MOD-006), the same for a new map, a resume after a takeover and a continued map. No new plan while the car moves. V1b, after the base platform, on the same nodes.
-  \item \lead{Run:} the same two actions as the laps (DEC-20), at each A, the first and the next ones; the mode alone could not start the later plans, as it stays MAPPING. \code{/auto/lock} opens when the controller has accepted the path, and closes when it reports the end, fails or dies, or at a takeover, which also cancels the path. No floor left that the car can reach: the planner says so, and the rest is for the joystick.
+  \item \lead{Run:} the same two actions as the laps (DEC-20), at each A, the first and the next ones; the mode alone could not start the later plans, as it stays MAPPING. The run starts and ends as there, but the mode stays MAPPING: whatever ends it closes \code{/auto/lock}, and the car brakes unless a person has taken it (DEC-16). No floor left that the car can reach: the planner says so, and the rest is for the joystick.
   \item \lead{Turning} takes about 2.4\,m (T-12): the car skips about three lines and comes back for them, and needs free floor around the track.
   \item \lead{Time} (calculated): 10\,\x\,8\,m is about 110\,m, 4 minutes at 0.5\,m/s. Smooth driving that slowly is not checked on this motor.
   \item \lead{Planner:} the line planner, a node of ours, takes the free floor from SLAM's map, removes what the floor picture already covers, and sends the rest as polygons to \code{opennav\_coverage} (Fields2Cover), whose action \code{ComputeCoveragePath} gives back a \code{nav\_msgs/Path}. In the simulator first (T-19).
@@ -910,9 +911,9 @@ Checked on the bench (24 Dec 2026), with \code{orbbec\_camera} 2.10.7 from the J
 \code{FR-LOC-004} & EKF 1, AMCL (DEC-15) & AC-V1-05: start without the IMU, then stop it while driving; in the simulator first \\
 \code{FR-LIN-001} & \code{polimi\_lines} & floor pictures from recorded camera data; AC-V1-01 \\
 \code{FR-LIN-002} & \target{V2} \code{polimi\_lines} & recorded camera data; AC-V2-B \\
-\code{FR-PTH-001} to \code{010} & \code{polimi\_control}, track planner, mode node (DEC-20), map store (DEC-26) \planned & unit tests on the planner (the direction for a car facing each way, no track), on the controller (the error, the window search, the start on a new path, silence after a cancel, the end of an open path, the speed before and in a curve) and on the mode node (A refused with no path or no answer, the run ended when the controller dies); a path with a hole; error topics while driving; AC-V1-02 \\
+\code{FR-PTH-001} to \code{010} & \code{polimi\_control}, track planner, mode node (DEC-20), map store (DEC-26) \planned & unit tests on the planner (the direction for a car facing each way, no track), on the controller (the error, the window search, the start on a new path, silence after a cancel, a closed path driven past its last point, the end of an open one, the speed before and in a curve) and on the mode node (A refused with no path or no answer, the run ended when the controller dies); a path with a hole; error topics while driving; AC-V1-02 \\
 \code{FR-MOD-001} to \code{005}, \code{007} to \code{011} & mode node \planned, \code{/auto/lock}, \code{/system/drive} (DEC-22) & AC-V1-04, 06; every mode change, and the loss of the joystick in every mode, also with the keyboard driving, and with \code{joy\_shaper} stopped in place of the gamepad (DEC-29), in the simulator first \\
-\code{FR-MOD-006} & line planner, mode node (DEC-21) \planned & AC-V1-07, in the simulator first \\
+\code{FR-MOD-006} & line planner, mode node (DEC-21) \planned & AC-V1-07, in the simulator first; the car brakes when AEB or a dead controller ends the lines \\
 \code{FR-VIW-001}, \code{002} & safety node (what is silent, DEC-25), line planner (the floor still missing, V1b) \planned, \code{foxglove\_bridge} in \code{car.launch.py}, \code{make jet-view} & each topic shown in Foxglove as its node is built; the bridge accepts no publishing (unit test), but for the choice of the pose, with DEC-18 \planned \\
 \code{FR-SAF-001} to \code{005} & \code{ackermann\_mux}, \code{mux.yaml}, \code{polimi\_safety} (AEB, DEC-27) & AC-V1-04, in the simulator first; full laps with no false brake of AEB; unit tests: a beam with no echo, an obstacle beside the car, the release \\
 \code{FR-SAF-006}, \code{007} & safety node (DEC-25), mode node, localization helper, AMCL's covariance \planned; in V2 EKF 2's (DEC-23) & AC-V1-06, and again in AC-V2-B; the speed capped, then released when the pose is good again; a takeover while the car brakes; \code{/auto/lock} closed while the speed is capped; the safety node, AEB, AMCL and the helper stopped during a run, one at a time; \code{/odom} silent while the mode node brakes; in the simulator first \\
@@ -978,7 +979,7 @@ Hours of work left, by hand, for a developer who knows the code, review and test
 \begin{enumerate}
   \item \textbf{Jazzy migration:} Jazzy images, the JAX gym, the simulator fork as a submodule. Done (9 Nov 2026).
   \item \textbf{\code{polimi\_bringup}:} done (11 Dec 2026). The car interface README, \code{common.launch.py}, \code{car.launch.py}, our \code{mux.yaml}; \code{simcar} calls \code{sim.launch.py}, in \code{polimi\_sim\_bringup} since 28 Dec 2026; with DEC-08 the mux leaves the simulator fork. It starts with the simulator's own names (\code{TDD\_Gym} DEC-10), done: truth under \code{sim\_world}, the gym's map and reset input on \code{/sim/map} and \code{/sim/initialpose}, so \code{/map}, \code{map} and \code{/initialpose} are free for SLAM and AMCL.
-  \item \textbf{Safety:} the stops and the lock of DEC-22, the operating modes (FR-MOD) and AEB, before the VESC joins \code{hardware.launch.py}, tested in the simulator on \code{/joy} from a gamepad on the host (\code{joy\_udp}). In this order: \code{/emergency/joy/stop} (DEC-22), the mode node with \code{/system/drive} and \code{/auto/lock} (DEC-16), without \code{/auto/safety/lock} for now, the silent joystick (DEC-17), the A, X and Y buttons, the gamepad's buttons in Foxglove for the simulator (\code{TDD\_Gym}, Components), AEB (DEC-27) with a first threshold (T-25), then the safety node with its two stops alone, low battery and lost joystick, and \code{battery\_model} (DEC-28, DEC-29), so both are there before the car first drives. \code{/auto/aeb/alive} is read from step 7a on, when the safety node gets its other parts; until then nothing notices a dead AEB. The buttons in Foxglove come after DEC-17: until then a gamepad at rest sends speed 0 above the keyboard and Foxglove's Teleop panel.
+  \item \textbf{Safety:} the stops and the lock of DEC-22, the operating modes (FR-MOD) and AEB, before the VESC joins \code{hardware.launch.py}, tested in the simulator on \code{/joy} from a gamepad on the host (\code{joy\_udp}). In this order: \code{/emergency/joy/stop} (DEC-22), the mode node with \code{/system/drive} and \code{/auto/lock} (DEC-16), for now without \code{/auto/safety/lock} and without the actions of DEC-20 (until step 7c A only opens the lock), the silent joystick (DEC-17), the A, X and Y buttons, the gamepad's buttons in Foxglove for the simulator (\code{TDD\_Gym}, Components), AEB (DEC-27) with a first threshold (T-25), then the safety node with its two stops alone, low battery and lost joystick, and \code{battery\_model} (DEC-28, DEC-29), so both are there before the car first drives. \code{/auto/aeb/alive} is read from step 7a on, when the safety node gets its other parts; until then nothing notices a dead AEB. The buttons in Foxglove come after DEC-17: until then a gamepad at rest sends speed 0 above the keyboard and Foxglove's Teleop panel.
   \item \textbf{Camera on the bench}, before the car is built: the 335L with \code{orbbec\_camera}, its topic names (\cref{sec:interfaces}) and mode (\code{config/car/camera.yaml}): done (24 Dec 2026). Still to do: the tape and floor chosen (RASD A-002, A-003; \code{TDD\_Gym} S-04), the first bags of the real tape, each with the stand's camera pose in \code{/tf\_static} (\code{TDD\_Gym}).
   \item \textbf{Simulator camera} (\code{TDD\_Gym}): the drawn camera, for AC-V1-02 in the simulator: done (26 Nov 2026), ahead of the bag replay, which waits for the bench bags. The room world with a taped track and \code{track\_monitor} came first, after the \code{/sim} names: done.
   \item \textbf{The car built.} It runs beside the software steps, and is done before the first measurement on the car, in step 7a. Owner \tbd, order date \tbd. In this order:
@@ -992,7 +993,7 @@ Hours of work left, by hand, for a developer who knows the code, review and test
   \begin{enumerate}
     \item \code{slam\_toolbox}, the map store (DEC-26), then AMCL with the whole-map search and its recovery (DEC-18), on the odometry as it is, and the rest of the safety node: the pose, the silent sensors, the cap and the lock (DEC-25). The mode node reads \code{/auto/safety/lock} from here on: before, nobody sends it, and silence counts as closed, so A would always be refused. The simulator's \code{localization\_monitor} comes with it (\code{TDD\_Gym} S-13): its errors give the limits of RASD FR-SAF-006, and show whether the motion during a scan matters (T-22). On the car, the measured wheelbase comes first (T-05).
     \item Real odometry covariances (T-13) and the simulator's IMU (\code{TDD\_Gym} S-12), then EKF 1 with the IMU (OI-08).
-    \item The floor picture and the saved track, mapping by joystick (DEC-19), with line detection tried on replayed camera bags of the real tape and on the drawn camera (\code{TDD\_Gym}); the track planner and path following on the saved track (DEC-20; PID and Pure Pursuit, error topics, speed limited in curves). On the car, the grip and the braking (T-23), the servo (T-24) and the timestamps (T-26) are measured before it drives fast, and AEB's threshold is set (T-25). The base platform is then complete. Measure AMCL's error on the same laps, at each speed of AC-V2-B: it is the baseline that sets its margin.
+    \item The floor picture and the saved track, mapping by joystick (DEC-19), with line detection tried on replayed camera bags of the real tape and on the drawn camera (\code{TDD\_Gym}); the track planner, the small package with the type of its action, and path following on the saved track (DEC-20; PID and Pure Pursuit, error topics, speed limited in curves). On the car, the grip and the braking (T-23), the servo (T-24) and the timestamps (T-26) are measured before it drives fast, and AEB's threshold is set (T-25). The base platform is then complete. Measure AMCL's error on the same laps, at each speed of AC-V2-B: it is the baseline that sets its margin.
     \item V1b: the automatic lines (DEC-21).
   \end{enumerate}
   As soon as SLAM runs on the Jetson, measure the load (T-16).
