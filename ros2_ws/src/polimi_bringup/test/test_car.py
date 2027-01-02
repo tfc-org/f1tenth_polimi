@@ -209,9 +209,10 @@ def test_the_layout_shows_what_the_car_publishes() -> None:
     assert topics - named - made_here == planned | {'/diagnostics'}
 
 
-def test_the_mux_has_the_three_inputs() -> None:
+def test_the_mux_has_the_four_inputs() -> None:
     topics = yaml.safe_load((CONFIG / 'car' / 'mux.yaml').read_text())['ackermann_mux']['ros__parameters']['topics']
     assert topics == {
+        'emergency': {'topic': 'emergency/joy/stop', 'timeout': 0.2, 'priority': 200},
         'navigation': {'topic': 'auto/drive', 'timeout': 0.2, 'priority': 10},
         'keyboard': {'topic': 'manual/key/drive', 'timeout': 0.2, 'priority': 99},
         'joystick': {'topic': 'manual/joy/drive', 'timeout': 0.2, 'priority': 100},

@@ -132,8 +132,8 @@ tape matcher \target{V2} & Turns the points of the tape into a pose with its cov
 \code{polimi\_lines} & Line detection (FR-LIN): the tape in the floor picture (DEC-19), and in each image for option B (V2) & \code{/map/floor} \arrowto\ \code{/map/floor/track}, \code{/diagnostics} (track not closed), in V2 \code{/map/floor/tape\_distance}; camera image, info \arrowto\ \code{/localization/tape/points}, the tape on the floor, in \code{base\_link}, at the image's time stamp (RASD OI-02) \\
 \code{polimi\_control}: path follower & PID and Pure Pursuit, same interface (FR-PTH) & action \code{/auto/path/follow}; TF \arrowto\ \code{/auto/drive}; for the live view \code{/auto/path} (the path it drives), \code{/auto/path/lateral\_error}, \code{/auto/path/heading\_error}, \code{/auto/path/look\_ahead}. It knows no mode and plans nothing (DEC-20) \\
 \multicolumn{3}{@{}l}{\textit{Common}} \\
-\code{ackermann\_mux} & Pick the highest-priority input still sending; two locks, \code{/auto/lock} and \code{/auto/safety/lock} \planned\ (FR-SAF, DEC-22) & \code{/manual/joy/drive}, \code{/manual/key/drive}, \code{/auto/drive}; \code{/emergency/joy/stop}, \code{/emergency/battery/stop}, \code{/system/drive}, \code{/auto/aeb/stop}, \code{/auto/joy\_lost/stop}, \code{/auto/safety/drive} \planned\ \arrowto\ \code{/ackermann\_cmd}, \code{/diagnostics} \\
-\code{joy\_shaper} (\code{polimi\_joy}) & Joystick to driving commands (FR-DRV-002, DEC-14), game style: RT forward, LT brake and reverse, left stick steering, RB latched stop, a new press of LB clears it; D-pad speed and steering limits. Silent at rest \planned\ (DEC-17) & \code{/joy}; \code{/ackermann\_cmd} (the last steering) \planned\ \arrowto\ \code{/manual/joy/drive}; \code{/emergency/joy/stop} while the stop is on (DEC-22), \code{/manual/joy/alive}, one for each \code{/joy} it has handled (DEC-29) \planned\ \\
+\code{ackermann\_mux} & Pick the highest-priority input still sending; two locks, \code{/auto/lock} and \code{/auto/safety/lock} \planned\ (FR-SAF, DEC-22) & \code{/manual/joy/drive}, \code{/manual/key/drive}, \code{/auto/drive}, \code{/emergency/joy/stop}; \code{/emergency/battery/stop}, \code{/system/drive}, \code{/auto/aeb/stop}, \code{/auto/joy\_lost/stop}, \code{/auto/safety/drive} \planned\ \arrowto\ \code{/ackermann\_cmd}, \code{/diagnostics} \\
+\code{joy\_shaper} (\code{polimi\_joy}) & Joystick to driving commands (FR-DRV-002, DEC-14), game style: RT forward, LT brake and reverse, left stick steering, RB latched stop, a new press of LB clears it; D-pad speed and steering limits. Silent at rest \planned\ (DEC-17) & \code{/joy}; \code{/ackermann\_cmd} (the last steering) \arrowto\ \code{/manual/joy/drive}; \code{/emergency/joy/stop} while the stop is on (DEC-22); \code{/manual/joy/alive}, one for each \code{/joy} it has handled (DEC-29) \planned\ \\
 \code{polimi\_safety}: AEB \planned & Emergency braking (FR-SAF-004, DEC-27) & \code{/scan}, \code{/odom}, \code{/ackermann\_cmd} (the last steering) \arrowto\ \code{/auto/aeb/stop}, below the joystick (DEC-22); \code{/auto/aeb/alive}, one for each scan it has judged \\
 \code{polimi\_safety}: safety node \planned & Slows down the autonomy when the pose is uncertain and blocks it when the car is not localized, or a core sensor or AEB is silent (FR-SAF-004, 006, 007, DEC-25). Stops the autonomy when the joystick is lost (FR-MOD-007, DEC-29), and the car for everybody when the battery is low (FR-SAF-008, DEC-28) & \code{/localization/state}; age of \code{/scan}, \code{/odom} and \code{/auto/aeb/alive}; \code{/auto/drive}; \code{/sensors/core} (battery voltage), \code{/manual/joy/alive}, \code{/ackermann\_cmd} (the last steering) \arrowto\ \code{/diagnostics} (what is silent), \code{/auto/safety/drive}, \code{/auto/safety/lock}; \code{/auto/joy\_lost/stop} and \code{/emergency/battery/stop}, each while its stop is on \\
 mode node \planned & Owns the operating mode (FR-MOD, \cref{fig:modes}; starts in IDLE, DEC-16). ``-'' goes to IDLE, ``+'' changes the mode & \code{/joy}, \code{/emergency/joy/stop}, \code{/emergency/battery/stop} and \code{/auto/joy\_lost/stop} (a message means that the stop is on), \code{/manual/joy/drive}, \code{/manual/key/drive}, \code{/auto/aeb/stop}, \code{/auto/safety/lock}, \code{/ackermann\_cmd} (the last steering), \code{/odom} (does the car stand still), the controllers' \code{/map/state}, \code{/localization/state} and \code{/auto/state} \arrowto\ \code{/system/mode}, \code{/auto/lock}, \code{/system/drive} (DEC-22) \\
@@ -153,7 +153,7 @@ fork of \code{f1tenth\_gym\_ros} & Serves the same interface & as the car \\
 
 \subsection{Runtime View}
 \subsubsection{Command path}
-Autonomy publishes \code{/auto/drive}. A person drives through \code{/manual/joy/drive}, from the joystick (on the car, or in the simulator from a gamepad on the host), or through \code{/manual/key/drive}, from the keyboard or Foxglove. The mux picks by priority. The numbers are only in \cref{fig:cmd}, and today's three also in \code{docs/software/driving.md}: joystick and autonomy as in \code{f1tenth\_stack}'s \code{mux.yaml}, the keyboard just below the joystick, so the joystick always takes over. The stops, AEB, \code{/auto/safety/drive} and the two locks sit in the same mux (DEC-22, DEC-25) \planned. Below the seam, the car turns \code{/ackermann\_cmd} into VESC commands; the simulator turns it into gym actions through its actuation model.
+Autonomy publishes \code{/auto/drive}. A person drives through \code{/manual/joy/drive}, from the joystick (on the car, or in the simulator from a gamepad on the host), or through \code{/manual/key/drive}, from the keyboard or Foxglove. The mux picks by priority. The numbers are only in \cref{fig:cmd}, and today's four also in \code{docs/software/driving.md}: joystick and autonomy as in \code{f1tenth\_stack}'s \code{mux.yaml}, the keyboard just below the joystick, so the joystick always takes over. The joystick's emergency stop, \code{/emergency/joy/stop}, is above them all. The other stops, AEB, \code{/auto/safety/drive} and the two locks join the same mux (DEC-22, DEC-25) \planned. Below the seam, the car turns \code{/ackermann\_cmd} into VESC commands; the simulator turns it into gym actions through its actuation model.
 
 \begin{docfigure}
 \begin{tikzpicture}
@@ -164,7 +164,7 @@ Autonomy publishes \code{/auto/drive}. A person drives through \code{/manual/joy
   \node[svc, densely dashed] (mode) at (0,-4.1) {mode node (planned)};
   \node[svc, minimum height=9.0cm, text width=2.5cm] (mux) at (7.5,0) {\code{ackermann\_mux}\\[4pt]emergency (2) 200\\system 150\\joystick 100\\keyboard 99\\AEB 50\\joystick lost 50\\autonomy lock 40\\safety lock 40\\safety 30\\drive 10};
   \draw[http] ([yshift=2mm]joy.east) -- node[lbl, above] {\code{/manual/joy/drive}} ([yshift=2mm]joy.east -| mux.west);
-  \draw[http, densely dashed] ([yshift=-2mm]joy.east) -- node[lbl, below] {\code{/emergency/joy/stop}} ([yshift=-2mm]joy.east -| mux.west);
+  \draw[http] ([yshift=-2mm]joy.east) -- node[lbl, below] {\code{/emergency/joy/stop}} ([yshift=-2mm]joy.east -| mux.west);
   \draw[http] (ctl.east) -- node[lbl, above] {\code{/auto/drive}} (ctl.east -| mux.west);
   \draw[http] (aeb.east) -- node[lbl, above] {\code{/auto/aeb/stop}} (aeb.east -| mux.west);
   \draw[http, densely dashed] ([yshift=7.5mm]safe.east) -- node[lbl, above] {\code{/emergency/battery/stop}} ([yshift=7.5mm]safe.east -| mux.west);
@@ -181,7 +181,7 @@ Autonomy publishes \code{/auto/drive}. A person drives through \code{/manual/joy
   \draw[http] (mux.east) -- node[lbl, above, xshift=-3mm] {\code{/ackermann\_cmd}} (12.1,0) |- (vesc.west);
   \draw[http] (12.1,0) |- (act.west);
 \end{tikzpicture}
-\caption{Command path. Grey boxes are hardware-specific: of the joystick's, only \code{joy\_node} and \code{joy\_remap} are: in the simulator \code{joy\_udp}, fed by a gamepad on the host, takes their place in front of the same \code{joy\_shaper} (common layer, DEC-14); not drawn: the keyboard input (\code{/manual/key/drive}), what the safety node reads to know that AEB and the joystick are alive (\code{/auto/aeb/alive}, \code{/manual/joy/alive}; DEC-27, DEC-29), and the battery voltage (\code{/sensors/core}, DEC-28); dashed is planned, and so are AEB, the locks and the inputs emergency, system, AEB and safety of the mux (DEC-16, DEC-22, DEC-25); and the car's VESC is replaced by the actuation model. Everything else is identical on car and simulator, so takeover, the emergency stop and AEB are tested in the simulator as they run on the car.}\label{fig:cmd}
+\caption{Command path. Grey boxes are hardware-specific: of the joystick's, only \code{joy\_node} and \code{joy\_remap} are: in the simulator \code{joy\_udp}, fed by a gamepad on the host, takes their place in front of the same \code{joy\_shaper} (common layer, DEC-14); not drawn: the keyboard input (\code{/manual/key/drive}), the last \code{/ackermann\_cmd}, which every stop reads for its steering (DEC-22), what the safety node reads to know that AEB and the joystick are alive (\code{/auto/aeb/alive}, \code{/manual/joy/alive}; DEC-27, DEC-29), and the battery voltage (\code{/sensors/core}, DEC-28); dashed is planned, and so are AEB, the locks and the other dashed inputs of the mux (DEC-16, DEC-22, DEC-25); and the car's VESC is replaced by the actuation model. Everything else is identical on car and simulator, so takeover, the emergency stop and AEB are tested in the simulator as they run on the car.}\label{fig:cmd}
 \end{docfigure}
 
 \subsubsection{Operating modes}
@@ -475,7 +475,7 @@ Every node of the stack in the final delivery (V2) and every connection between 
   \node[read] at (1965,-52) {};
   \node[anchor=west] at (2010,-52) {the node on this line reads it};
 \end{tikzpicture}
-\caption{The whole stack \planned. What stays inside a subsystem, and what the mode node and the controllers tell each other, is a line of its own. What crosses from one subsystem to another is on a lane in the middle. Only in V1, without EKF 2, does \code{/amcl\_pose} reach the localization controller, and do AMCL and SLAM send \code{map}\arrowto\code{odom}. \code{foxglove\_bridge} shows every topic but the raw images; its dots mark the topics made for it.}\label{fig:stack}
+\caption{The whole stack \planned. What stays inside a subsystem, and what the mode node and the controllers tell each other, is a line of its own. What crosses from one subsystem to another is on a lane in the middle. Only in V1, without EKF 2, does \code{/amcl\_pose} reach the localization controller, and do AMCL and SLAM send \code{map}\arrowto\code{odom}. \code{foxglove\_bridge} shows every topic but the raw images; its dots mark the topics made for it. Not drawn: the last \code{/ackermann\_cmd}, which \code{joy\_shaper}, AEB, the safety node and the mode node read for the steering of a stop (DEC-22).}\label{fig:stack}
 \end{docfigure}
 
 \subsubsection{Sensor path}
@@ -654,7 +654,7 @@ Functions have different dependencies (the camera stack versus none) and their o
   \item \lead{Place:} an edit takes \code{make jet-sync jet-start}; in a package it would take a new image.
   \item \lead{Checks:} no test runs on that way, so the launch stops if:
   \begin{itemize}
-    \item the gamepad is not the highest priority; with DEC-22, if anything but the emergency stops and \code{/system/drive} is above it \planned;
+    \item the gamepad is not the highest priority; only \code{/emergency/joy/stop} is above it, and must be; the battery stop and \code{/system/drive} join it \planned;
     \item the timeout of an input is 0; with the locks, also if one is missing or has timeout 0 \planned. A lock with timeout 0 stays open if its node dies while it is open.
     \decsrc{R5, 18, 29 and 31 Dec 2026}
   \end{itemize}
@@ -693,7 +693,7 @@ Upstream fixes can be pulled and offered back, one commit each; only fixes we ca
   \item \lead{What:} \code{joy\_shaper}, \code{/joy} \arrowto\ \code{/manual/joy/drive}, in \code{common.launch.py}, so car and simulator drive the same. Controls and limits: \code{docs/software/driving.md}, Gamepad; each action has its control by name in \code{joy\_shaper.yaml}.
   \item \lead{No trigger pressed:} speed 0 (until DEC-17), but the stick still steers: a car braking in a curve can stay in it.
   \item \lead{Any gamepad:} \code{/joy} always has the numbers of our 8BitDo on the Jetson (\code{joy\_reference.yaml}). \code{joy\_remap} (car) or \code{make joy} (host) converts each pad from its own file when it connects, so pads can be swapped while the car runs.
-  \item \lead{Limit:} the RB stop holds only while \code{/joy} flows, until \code{/emergency/joy/stop} (DEC-22). Raw \code{/joy} stays for the safety code.
+  \item \lead{RB stop:} on \code{/emergency/joy/stop} (DEC-22), so it holds without \code{/joy} too. Raw \code{/joy} stays for the safety code.
   \item \lead{Rejected:} upstream's \code{joy\_teleop}: one axis, scaled, while a button is held. It can neither combine two triggers nor latch a stop.
   \decsrc{RASD OI-14, 28 to 31 Dec 2026}
 \end{itemize}
@@ -859,8 +859,9 @@ Not localized & covariance over the second limit; \code{map}\arrowto\code{odom} 
   \item \lead{Silence:} a silent input blocks nothing, a silent lock with a timeout does. \code{/auto/lock} is open only during a run (LAPS, MAPPING\_AUTO), so it closes if the mode node dies.
   \item \lead{To IDLE:} an emergency stop or \code{/auto/joy\_lost/stop} sends the mode node to IDLE, until they are silent and the operator chooses a mode. So if \code{joy\_shaper} dies during a stop, its topic ends after 0.2\,s but \code{/system/drive} holds the car; at any other time DEC-29 notices.
   \item \lead{Steering:} every stop, \code{/system/drive} included, keeps that of the last \code{/ackermann\_cmd}: with straight wheels a car braking in a curve leaves the track.
-  \item \lead{To build:} a timer in \code{joy\_shaper} for its stop, as today it publishes only when \code{/joy} arrives; \code{/auto/lock} before DEC-17, which removes what holds \code{/auto/drive} back today.
-  \item \lead{Open:} the mux's behaviour, to confirm in the simulator (RASD OI-09).
+  \item \lead{Built (2 Jan 2027):} \code{/emergency/joy/stop}, four times in one mux timeout. Its timer does not follow the system clock: set back, for example by \code{make jet-clock}, it would silence the stop.
+  \item \lead{To build:} the other inputs, and the locks; \code{/auto/lock} before DEC-17, which removes what holds \code{/auto/drive} back today.
+  \item \lead{Open:} how the mux's locks behave, to confirm in the simulator (RASD OI-09). That an input at 200 beats all the others is tested, with our \code{mux.yaml}.
   \item \lead{Rejected:}
   \begin{itemize}
     \item a lock for the emergency stop: hides the joystick's speed 0, the car goes on until the VESC timeout;
@@ -1052,7 +1053,7 @@ The measured car lives in \code{ros2\_ws/config/car/}, written once and read by 
 \code{config/car/joy\_shaper.yaml} & car bringup, simulator & which control does what, by name; speed, reverse and steering limits, steering deadzone and expo; the highest speed (\code{top\_speed\_mps}) and the steering angle at full lock (\code{full\_lock\_rad}). A wrong name, type or range stops the launch. The time it sends zeros after a release joins it with DEC-17 \planned. The mode node's buttons join it too, so every button is in one file: \code{change\_mode: start}, \code{idle: back}, \code{start\_pause: A}, \code{finish\_map: X}, \code{new\_map: Y}, \code{new\_map\_hold\_seconds: 5.0} \planned \\
 \code{config/car/joy\_reference.yaml} & \code{joy\_remap}, \code{joy\_shaper}, \code{make joy} & what each number in \code{/joy} means \\
 \code{config/car/gamepads/*.yaml} & \code{joy\_remap} & one file per gamepad: its ID and its own numbers on the Jetson; a wrong one stops the launch \\
-\code{config/car/mux.yaml} & car bringup, simulator & priorities (\cref{fig:cmd}), timeouts (0.2\,s); the emergency stops, \code{/system/drive}, AEB, \code{/auto/joy\_lost/stop} (DEC-29) and \code{/auto/lock} with DEC-22, \code{/auto/safety/drive} and \code{/auto/safety/lock} with DEC-25 \planned \\
+\code{config/car/mux.yaml} & car bringup, simulator & priorities (\cref{fig:cmd}), timeouts (0.2\,s); the emergency stop of the joystick; the battery's, \code{/system/drive}, AEB, \code{/auto/joy\_lost/stop} (DEC-29) and \code{/auto/lock} with DEC-22, \code{/auto/safety/drive} and \code{/auto/safety/lock} with DEC-25 \planned \\
 \code{config/car/safety.yaml} \planned & safety node, AEB & \code{battery\_stop\_volts}, \code{battery\_average\_seconds} (DEC-28), \code{joy\_lost\_seconds} (DEC-29); the speed cap and the age at which an input counts as silent (DEC-25); AEB's threshold (DEC-27, T-25) \\
 \code{config/car/map\_store.yaml} \planned & map store & \code{map\_name}, the saved map to load, for example \code{map\_20270102.01} or \code{my\_house}; empty: the latest. How long a save waits for the track (DEC-26) \\
 \code{config/car/mapping.yaml} \planned & mapping controller & \code{map\_save\_period\_seconds: 30.0} and its waiting times (DEC-26) \\
@@ -1241,7 +1242,7 @@ Checked on the bench (24 Dec 2026), with \code{orbbec\_camera} 2.10.7 from the J
 \midrule
 \endhead
 \code{FR-DRV-001} & \code{vesc\_driver}, \code{vesc\_ackermann} & bench: \code{ros2 topic echo /odom} while driving by joystick \\
-\code{FR-DRV-002} & \code{joy\_node}, \code{joy\_shaper} & bench: \code{/manual/joy/drive} drives only while a trigger is pressed, then sends speed 0 for 1\,s (DEC-17) \planned; RB holds speed 0 until it is cleared, also with the gamepad disconnected (DEC-22) \planned \\
+\code{FR-DRV-002} & \code{joy\_node}, \code{joy\_shaper} & bench: \code{/manual/joy/drive} drives only while a trigger is pressed, then sends speed 0 for 1\,s (DEC-17) \planned; RB holds speed 0 until it is cleared, also with the gamepad disconnected (DEC-22) \\
 \code{FR-DRV-003} & \code{orbbec\_camera} & \code{make jet-status}: rates of \code{/scan}, image, IMU \\
 \code{FR-DRV-004} & \code{car.launch.py} (DEC-09) & \code{tf2\_echo base\_link laser} matches \code{laser\_mount.yaml}, its yaw minus \code{front\_deg} (\cref{sec:interfaces}) \\
 \code{FR-DRV-005} & calibration runbook in \code{docs/software/} & the procedure run on the car; its result in \code{camera\_mount.yaml} \\
@@ -1303,7 +1304,7 @@ Hours of work left, by hand, for a developer who knows the code, review and test
 \toprule
 \hd{Step} & \hd{Hours} \\
 \midrule
-3. Safety: stops, modes, AEB, battery & 44 \\
+3. Safety: modes, lock, AEB, battery & 41 \\
 4. Camera on the bench: tape, floor, bags & 8 \\
 6. The car built & 30 \\
 7a. SLAM, map store, AMCL, mapping and localization controllers, safety node & 60 \\
@@ -1313,14 +1314,14 @@ Hours of work left, by hand, for a developer who knows the code, review and test
 8. Car bringup: calibration, safety tests & 20 \\
 9. V2, hybrid localization & 80 \\
 \midrule
-\textbf{Total} & \textbf{352} \\
+\textbf{Total} & \textbf{349} \\
 \bottomrule
 \end{tabularx}
 
 \begin{enumerate}
   \item \textbf{Jazzy migration:} Jazzy images, the JAX gym, the simulator fork as a submodule. Done (9 Nov 2026).
   \item \textbf{\code{polimi\_bringup}:} done (11 Dec 2026). The car interface README, \code{common.launch.py}, \code{car.launch.py}, our \code{mux.yaml}; \code{simcar} calls \code{sim.launch.py}, in \code{polimi\_sim\_bringup} since 28 Dec 2026; with DEC-08 the mux leaves the simulator fork. It starts with the simulator's own names (\code{TDD\_Gym} DEC-10), done: truth under \code{sim\_world}, the gym's map and reset input on \code{/sim/map} and \code{/sim/initialpose}, so \code{/map}, \code{map} and \code{/initialpose} are free for SLAM and AMCL.
-  \item \textbf{Safety:} the stops and the lock of DEC-22, the operating modes (FR-MOD) and AEB, before the VESC joins \code{hardware.launch.py}, tested in the simulator on \code{/joy} from a gamepad on the host (\code{joy\_udp}). In this order: \code{/emergency/joy/stop} (DEC-22), our small package of types and the mode node with \code{/system/drive} and \code{/auto/lock} (DEC-16), for now without \code{/auto/safety/lock} and without the states of the controllers: each is read from the step that builds it, and until step 7c A alone opens the lock. The panel of \code{/system/mode} in Foxglove (\code{sensors.json}) then needs the new type and the two new modes. After it the silent joystick (DEC-17), the A, X and Y buttons, the gamepad's buttons in Foxglove for the simulator (\code{TDD\_Gym}, Components), AEB (DEC-27) with a first threshold (T-25), then the safety node with its two stops alone, low battery and lost joystick, and \code{battery\_model} (DEC-28, DEC-29), so both are there before the car first drives. \code{/auto/aeb/alive} is read from step 7a on, when the safety node gets its other parts; until then nothing notices a dead AEB. The buttons in Foxglove come after DEC-17: until then a gamepad at rest sends speed 0 above the keyboard and Foxglove's Teleop panel.
+  \item \textbf{Safety:} the stops and the lock of DEC-22, the operating modes (FR-MOD) and AEB, before the VESC joins \code{hardware.launch.py}, tested in the simulator on \code{/joy} from a gamepad on the host (\code{joy\_udp}). In this order: \code{/emergency/joy/stop} (DEC-22), done (2 Jan 2027); our small package of types and the mode node with \code{/system/drive} and \code{/auto/lock} (DEC-16), for now without \code{/auto/safety/lock} and without the states of the controllers: each is read from the step that builds it, and until step 7c A alone opens the lock. The panel of \code{/system/mode} in Foxglove (\code{sensors.json}) then needs the new type and the two new modes. After it the silent joystick (DEC-17), the A, X and Y buttons, the gamepad's buttons in Foxglove for the simulator (\code{TDD\_Gym}, Components), AEB (DEC-27) with a first threshold (T-25), then the safety node with its two stops alone, low battery and lost joystick, and \code{battery\_model} (DEC-28, DEC-29), so both are there before the car first drives. \code{/auto/aeb/alive} is read from step 7a on, when the safety node gets its other parts; until then nothing notices a dead AEB. The buttons in Foxglove come after DEC-17: until then a gamepad at rest sends speed 0 above the keyboard and Foxglove's Teleop panel.
   \item \textbf{Camera on the bench}, before the car is built: the 335L with \code{orbbec\_camera}, its topic names (\cref{sec:interfaces}) and mode (\code{config/car/camera.yaml}): done (24 Dec 2026). Still to do: the tape and floor chosen (RASD A-002, A-003; \code{TDD\_Gym} S-04), the first bags of the real tape, each with the stand's camera pose in \code{/tf\_static} (\code{TDD\_Gym}).
   \item \textbf{Simulator camera} (\code{TDD\_Gym}): the drawn camera, for AC-V1-02 in the simulator: done (26 Nov 2026), ahead of the bag replay, which waits for the bench bags. The room world with a taped track and \code{track\_monitor} came first, after the \code{/sim} names: done.
   \item \textbf{The car built.} It runs beside the software steps, and is done before the first measurement on the car, in step 7a. Owner \tbd, order date \tbd. In this order:

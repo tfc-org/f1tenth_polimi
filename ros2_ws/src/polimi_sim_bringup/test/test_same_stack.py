@@ -57,7 +57,8 @@ def test_the_mux_listens_where_the_gamepad_and_the_keyboard_send() -> None:
     inputs = yaml.safe_load((ROS2_WS / 'config/car/mux.yaml').read_text())['ackermann_mux']['ros__parameters']['topics']
     shaper = (SRC / 'polimi_joy/polimi_joy/joy_shaper.py').read_text()
     sim = (SRC / 'polimi_sim_bringup/launch/sim.launch.py').read_text()
-    assert re.findall(r"create_publisher\(AckermannDriveStamped, '(.+?)'", shaper) == [inputs['joystick']['topic']]
+    sent = re.findall(r"create_publisher\(AckermannDriveStamped, '(.+?)'", shaper)
+    assert sent == [inputs[name]['topic'] for name in ('joystick', 'emergency')]
     assert re.findall(r"\('teleop_topic', '(.+?)'\)", sim) == [inputs['keyboard']['topic']]
 
 

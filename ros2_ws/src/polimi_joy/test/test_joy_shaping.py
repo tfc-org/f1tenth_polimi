@@ -152,26 +152,23 @@ def test_the_stop_holds_until_the_clear_button_whatever_the_triggers_do() -> Non
     assert pad.send(rt=1.0).speed == pytest.approx(2.5)
 
 
-def test_the_stop_keeps_the_last_steering() -> None:
+def test_the_stop_keeps_the_steering_the_car_had() -> None:
     pad = Pad()
-    turning = pad.send(rt=1.0, left_x=1.0).steering
-    assert turning == pytest.approx(0.34)
-    for command in (pad.send(RB, rt=1.0, left_x=-1.0), pad.send(rt=1.0), pad.send(left_x=-1.0)):
-        assert command == Command(0.0, turning)
+    pad.shaper.driven(0.2)   # the autonomy, in a curve: the stick is at rest
+    for command in (pad.send(RB, rt=1.0, left_x=-1.0), pad.send(rt=1.0), pad.send(left_x=-1.0), pad.shaper.stop()):
+        assert command == Command(0.0, 0.2)
     assert pad.send(LB) == STOP
 
 
-def test_the_stop_keeps_the_curve_when_rt_was_let_go_first() -> None:
+def test_what_the_car_gets_during_the_stop_does_not_move_its_wheels() -> None:
     pad = Pad()
-    turning = pad.send(rt=1.0, left_x=1.0).steering
-    pad.send(left_x=1.0)
-    assert pad.send(RB) == Command(0.0, turning)
-
-
-def test_the_stop_does_not_use_a_steering_from_before_a_gap_in_joy() -> None:
-    pad = Pad()
-    pad.send(rt=1.0, left_x=1.0)
-    assert pad.send(RB, after_s=5.0) == STOP
+    pad.shaper.driven(0.2)
+    pad.send(RB)
+    pad.shaper.driven(-0.1)   # a command from before the stop, late
+    assert pad.shaper.stop() == Command(0.0, 0.2)
+    pad.send(LB)
+    pad.shaper.driven(-0.1)
+    assert pad.send(RB) == Command(0.0, -0.1)
 
 
 def test_the_stop_holds_when_both_bumpers_were_pressed_and_rb_is_let_go_first() -> None:

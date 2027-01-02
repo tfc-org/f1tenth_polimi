@@ -5,7 +5,7 @@ import shutil
 
 import pytest
 
-from polimi_joy.config import gamepad_timeout, joy_node_file, joy_node_values, joy_shaper_file
+from polimi_joy.config import gamepad_timeout, joy_node_file, joy_node_values, joy_shaper_file, stop_timeout
 
 CAR = pathlib.Path(__file__).parents[3] / 'config' / 'car'
 
@@ -28,7 +28,7 @@ def test_our_files_are_good(config: pathlib.Path) -> None:
     assert joy_node_file(str(config)) == str(config / 'car/joy_node.yaml')
     assert joy_node_values(str(config)) == (0.01, 20.0)
     assert joy_shaper_file(str(config)) == str(config / 'car/joy_shaper.yaml')
-    assert gamepad_timeout(str(config)) == 0.2
+    assert gamepad_timeout(str(config)) == stop_timeout(str(config)) == 0.2
 
 
 @pytest.mark.parametrize(('old', 'new', 'message'), [
@@ -66,9 +66,11 @@ def test_a_wrong_joy_node_file_stops(config: pathlib.Path, old: str, new: str, m
 
 
 @pytest.mark.parametrize(('old', 'new', 'message'), [
-    ('priority: 99', 'priority: 100', 'the gamepad .topic manual/joy/drive. must be there once, with the highest priority'),
-    ('priority: 10$', 'priority: 200', 'the highest priority'),
+    ('priority: 99', 'priority: 100', 'the gamepad .topic manual/joy/drive. must be there once each, with the highest priority'),
+    ('priority: 10$', 'priority: 150', 'the highest priority'),
     ('topic   : manual/joy/drive$', 'topic   : manual/joy/drve', 'the highest priority'),
+    ('priority: 200$', 'priority: 100', 'the highest priority'),
+    ('topic   : emergency/joy/stop', 'topic   : emergency/joy/stp', 'the emergency stop .topic emergency/joy/stop. and'),
     ('priority: 100', 'priority: 300', 'joystick: priority must be a whole number from 1 to 255, not 300'),
     ('priority: 10$', 'priority: 0', 'navigation: priority must be a whole number from 1 to 255, not 0'),
     (r'timeout : 0.2\n        priority: 100', 'timeout : 0.0\n        priority: 100', 'joystick: timeout must be above 0'),
@@ -86,3 +88,8 @@ def test_the_gamepad_has_to_send_faster_than_the_muxs_timeout(config: pathlib.Pa
     _change(config, 'mux.yaml', r'timeout : 0.2\n        priority: 100', 'timeout : 0.04\n        priority: 100')
     with pytest.raises(RuntimeError, match=r'joy_node.yaml.*above 25 Hz .*car/mux.yaml'):
         joy_node_file(str(config))
+
+
+def test_each_timeout_is_its_own(config: pathlib.Path) -> None:
+    _change(config, 'mux.yaml', r'timeout : 0.2\n        priority: 200', 'timeout : 0.3\n        priority: 200')
+    assert (stop_timeout(str(config)), gamepad_timeout(str(config))) == (0.3, 0.2)

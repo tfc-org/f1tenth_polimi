@@ -24,7 +24,7 @@ ros2 launch polimi_sim_bringup sim.launch.py [map:=demo_room] [any sim_car.launc
 
 Docker Desktop on macOS cannot pass a gamepad into the container. So `joy_udp` publishes one `/joy` per UDP datagram from `scripts/sim/joy_bridge.py` on the host (`make joy`), on port `JOY_PORT` (default 8770). From `/joy` on it is the driving stack, as on the car.
 
-- No datagram, no `/joy`: when the host stops sending, `joy_shaper` stops and the mux drops the gamepad after 0.2 s. `joy_udp` never repeats the last one.
+- No datagram, no `/joy`: when the host stops sending, `joy_shaper` stops, but for an emergency stop that is on, and the mux drops the gamepad after 0.2 s. `joy_udp` never repeats the last one.
 - A datagram that `joy_packet.py` rejects (not JSON, axes outside [-1, 1], buttons not 0 / 1, more than 64 entries) is dropped with a warning. Float rounding past full travel (within 1e-6) is clamped to ±1, not dropped: a value further out is a sender bug, and clamping it would turn the bug into full throttle.
 
 ## Tests
@@ -32,6 +32,7 @@ Docker Desktop on macOS cannot pass a gamepad into the container. So `joy_udp` p
 | Test | Fails when |
 |---|---|
 | `test_same_stack.py` | A side does not start all of `common.launch.py`, or starts a node that is not on its list of hardware; the car's code names the simulator; or the mux does not listen where `joy_shaper` and the keyboard publish |
+| `test_emergency_stop.py` | With the real `joy_shaper` and mux, the RB stop does not hold when the gamepad goes, the keyboard or autonomy beats it, the wheels move, or LB does not clear it |
 | `test_car_interface.py` | The running simulator does not serve a row of the [car interface](../polimi_bringup/README.md#the-car-interface): name, type, direction, frame, or a second node on the same topic. Rows marked *planned* are left out |
 | `test_joy_packet.py` | `joy_udp` would publish a bad datagram |
 

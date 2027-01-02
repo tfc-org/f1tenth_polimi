@@ -89,8 +89,18 @@ def joy_shaper_file(config_dir: str) -> str:
 
 
 def gamepad_timeout(config_dir: str) -> float:
-    """How long, in s, the mux keeps the gamepad after its last message. The file is checked: the gamepad has to win over every
-    other input, and let go when it is lost: for the mux, a timeout of 0 is no timeout."""
+    """How long, in s, the mux keeps the gamepad after its last message."""
+    return _timeouts(config_dir)[1]
+
+
+def stop_timeout(config_dir: str) -> float:
+    """How long, in s, the mux keeps the emergency stop after its last message."""
+    return _timeouts(config_dir)[0]
+
+
+def _timeouts(config_dir: str) -> tuple[float, float]:
+    """Of the emergency stop and of the gamepad. The file is checked: the stop has to win over every other input, then the gamepad,
+    and each lets go when it is lost: for the mux, a timeout of 0 is no timeout."""
     path = os.path.join(config_dir, MUX)
     try:
         inputs = load(config_dir, MUX)['ackermann_mux']['ros__parameters']['topics']
@@ -104,8 +114,10 @@ def gamepad_timeout(config_dir: str) -> float:
             raise RuntimeError(f'{path}: {name}: timeout must be above 0, with a decimal point, like 0.2, not {timeout}')
         if type(priority) is not int or not 1 <= priority <= 255:
             raise RuntimeError(f'{path}: {name}: priority must be a whole number from 1 to 255, not {priority}')
-    gamepad = [(timeout, priority) for topic, timeout, priority in rows.values() if topic == 'manual/joy/drive']
-    others = [priority for topic, _, priority in rows.values() if topic != 'manual/joy/drive']
-    if len(gamepad) != 1 or gamepad[0][1] <= max(others, default=0):
-        raise RuntimeError(f'{path}: the gamepad (topic manual/joy/drive) must be there once, with the highest priority')
-    return gamepad[0][0]
+    stop, gamepad = ([(timeout, priority) for topic, timeout, priority in rows.values() if topic == name]
+                     for name in ('emergency/joy/stop', 'manual/joy/drive'))
+    others = [priority for topic, _, priority in rows.values() if topic not in ('emergency/joy/stop', 'manual/joy/drive')]
+    if len(stop) != 1 or len(gamepad) != 1 or not stop[0][1] > gamepad[0][1] > max(others, default=0):
+        raise RuntimeError(f'{path}: the emergency stop (topic emergency/joy/stop) and the gamepad (topic manual/joy/drive) must be '
+                           'there once each, with the highest priority and the next one')
+    return stop[0][0], gamepad[0][0]
