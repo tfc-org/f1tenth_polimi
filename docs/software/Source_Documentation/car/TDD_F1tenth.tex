@@ -10,7 +10,7 @@
 \input{doc}
 \docbrand{polimi}
 
-\docsetup{Technical Design Document (TDD)}{F1tenth PoliMI}{The car: stack, car interface and deployment}{0.15}{F1tenth PoliMI team}
+\docsetup{Technical Design Document (TDD)}{F1tenth PoliMI}{The car: stack, car interface and deployment}{0.16}{F1tenth PoliMI team}
 \docclassification{Public}
 
 \newcommand{\prop}{\target{Proposed}}
@@ -38,6 +38,7 @@
 0.13 & 2026-12-31 & F1tenth PoliMI team & Design of the modes and of localization: mode node (DEC-16), joystick silent at rest (DEC-17), one helper finds the pose (DEC-18), floor picture and saved track (DEC-19, DEC-20), automatic lines (DEC-21). V2, the final delivery: EKF 2 (DEC-23), tape matcher (DEC-24, \cref{sec:tapematcher}), the localization figure. Safety on the mux: the stops above the joystick, the two locks and AEB (DEC-22), the safety node that judges the pose (DEC-25). Driving topics under \code{/manual} and \code{/auto}, keyboard at 99 (DEC-07); \code{joy\_shaper} sends the command itself, and a stop does not straighten the wheels (DEC-14). Sensor facts from the bench (\cref{sec:interfaces}), JetPack 7.2.2 (DEC-13), plan and verification to match; new checks T-16 to T-24, settled ones leave the table \\
 0.14 & 2027-01-01 & F1tenth PoliMI team & The six modes as a figure, in \code{/system/mode} alone (DEC-16). New decisions: the map store (DEC-26), AEB's rule and its heartbeat (DEC-27), the stop for a low battery (DEC-28) and for a lost joystick (DEC-29). One emergency topic for each cause, and names for the topics of the safety node, the mode node and the localization helper (DEC-18, 22, 25); \code{/sensors/core} joins the car interface. Plan: hours for each step, the car's build as step 6, AEB in step 3. Base and brackets (\cref{sec:base}), checks T-25 to T-27. The finished Jazzy migration and the Plan B parts are gone. Design decisions as text, no longer a table; figures redrawn \\
 0.15 & 2027-01-01 & F1tenth PoliMI team & Shorter design decisions, as labelled points and small tables, with their sources at the end; what the RASD, the figures or \code{driving.md} already say is referenced, not repeated. No decision changes \\
+0.16 & 2027-01-02 & F1tenth PoliMI team & The mode node only posts the mode: a mapping, a localization and a driving controller react to it and post their states (DEC-16, 18, 20, 26). Eight modes, with \code{MAPPING\_AUTO} and \code{MAPPING\_SAVING}. Paths are planned and driven through ROS actions, and the PID or Pure Pursuit only follows the path it gets (DEC-20, DEC-21); the laps go the way the car faces. Saved maps: names by date and revision, loaded as a whole, and a failed save never loses the map (DEC-26, \cref{sec:data}). EKF 2 gives the pose in every mode (DEC-23, T-28). Silent inputs on \code{/diagnostics} (DEC-25); the times of the battery and joystick stops decided (DEC-28, DEC-29). A name for every topic, and the whole stack in one figure (\cref{fig:stack}) \\
 }
 
 % ============================================================================
