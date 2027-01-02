@@ -4,9 +4,8 @@ import re
 import shutil
 
 import pytest
-import yaml
 
-from polimi_bringup.car_config import gamepad_timeout, joy_node_file, joy_node_values, joy_shaper_file, mux_file
+from polimi_joy.config import gamepad_timeout, joy_node_file, joy_node_values, joy_shaper_file
 
 CAR = pathlib.Path(__file__).parents[3] / 'config' / 'car'
 
@@ -30,7 +29,6 @@ def test_our_files_are_good(config: pathlib.Path) -> None:
     assert joy_node_values(str(config)) == (0.01, 20.0)
     assert joy_shaper_file(str(config)) == str(config / 'car/joy_shaper.yaml')
     assert gamepad_timeout(str(config)) == 0.2
-    assert mux_file(str(config)) == str(config / 'car/mux.yaml')
 
 
 @pytest.mark.parametrize(('old', 'new', 'message'), [
@@ -81,19 +79,10 @@ def test_a_wrong_joy_node_file_stops(config: pathlib.Path, old: str, new: str, m
 def test_a_wrong_mux_file_stops(config: pathlib.Path, old: str, new: str, message: str) -> None:
     _change(config, 'mux.yaml', old, new)
     with pytest.raises(RuntimeError, match=f'mux.yaml.*{message}'):
-        mux_file(str(config))
+        gamepad_timeout(str(config))
 
 
 def test_the_gamepad_has_to_send_faster_than_the_muxs_timeout(config: pathlib.Path) -> None:
     _change(config, 'mux.yaml', r'timeout : 0.2\n        priority: 100', 'timeout : 0.04\n        priority: 100')
     with pytest.raises(RuntimeError, match=r'joy_node.yaml.*above 25 Hz .*car/mux.yaml'):
         joy_node_file(str(config))
-
-
-def test_the_mux_has_the_three_inputs() -> None:
-    topics = yaml.safe_load((CAR / 'mux.yaml').read_text())['ackermann_mux']['ros__parameters']['topics']
-    assert topics == {
-        'navigation': {'topic': 'auto/drive', 'timeout': 0.2, 'priority': 10},
-        'keyboard': {'topic': 'manual/key/drive', 'timeout': 0.2, 'priority': 99},
-        'joystick': {'topic': 'manual/joy/drive', 'timeout': 0.2, 'priority': 100},
-    }

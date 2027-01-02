@@ -16,12 +16,11 @@ from launch_ros.actions import Node, SetRemap
 from polimi_bringup.car_config import (
     camera_driver_file,
     camera_tf_arguments,
-    gamepads_folder,
-    joy_node_file,
     laser_tf_arguments,
     lidar_arguments,
 )
 from polimi_bringup.selection import FOXGLOVE_VIEW, JOY_RAW, JOY_REMAP, RESPAWN
+from polimi_joy.config import gamepads_folder, joy_node_file
 
 
 def _setup(context: LaunchContext) -> Sequence[LaunchDescriptionEntity]:

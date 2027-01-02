@@ -85,7 +85,7 @@ A `package.xml` needs a rebuild because rosdep runs at build time. Bump `GYM_REF
 |---|---|
 | `polimi_sim_bringup`, `polimi_car`, `polimi_sim` | In the container, after a `cb`. It starts the container if needed |
 | `scripts/jetson/test.sh` | In a new `ubuntu:22.04` container |
-| `polimi_bringup`, `scripts/jetson/test_laptop.sh`, `test_lidar_ip.py`, `scripts/sim/test_joy_bridge.py` | On this computer, the Python ones with `uv` |
+| `polimi_joy`, `polimi_bringup`, `scripts/jetson/test_laptop.sh`, `test_lidar_ip.py`, `scripts/sim/test_joy_bridge.py` | On this computer, the Python ones with `uv` |
 
 - **Each suite runs where none of its tests is skipped.** `pytest` by hand in the wrong place skips some: on the computer those that need ROS, such as the one that the car and the simulator start the same driving nodes; in the container those that read files outside `src`. `SKIPPED` says why.
 - A simulator that already runs is not disturbed. The car is not needed.
@@ -95,7 +95,7 @@ A `package.xml` needs a rebuild because rosdep runs at build time. Bump `GYM_REF
 `make lint` checks style with `ruff` and types with `mypy`, in a container of its own that goes away at the end. It changes nothing, and fails if either finds something. The rules are in each package's `pyproject.toml`.
 
 - **`mypy` has to run in the image:** on the host it cannot see the ROS packages, so it misses real mistakes and reports false ones.
-- **`ruff` checks `polimi_bringup`, `polimi_sim_bringup`, `polimi_car` and `polimi_sim`; `mypy` all but the last.** `polimi_sim` is in the simulator's own repo and has 37 `mypy` reports, nearly all about missing type hints in `rclpy` (28 December 2026).
+- **`ruff` checks `polimi_joy`, `polimi_bringup`, `polimi_sim_bringup`, `polimi_car` and `polimi_sim`; `mypy` all but the last.** `polimi_sim` is in the simulator's own repo and has 37 `mypy` reports, nearly all about missing type hints in `rclpy` (28 December 2026).
 - **`This image has no mypy yet`:** the image is from before 28 December 2026. Rebuild it: `docker compose build arm` (`x86` on a PC).
 - The versions are pinned in the Dockerfile. Raise them on purpose: a new version finds new errors in old code.
 
@@ -125,7 +125,7 @@ docker compose build --no-cache arm        # from scratch
 docker compose up -d --force-recreate arm  # use the new image
 ```
 
-**`can't copy '…/build/<package>/…': doesn't exist or not a regular file`:** a file of that package moved or was deleted, and the old build still links to it. Delete that package's build once, then build again. Every laptop needs it once for `polimi_sim`, after the config split (`ros2_ws/config/car` and `sim`), and once for `polimi_bringup`, after the simulator's launch code moved to `polimi_sim_bringup`. Stop the container first (`make stop`): one that still runs keeps the old `simcar`.
+**`can't copy '…/build/<package>/…': doesn't exist or not a regular file`:** a file of that package moved or was deleted, and the old build still links to it. Delete that package's build once, then build again. Every laptop needs it once for `polimi_sim`, after the config split (`ros2_ws/config/car` and `sim`), and for `polimi_bringup` after the simulator's launch code moved to `polimi_sim_bringup`, and again after the joystick's moved to `polimi_joy`. Stop the container first (`make stop`): one that still runs keeps the old `simcar`.
 
 ```bash
 docker compose run --rm --no-deps arm bash -c 'rm -rf ~/ws/{build,install}/{polimi_sim,polimi_bringup}'   # x86 on a PC

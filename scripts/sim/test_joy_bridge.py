@@ -1,4 +1,4 @@
-"""joy_bridge.py makes the values joy_node makes on the car. The pad's numbers: polimi_bringup/test/test_gamepads.py."""
+"""joy_bridge.py makes the values joy_node makes on the car. The pad's numbers: polimi_joy/test/test_gamepads.py."""
 import pathlib
 import sys
 

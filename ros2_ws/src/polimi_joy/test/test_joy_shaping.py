@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from polimi_bringup.joy_shaping import Command, Shaper, drive, pressed, steer, step_limit
+from polimi_joy.joy_shaping import Command, Shaper, drive, pressed, steer, step_limit
 
 P = {'top_speed_mps': 5.0, 'full_lock_rad': 0.34, 'max_speed': 2.5, 'speed_step': 0.5, 'max_reverse': 1.0, 'max_steer': 1.0,
      'steer_step': 0.1, 'steer_deadzone': 0.05, 'steer_expo': 0.6, 'enable_threshold': 0.05}

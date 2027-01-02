@@ -10,8 +10,8 @@ from rclpy.node import Node
 from rclpy.parameter import Parameter
 from sensor_msgs.msg import Joy
 
-from polimi_bringup.car_config import controls, gamepads_folder, joy_reference
-from polimi_bringup.gamepads import Gamepad, connected_gamepads, convert, load_gamepads, pick
+from polimi_joy.config import controls, gamepads_folder, joy_reference
+from polimi_joy.gamepads import Gamepad, connected_gamepads, convert, load_gamepads, pick
 
 # joy_node does not say which pad it opened, so Linux is asked. Shorter than any swap by hand.
 LOOK_S = 0.1

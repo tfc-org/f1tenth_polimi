@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 import yaml
 
-from polimi_bringup.gamepads import (Gamepad, connected_gamepads, convert, load_controls, load_gamepads, load_reference, pick,
+from polimi_joy.gamepads import (Gamepad, connected_gamepads, convert, load_controls, load_gamepads, load_reference, pick,
                                      positions)
 
 CONFIG = pathlib.Path(__file__).parents[3] / 'config' / 'car'
