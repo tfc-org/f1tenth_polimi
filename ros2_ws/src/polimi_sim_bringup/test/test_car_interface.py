@@ -128,6 +128,8 @@ def test_the_simulator_serves_every_row_and_the_layout(simulator: pathlib.Path) 
             for t in topics:
                 ends = node.get_subscriptions_info_by_topic(t.name) if t.down else node.get_publishers_info_by_topic(t.name)
                 names = [end.node_name for end in ends if end.node_name != node.get_name()]
+                if t.down:
+                    names = [name for name in names if name != 'joy_shaper']   # it only looks: a stop keeps the last steering
                 if names != [t.node]:
                     wrong.append(f'{t.name}: {"read" if t.down else "sent"} by {names}, not by {t.node} alone')
                 elif [kind.split('/')[-1] for kind in types[t.name]] != [t.type]:

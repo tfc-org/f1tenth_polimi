@@ -1,4 +1,5 @@
-"""/joy to /manual/joy/drive, the same on the car and in the simulator: the gamepad's driving command, one for each /joy."""
+"""/joy to /manual/joy/drive, the same on the car and in the simulator: the gamepad's driving command, one for each /joy. And the
+emergency stop on /emergency/joy/stop, as long as it is on, with or without /joy."""
 from __future__ import annotations
 
 import time
@@ -6,14 +7,17 @@ import time
 import rclpy
 from ackermann_msgs.msg import AckermannDriveStamped
 from rcl_interfaces.msg import SetParametersResult
+from rclpy.clock import Clock
+from rclpy.clock_type import ClockType
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.parameter import Parameter
+from rclpy.publisher import Publisher
 from sensor_msgs.msg import Joy
 
-from polimi_joy.config import controls, gamepad_timeout, joy_reference
+from polimi_joy.config import controls, gamepad_timeout, joy_reference, stop_timeout
 from polimi_joy.gamepads import positions
-from polimi_joy.joy_shaping import SETTINGS, Shaper, setting_problems
+from polimi_joy.joy_shaping import SETTINGS, Command, Shaper, setting_problems
 
 
 class JoyShaper(Node):
@@ -27,7 +31,11 @@ class JoyShaper(Node):
         self._controls = c = controls(config_dir)
         self._shaper = Shaper(positions(c, joy_reference(config_dir)), gamepad_timeout(config_dir))
         self._pub = self.create_publisher(AckermannDriveStamped, 'manual/joy/drive', 1)
+        self._stop_pub = self.create_publisher(AckermannDriveStamped, 'emergency/joy/stop', 1)
         self.create_subscription(Joy, 'joy', self._on_joy, 10)
+        self.create_subscription(AckermannDriveStamped, 'ackermann_cmd', self._on_command, 1)
+        # Steady: the Jetson's clock can be set back while the stop is on. Four in one timeout: a late one does not free the car.
+        self.create_timer(stop_timeout(config_dir) / 4, self._hold_stop, clock=Clock(clock_type=ClockType.STEADY_TIME))
         p = self._settings()
         self.get_logger().info(
             f"{c['drive_forward']} forward up to {p['max_speed']:.1f} m/s, "
@@ -53,15 +61,26 @@ class JoyShaper(Node):
         was_stopped = self._shaper.stopped
         command = self._shaper.command(joy.axes, joy.buttons, settings | limits, time.monotonic())
         if self._shaper.stopped and not was_stopped:
+            self._hold_stop()
             self.get_logger().warn(f"EMERGENCY STOP ({self._controls['emergency_stop']}): speed 0 until "
                                    f"{self._controls['clear_emergency_stop']} is pressed")
         elif was_stopped and not self._shaper.stopped:
             self.get_logger().info(f"emergency stop cleared ({self._controls['clear_emergency_stop']}): "
                                    'release the triggers, then drive')
+        self._send(self._pub, command)
+
+    def _on_command(self, command: AckermannDriveStamped) -> None:
+        self._shaper.driven(command.drive.steering_angle)
+
+    def _hold_stop(self) -> None:
+        if self._shaper.stopped:
+            self._send(self._stop_pub, self._shaper.stop())
+
+    def _send(self, publisher: Publisher, command: Command) -> None:
         msg = AckermannDriveStamped()
         msg.header.stamp = self.get_clock().now().to_msg()
         msg.drive.speed, msg.drive.steering_angle = command
-        self._pub.publish(msg)
+        publisher.publish(msg)
 
 
 def main(args: list[str] | None = None) -> None:

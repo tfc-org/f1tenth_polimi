@@ -3,4 +3,4 @@ joy:
   ros__parameters:
     device_id: 0             # the first gamepad
     deadzone: 0.01           # stick travel ignored around the centre
-    autorepeat_rate: 20.0    # Hz, also with nothing moved: at 1 / the joystick timeout in mux.yaml (5) or below the mux drops a held stick, and the emergency stop with it
+    autorepeat_rate: 20.0    # Hz, also with nothing moved: at 1 / the joystick timeout in mux.yaml (5) or below the mux drops a held stick

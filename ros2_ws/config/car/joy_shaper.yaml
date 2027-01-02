@@ -1,6 +1,6 @@
 # Game-style gamepad driving, /joy to /manual/joy/drive (common layer: the same on the car and in the simulator).
 #   RT forward, LT brakes to 0 with RT pressed and reverses with RT released, left stick steers; both triggers released: speed 0.
-#   RB emergency stop (latched, speed 0 at the joystick's mux priority), a new press of LB clears it.
+#   RB emergency stop (latched, speed 0 above every other input, also when the gamepad is lost), a new press of LB clears it.
 #   D-pad up / down steps max_speed, right / left steps max_steer.
 # Live: ros2 param set /joy_shaper max_speed 3.0 (also max_reverse, max_steer, steer_deadzone, steer_expo).
 joy_shaper:

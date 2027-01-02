@@ -1,10 +1,10 @@
 # The stack's command mux (common layer, TDD_F1tenth DEC-07): the same on the car and in the simulator.
 # navigation and joystick keep the values of f1tenth_stack/config/mux.yaml. keyboard is ours: keyboard and Foxglove
 # teleop (teleop_bridge in the simulator), below the gamepad so the gamepad always takes over.
+# emergency: speed 0 from joy_shaper while the RB stop is on, also without the gamepad (DEC-22). Silent otherwise.
 # Planned with safety (DEC-22, DEC-25, DEC-28, DEC-29), each added when its topic is first sent: a lock nobody sends counts as closed.
 # auto/safety/drive and auto/safety/lock only in plan step 7a, the others in step 3.
 #   topics:
-#     emergency: {topic: emergency/joy/stop, timeout: 0.2, priority: 200}  # joy_shaper: speed 0 while the RB stop is on
 #     battery:   {topic: emergency/battery/stop, timeout: 0.2, priority: 200}  # safety node: speed 0 on a low battery
 #     system:    {topic: system/drive,       timeout: 0.2, priority: 150}  # mode node: speed 0 in IDLE and after a run
 #     aeb:       {topic: auto/aeb/stop,      timeout: 0.2, priority: 50}   # AEB: speed 0 for an obstacle
@@ -17,6 +17,10 @@
 ackermann_mux:
   ros__parameters:
     topics:
+      emergency:
+        topic   : emergency/joy/stop
+        timeout : 0.2
+        priority: 200
       navigation:
         topic   : auto/drive
         timeout : 0.2

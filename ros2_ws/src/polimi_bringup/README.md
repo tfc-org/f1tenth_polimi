@@ -48,22 +48,23 @@ Only `/ackermann_cmd` goes from the stack to the hardware; every other row comes
 `common.launch.py` starts what runs unchanged on the car and in the simulator (DEC-03): `ackermann_mux` with [`car/mux.yaml`](../../config/car/mux.yaml), and [`polimi_joy`](../polimi_joy/README.md)'s `joy_shaper`, which turns the gamepad into driving commands:
 
 ```
-/joy ─> joy_shaper ─ /manual/joy/drive ─> ackermann_mux
+/joy ─> joy_shaper ─ /manual/joy/drive, /emergency/joy/stop ─> ackermann_mux
 ```
 
 What the gamepad does, and the nodes behind it: [`polimi_joy`](../polimi_joy/README.md).
 
 | Input, highest priority first | Topic | Timeout |
 |---|---|---|
+| `emergency` | `/emergency/joy/stop`, only while the RB stop is on | 0.2 s |
 | `joystick` | `/manual/joy/drive` | 0.2 s |
 | `keyboard` | `/manual/key/drive` | 0.2 s |
 | `navigation` | `/auto/drive` | 0.2 s |
 
 The priorities are in [Driving](../../../docs/software/driving.md#inputs).
 
-The mux publishes `/ackermann_cmd`. The launch stops if the gamepad does not have the highest priority, if a timeout is 0: for the mux that means none, and a lost gamepad would keep control; or if `joy_node`'s rate is too slow for the `joystick` timeout. `joy_shaper` takes that timeout from `mux.yaml` too. Hold teleop to drive: it wins while it sends, and the input drops 0.2 s after the last message. `joystick` and `navigation` keep `f1tenth_stack`'s values; `keyboard` is ours, below the gamepad so the gamepad always takes over.
+The mux publishes `/ackermann_cmd`. The launch stops if the emergency stop does not have the highest priority and the gamepad the next one, if a timeout is 0: for the mux that means none, and a lost gamepad would keep control; or if `joy_node`'s rate is too slow for the `joystick` timeout. `joy_shaper` takes that timeout and the stop's from `mux.yaml` too. Hold teleop to drive: it wins while it sends, and the input drops 0.2 s after the last message. `joystick` and `navigation` keep `f1tenth_stack`'s values; `keyboard` is ours, below the gamepad so the gamepad always takes over.
 
-With a gamepad connected neither the keyboard nor autonomy can drive: [Driving](../../../docs/software/driving.md#gamepad), also for the buttons. The emergency stops and `/system/drive` above the gamepad, the AEB input, `/auto/joy_lost/stop` and `/auto/lock` (`TDD_F1tenth` DEC-22, DEC-28, DEC-29) join `mux.yaml` and this layer with the safety step (`TDD_F1tenth` plan step 3). `/auto/safety/drive` and `/auto/safety/lock` (DEC-25) join in step 7a, when the safety node starts to send them: a lock that nobody sends counts as closed, and autonomy would never move.
+With a gamepad connected neither the keyboard nor autonomy can drive: [Driving](../../../docs/software/driving.md#gamepad), also for the buttons. The battery's emergency stop and `/system/drive` above the gamepad, the AEB input, `/auto/joy_lost/stop` and `/auto/lock` (`TDD_F1tenth` DEC-22, DEC-28, DEC-29) join `mux.yaml` and this layer with the safety step (`TDD_F1tenth` plan step 3). `/auto/safety/drive` and `/auto/safety/lock` (DEC-25) join in step 7a, when the safety node starts to send them: a lock that nobody sends counts as closed, and autonomy would never move.
 
 ## Tests
 

@@ -4,16 +4,17 @@ How to drive the car and the simulator by hand: the inputs, their priorities, an
 
 ## Inputs
 
-Every command goes through the stack's mux ([`mux.yaml`](../../ros2_ws/config/car/mux.yaml)). Three inputs, highest priority first:
+Every command goes through the stack's mux ([`mux.yaml`](../../ros2_ws/config/car/mux.yaml)). Four inputs, highest priority first:
 
 | Input | Topic | Priority | From |
 |---|---|---|---|
+| Emergency stop | `/emergency/joy/stop` | 200 | `joy_shaper`, from RB until LB: speed 0. Silent otherwise |
 | Gamepad | `/manual/joy/drive` | 100 | `joy_shaper`, from `/joy` ([Gamepad](#gamepad)) |
 | Keyboard, Foxglove | `/manual/key/drive` | 99 | `teleop_bridge`, from `/cmd_vel` |
 | Autonomy | `/auto/drive` | 10 | the stack |
 
 - An input wins while its messages arrive and drops 0.2 s after the last one.
-- The gamepad beats the keyboard; both beat autonomy.
+- The emergency stop beats everything; the gamepad beats the keyboard; both beat autonomy.
 - On the car the keyboard has no source by default (keyboard teleop over the laptop link); in the simulator it is `make teleop` or the Foxglove panel ([Keyboard and Foxglove](#keyboard-and-foxglove)).
 
 **Operating modes are planned, not built:** eight of them, IDLE at start, then mapping, DRIVE and laps, changed with a button; mapping and laps wait for A before they start (`RASD_F1tenth` FR-MOD; the figure is in `TDD_F1tenth`, Operating modes). Until then nothing below depends on a mode.
@@ -38,17 +39,18 @@ Game style, like most driving games. `joy_shaper`, in [`polimi_joy`](../../ros2_
 | **LT** (analog) | **With RT pressed: brake.** Half LT halves the speed, full LT is speed 0, and it never reverses. **With RT released: reverse**, up to 1.0 m/s (`max_reverse`). So full LT held while RT is let go starts to reverse |
 | **Left stick** left / right | Steering: 0.05 deadzone, expo 0.6 (about 0.12 of the lock at a third of the stick instead of 0.26), up to the steering limit |
 | Release both triggers | Speed 0; the stick still steers, so a car rolling or braking in a curve can stay in it |
-| **RB** | **Emergency stop**, latched: speed 0 at the gamepad's priority 100, whatever the triggers do. The wheels keep the last steering, so a car braking in a curve stays in it; the stick does nothing until the stop is cleared. If the stick was let go first, the wheels are already straight. The sim log prints `EMERGENCY STOP` |
-| **LB** | Clears the emergency stop, on a new press with RB released: an LB already held does nothing. Release the triggers before driving again: a trigger held through the reset does nothing |
+| **RB** | **Emergency stop**, latched: speed 0 above every other input, whatever the triggers do, and whoever was driving. The wheels keep the last steering the car got, so a car braking in a curve stays in it; the stick does nothing until the stop is cleared. If the stick was let go first, the wheels are already straight. The sim log prints `EMERGENCY STOP` |
+| **LB** | Clears the emergency stop, on a new press with RB released: an LB already held does nothing. The car obeys again 0.2 s later. Release the triggers before driving again: a trigger held through the reset does nothing |
 | **D-pad up / down** | Speed limit ±0.5 m/s per press, 0.5 to 5.0 m/s; the log prints `max speed 3.0 m/s` |
 | **D-pad right / left** | Steering limit ±10% of full lock (0.34 rad) per press, 10% to 100% (start 100%); the log prints `max steer 80% of full lock` |
 | Any other button, right stick | Nothing |
 
 - Live: `ros2 param set /joy_shaper max_speed 3.0` (also `max_reverse`, `max_steer`, `steer_deadzone`, `steer_expo`; out-of-range values are refused). It lasts until the node restarts. For good: edit [`joy_shaper.yaml`](../../ros2_ws/config/car/joy_shaper.yaml), then `make jet-sync jet-start` for the car. Write speeds with a decimal point, `3.0`: a wrong value stops the launch and is named. The car's ceiling is 5.0 m/s (`top_speed_mps` in `joy_shaper.yaml`; the VESC's `speed_max` allows about 5.04 m/s).
 - A trigger drives only after it has once been seen released: SDL can report a trigger at half travel before its first event. Released means a travel of at most `enable_threshold` (0.05). **A worn trigger that does not come back that far never drives:** raise `enable_threshold` in [`joy_shaper.yaml`](../../ros2_ws/config/car/joy_shaper.yaml) above where it rests, below 0.5.
-- **The emergency stop is the gamepad's, not the car's:** it holds speed 0 only while the pad keeps sending. Pad lost (or `make joy` stopped): the mux drops the gamepad after 0.2 s, and autonomy (`/auto/drive`) could drive again. The stop that also holds without the gamepad, `/emergency/joy/stop`, is planned (`TDD_F1tenth` DEC-22, plan step 3). Two more stops are planned: a lost gamepad stops autonomy and sets IDLE, so the keyboard stops too (`/auto/joy_lost/stop`, DEC-29), and a low battery stops everybody (`/emergency/battery/stop`, DEC-28), which only a restart clears, not LB.
+- **The emergency stop also holds without the gamepad:** after RB, a lost pad (or `make joy` stopped) changes nothing, and neither the keyboard nor autonomy can move the car. Only LB clears it: connect the pad again, any pad with a file. Without one, restart the stack (`make jet-start`, or the simulator): that clears it too.
+- **Without RB, a lost pad stops nobody else:** autonomy (`/auto/drive`) could drive again after 0.2 s. **And if `joy_shaper` crashes during a stop, the stop is gone** after 0.2 s, and it starts again without it. The mode node will hold the car then (`TDD_F1tenth` DEC-22, plan step 3). Two more stops are planned: a lost gamepad stops autonomy and sets IDLE, so the keyboard stops too (`/auto/joy_lost/stop`, DEC-29), and a low battery stops everybody (`/emergency/battery/stop`, DEC-28), which only a restart clears, not LB.
 - **While the pad is connected, neither the keyboard nor autonomy can drive:** with no trigger pressed the pad sends speed 0 at priority 100, whatever button is held. That speed 0 is all that holds autonomy back until `/auto/lock` is built (`TDD_F1tenth` DEC-22). To drive with the keyboard or try a controller, disconnect the pad (in the simulator: stop `make joy`).
-- Pad lost (or `make joy` stopped): nothing is sent, `/joy` stops, the mux drops the input after 0.2 s and the car stops. Nothing repeats the last command.
+- Pad lost (or `make joy` stopped): nothing is sent, `/joy` stops, the mux drops the input after 0.2 s and the car stops. Nothing repeats the last command, except the emergency stop.
 
 ### Button and axis numbers
 
