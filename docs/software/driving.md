@@ -20,6 +20,8 @@ Every command goes through the stack's mux ([`mux.yaml`](../../ros2_ws/config/ca
 
 **Before the laps (planned):** in DRIVE, put the car on the track, facing the way it should go: the laps go in the direction closest to where the car points when A is pressed. Then press "+" (LAPS_WAITING) and A; driving before A goes back to DRIVE. **Nothing checks where the car is:** from far away A is accepted too, and the car crosses the room by itself to reach the track.
 
+**Choosing the pose (planned):** when several poses fit, for example in a symmetric room, Foxglove shows them. Click near the right one with **Pose estimate**, in the direction the car faces. **Never use that tool during the laps or the automatic lines:** it moves the pose at any time, and the car would drive from the wrong place.
+
 ## Gamepad
 
 Game style, like most driving games. `joy_shaper` turns each `/joy` into one driving command on `/manual/joy/drive` ([`joy_shaper.yaml`](../../ros2_ws/config/car/joy_shaper.yaml)). On the car `/joy` comes from `joy_node`, through `joy_remap`; in the simulator `make joy` sends it from the host ([Drive (gamepad)](simulator.md#drive-gamepad)).
