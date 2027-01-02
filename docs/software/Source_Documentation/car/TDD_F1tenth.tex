@@ -360,7 +360,7 @@ Every node of the stack in the final delivery (V2) and every connection between 
   \node[lab, text=stacktopic] at (490,582) {\texttt{/map/floor}\\\texttt{/map/floor/views}};
   \node[lab, text=stacktopic] at (290,658) {\texttt{/map/floor}};
   \node[lab, text=stacktopic] at (490,736) {\texttt{/map/floor/track}\\\texttt{/map/floor/}\\\texttt{tape\_distance}};
-  \node[lab, text=stackservice] at (955,350) {on and off\\\texttt{/initialpose}};
+  \node[lab, text=stackservice] at (955,350) {on and off\\\textcolor{stacktopic}{\texttt{/initialpose}}};
   \node[lab, text=stacktopic] at (1220,350) {\texttt{/initialpose}};
   \node[lab, text=stacktopic] at (1342,350) {\texttt{/localization/}\\\texttt{pose}};
   \node[lab, text=stacktopic] at (1120,428) {\texttt{/amcl\_pose}};
@@ -450,8 +450,32 @@ Every node of the stack in the final delivery (V2) and every connection between 
   \draw[fill=lightgray, draw=darkgray, line width=1.2pt, rounded corners=6pt] (80,2282) rectangle (2430,2402);
   \node[font=\sffamily\normalsize\bfseries, anchor=base west] at (108,2332) {The car, or the simulator};
   \node[font=\sffamily\footnotesize, anchor=base west] at (108,2368) {\texttt{f1tenth\_system} or \texttt{f1tenth\_gym\_ros}, closed: the same topics from both. It takes only \texttt{/ackermann\_cmd}; what it sends goes up on the right to the lanes.};
+  \draw[draw=darkgray, line width=0.5pt, rounded corners=3pt] (80,-84) rectangle (2430,-20);
+  \node[font=\sffamily\footnotesize\bfseries, anchor=west] at (100,-52) {Legend};
+  \draw[fill=accent, draw=accent, rounded corners=2pt] (200,-65) rectangle (244,-39);
+  \node[anchor=west] at (254,-52) {decides: mode node, controllers};
+  \draw[fill=white, draw=darkgray, line width=0.8pt, rounded corners=2pt] (510,-65) rectangle (554,-39);
+  \node[anchor=west] at (564,-52) {any other node};
+  \draw[link, st] (700,-52) -- (756,-52);
+  \node[anchor=west] at (766,-52) {mode or state};
+  \draw[link, to] (890,-52) -- (946,-52);
+  \node[anchor=west] at (956,-52) {topic};
+  \draw[link, ac] (1030,-52) -- (1086,-52);
+  \node[anchor=west] at (1096,-52) {action};
+  \draw[link, se] (1175,-52) -- (1231,-52);
+  \node[anchor=west] at (1241,-52) {service, on and off};
+  \draw[lane] (1410,-52) -- (1480,-52);
+  \node[anchor=west] at (1490,-52) {shared topic};
+  \draw[lane] (1610,-52) -- (1680,-52);
+  \draw[wire] (1645,-74) -- (1645,-52);
+  \node[send] at (1645,-52) {};
+  \node[anchor=west] at (1690,-52) {the node on this line sends it};
+  \draw[lane] (1930,-52) -- (2000,-52);
+  \draw[wire, {Stealth[length=2mm]}-] (1965,-76) -- (1965,-52);
+  \node[read] at (1965,-52) {};
+  \node[anchor=west] at (2010,-52) {the node on this line reads it};
 \end{tikzpicture}
-\caption{The whole stack \planned. Filled boxes decide: the mode node and the three controllers. Orange: the mode and the states; grey: other topics; green: actions; blue: services and the ROS lifecycle. What stays inside a subsystem, and what the mode node and the controllers tell each other, is a line of its own. What crosses from one subsystem to another is on a lane in the middle: a violet square is a node that sends the topic, a dot one that reads it, and the vertical line leads to the node. Only in V1, without EKF 2, does \code{/amcl\_pose} reach the localization controller, and do AMCL and SLAM send \code{map}\arrowto\code{odom}. \code{foxglove\_bridge} shows every topic but the raw images; its dots mark the topics made for it.}\label{fig:stack}
+\caption{The whole stack \planned. What stays inside a subsystem, and what the mode node and the controllers tell each other, is a line of its own. What crosses from one subsystem to another is on a lane in the middle. Only in V1, without EKF 2, does \code{/amcl\_pose} reach the localization controller, and do AMCL and SLAM send \code{map}\arrowto\code{odom}. \code{foxglove\_bridge} shows every topic but the raw images; its dots mark the topics made for it.}\label{fig:stack}
 \end{docfigure}
 
 \subsubsection{Sensor path}
