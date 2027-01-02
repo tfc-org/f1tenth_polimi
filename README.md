@@ -42,6 +42,7 @@ f1tenth_polimi/
 │   ├── src/
 │   │   ├── f1tenth_system/   # Submodule: the car's hardware (our fork: upstream's drivers + polimi_car)
 │   │   ├── f1tenth_gym_ros/  # Submodule: the simulator (our fork: bridge + polimi_sim)
+│   │   ├── polimi_interfaces/ # The message types of our own: the operating mode, the state of a controller
 │   │   ├── polimi_joy/       # From the gamepad to driving commands, on the car and in the simulator
 │   │   ├── polimi_bringup/   # The car: the car interface (README), car.launch.py, the driving stack (common.launch.py)
 │   │   └── polimi_sim_bringup/  # The simulator with the same driving stack: sim.launch.py. Not on the car
@@ -106,6 +107,7 @@ Runbooks:
 | [Docker](docs/software/docker.md) | Services, networking, day-to-day commands, rebuilds, the tests (`make test`), checking the Python code (`make lint`), car bringup, PyCharm interpreter, cleanup |
 | [Jetson](docs/software/jetson.md) | The car's computer: connect over USB-C (`make jet-ssh`), internet through the laptop, its image (`make jet-build`, `jet-push`, `jet-deploy`), a new one from scratch (`flash.sh`, then `make setup`), `make check`, the USB fixes, the LiDAR's address (`make lidar`), its drivers (`make jet-start`, `jet-stop`, `jet-status`), the running car in Foxglove (`make jet-view`), ports and power |
 | [Car interface](ros2_ws/src/polimi_bringup/README.md) | The topics and frames between the stack and the car or simulator, `car.launch.py`, the driving stack (`common.launch.py`), the mux |
+| [Message types](ros2_ws/src/polimi_interfaces/README.md) | Our own types, `Mode` and `State`: fields, topics, how to change one |
 | [Gamepad package](ros2_ws/src/polimi_joy/README.md) | `joy_remap` and `joy_shaper`: from `/joy_raw` to `/manual/joy/drive`, their configs and tests |
 | [Simulator bringup](ros2_ws/src/polimi_sim_bringup/README.md) | `sim.launch.py`: the simulator with the car's driving stack, the gamepad from the host, the tests that keep the two sides the same |
 | [Driving](docs/software/driving.md) | Driving by hand, the same on the car and in the simulator: inputs and mux priorities, gamepad controls (RT / LT / left stick, RB stop, D-pad limits), keyboard keys |

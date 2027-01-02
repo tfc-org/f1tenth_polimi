@@ -635,7 +635,7 @@ The simulator replaces only the VESC, the motor, the chassis and the sensors. Al
 \end{itemize}
 
 \decision{DEC-05}{\code{polimi\_bringup} holds the contract, the common layer's launch and the car's; \code{polimi\_sim\_bringup} the simulator's; one package per function for the rest \dec}
-Functions have different dependencies (the camera stack versus none) and their own tests. The simulator's package uses the car's, never the reverse, and is not on the car. The joystick's nodes are in \code{polimi\_joy}: \code{polimi\_bringup} starts them and uses their checks of the configs, never the reverse.
+Functions have different dependencies (the camera stack versus none) and their own tests. The simulator's package uses the car's, never the reverse, and is not on the car. The joystick's nodes are in \code{polimi\_joy}: \code{polimi\_bringup} starts them and uses their checks of the configs, never the reverse. The types of our own are in \code{polimi\_interfaces}, which holds nothing else: ROS cannot generate them from a Python package.
 \decsrc{R3, 28 Dec 2026, 2 Jan 2027}
 
 \decision{DEC-06}{The car's hardware starts from our package \code{polimi\_car} in the \code{f1tenth\_system} fork, not from \code{f1tenth\_stack}'s bringup \dec}
@@ -725,7 +725,7 @@ driving controller (DEC-20) & \code{/auto/state} & ready, planning, driving, fin
 \begin{itemize}
   \item \lead{No controller} for planning, which only answers the driving controller, nor for safety: it crosses all subsystems, is the same in every mode, and its stops go straight to the mux (DEC-22, DEC-25).
   \item \lead{Why a state, not commands:} a controller that starts again reads the present mode and catches up, and the mode node does not have to know SLAM, AMCL or the planners.
-  \item \lead{Messages:} two types of our own, in the package that the actions of DEC-20 need too. The mode: its name, a number that goes up at each change, and ``new map'' (Y). A state: its name, the number of the mode it answers to, and the reason. The mode node ignores an old number, so the ``failed'' of the last run cannot end the new one. All go out at each change and at a fixed rate, so a silent node is noticed (a setting).
+  \item \lead{Messages:} two types of our own, \code{Mode} and \code{State}, in \code{polimi\_interfaces} (built, 2 Jan 2027; nothing sends them yet), where the actions of DEC-20 go too. The mode: its name, a number that goes up at each change, and ``new map'' (Y). A state: its name, the number of the mode it answers to, and the reason. The mode node ignores an old number, so the ``failed'' of the last run cannot end the new one. All go out at each change and at a fixed rate, so a silent node is noticed (a setting).
   \item \lead{A} is accepted or refused, with the reason, on the states already there, each with the present number; a silent controller means refused.
   \begin{itemize}
     \item \textbf{Laps:} map saved, localized, driving controller ready, \code{/auto/safety/lock} open.
@@ -802,7 +802,7 @@ Not localized & covariance over the second limit; \code{map}\arrowto\code{odom} 
 \toprule
 \hd{Action, from the driving controller} & \hd{To} & \hd{What it does} \\
 \midrule
-\code{/auto/plan/laps}\newline \code{/auto/plan/lines} & track planner\newline line planner (DEC-21) & One type for both, ours: the result is a \code{nav\_msgs/Path} in driving order, or the reason why there is none \\
+\code{/auto/plan/laps}\newline \code{/auto/plan/lines} & track planner\newline line planner (DEC-21) & One type for both, ours, in \code{polimi\_interfaces}: the result is a \code{nav\_msgs/Path} in driving order, or the reason why there is none \\
 \code{/auto/path/follow} & path follower & Drives an open path to its end, a closed one until it is cancelled. \code{nav2\_msgs/\allowbreak FollowPath}, already in the image with AMCL: the path in, regular reports while it drives, then how it ended \\
 \bottomrule
 \end{tabularx}
@@ -1304,7 +1304,7 @@ Hours of work left, by hand, for a developer who knows the code, review and test
 \toprule
 \hd{Step} & \hd{Hours} \\
 \midrule
-3. Safety: modes, lock, AEB, battery & 41 \\
+3. Safety: modes, lock, AEB, battery & 39 \\
 4. Camera on the bench: tape, floor, bags & 8 \\
 6. The car built & 30 \\
 7a. SLAM, map store, AMCL, mapping and localization controllers, safety node & 60 \\
@@ -1314,14 +1314,14 @@ Hours of work left, by hand, for a developer who knows the code, review and test
 8. Car bringup: calibration, safety tests & 20 \\
 9. V2, hybrid localization & 80 \\
 \midrule
-\textbf{Total} & \textbf{349} \\
+\textbf{Total} & \textbf{347} \\
 \bottomrule
 \end{tabularx}
 
 \begin{enumerate}
   \item \textbf{Jazzy migration:} Jazzy images, the JAX gym, the simulator fork as a submodule. Done (9 Nov 2026).
   \item \textbf{\code{polimi\_bringup}:} done (11 Dec 2026). The car interface README, \code{common.launch.py}, \code{car.launch.py}, our \code{mux.yaml}; \code{simcar} calls \code{sim.launch.py}, in \code{polimi\_sim\_bringup} since 28 Dec 2026; with DEC-08 the mux leaves the simulator fork. It starts with the simulator's own names (\code{TDD\_Gym} DEC-10), done: truth under \code{sim\_world}, the gym's map and reset input on \code{/sim/map} and \code{/sim/initialpose}, so \code{/map}, \code{map} and \code{/initialpose} are free for SLAM and AMCL.
-  \item \textbf{Safety:} the stops and the lock of DEC-22, the operating modes (FR-MOD) and AEB, before the VESC joins \code{hardware.launch.py}, tested in the simulator on \code{/joy} from a gamepad on the host (\code{joy\_udp}). In this order: \code{/emergency/joy/stop} (DEC-22), done (2 Jan 2027); our small package of types and the mode node with \code{/system/drive} and \code{/auto/lock} (DEC-16), for now without \code{/auto/safety/lock} and without the states of the controllers: each is read from the step that builds it, and until step 7c A alone opens the lock. The panel of \code{/system/mode} in Foxglove (\code{sensors.json}) then needs the new type and the two new modes. After it the silent joystick (DEC-17), the A, X and Y buttons, the gamepad's buttons in Foxglove for the simulator (\code{TDD\_Gym}, Components), AEB (DEC-27) with a first threshold (T-25), then the safety node with its two stops alone, low battery and lost joystick, and \code{battery\_model} (DEC-28, DEC-29), so both are there before the car first drives. \code{/auto/aeb/alive} is read from step 7a on, when the safety node gets its other parts; until then nothing notices a dead AEB. The buttons in Foxglove come after DEC-17: until then a gamepad at rest sends speed 0 above the keyboard and Foxglove's Teleop panel.
+  \item \textbf{Safety:} the stops and the lock of DEC-22, the operating modes (FR-MOD) and AEB, before the VESC joins \code{hardware.launch.py}, tested in the simulator on \code{/joy} from a gamepad on the host (\code{joy\_udp}). In this order: \code{/emergency/joy/stop} (DEC-22), done (2 Jan 2027); our types, in \code{polimi\_interfaces} (DEC-16), done (2 Jan 2027); the mode node with \code{/system/drive} and \code{/auto/lock} (DEC-16), for now without \code{/auto/safety/lock} and without the states of the controllers: each is read from the step that builds it, and until step 7c A alone opens the lock. The panel of \code{/system/mode} in Foxglove (\code{sensors.json}) then needs the new type and the two new modes. After it the silent joystick (DEC-17), the A, X and Y buttons, the gamepad's buttons in Foxglove for the simulator (\code{TDD\_Gym}, Components), AEB (DEC-27) with a first threshold (T-25), then the safety node with its two stops alone, low battery and lost joystick, and \code{battery\_model} (DEC-28, DEC-29), so both are there before the car first drives. \code{/auto/aeb/alive} is read from step 7a on, when the safety node gets its other parts; until then nothing notices a dead AEB. The buttons in Foxglove come after DEC-17: until then a gamepad at rest sends speed 0 above the keyboard and Foxglove's Teleop panel.
   \item \textbf{Camera on the bench}, before the car is built: the 335L with \code{orbbec\_camera}, its topic names (\cref{sec:interfaces}) and mode (\code{config/car/camera.yaml}): done (24 Dec 2026). Still to do: the tape and floor chosen (RASD A-002, A-003; \code{TDD\_Gym} S-04), the first bags of the real tape, each with the stand's camera pose in \code{/tf\_static} (\code{TDD\_Gym}).
   \item \textbf{Simulator camera} (\code{TDD\_Gym}): the drawn camera, for AC-V1-02 in the simulator: done (26 Nov 2026), ahead of the bag replay, which waits for the bench bags. The room world with a taped track and \code{track\_monitor} came first, after the \code{/sim} names: done.
   \item \textbf{The car built.} It runs beside the software steps, and is done before the first measurement on the car, in step 7a. Owner \tbd, order date \tbd. In this order:
