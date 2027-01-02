@@ -113,12 +113,12 @@ The seam sits below the mux, at \code{/ackermann\_cmd}, the topic the VESC reads
 \endhead
 \multicolumn{3}{@{}l}{\textit{Logic}} \\
 \code{slam\_toolbox} & Map the room (FR-MAP) & \code{/scan}, TF \arrowto\ \code{/map}, while it runs \\
-map store \planned & Saves a map as one set, and loads one: the newest, or \code{map\_name} (FR-MAP-004, FR-PTH-005, DEC-26) & the parts of the set, \code{/system/mode} \arrowto\ \code{maps/saved/}; \code{/map} while SLAM does not run; the saved track, latched \\
+map store \planned & Saves a map as one set, and loads one: the newest, or \code{map\_name} (FR-MAP-004, FR-PTH-005, DEC-26) & the parts of the set, \code{/system/mode} \arrowto\ \code{maps/saved/}; \code{/map} while SLAM does not run; \code{/map/track}, the saved track, latched \\
 AMCL & Pose in the room map (FR-LOC) & \code{/scan}, TF \code{odom}\arrowto\code{base\_link}, \code{/map} \arrowto\ TF \code{map}\arrowto\code{odom}, \code{/amcl\_pose}; in V2 only \code{/amcl\_pose} (DEC-23) \\
 localization helper \planned & Finds the pose in the whole map when the car is not localized, and checks the scan's fit when A is pressed (DEC-18) & \code{/scan}, \code{/map}, TF, \code{/localization/state}, \code{/localization/check\_scan} (from the mode node, at A) \arrowto\ \code{/initialpose} (AMCL's start pose), EKF 2's start pose, \code{/localization/scan\_fits} \\
 floor picture \planned & Joins the camera's views into one picture of the floor in the map (DEC-19) & camera image, info, SLAM's poses \arrowto\ floor picture \\
 line planner \planned & Later (V1b): the parallel lines of automatic mapping (DEC-21) & a request from the mode node at A, \code{/map}, floor picture, \code{opennav\_coverage} \arrowto\ \code{/auto/path} \\
-track planner \planned & The path of the laps: the saved track, in the direction the car faces (FR-PTH-002, 006, DEC-20) & saved track (map store), \code{/system/mode}, TF \arrowto\ \code{/auto/path} \\
+track planner \planned & The path of the laps: the saved track, in the direction the car faces (FR-PTH-002, 006, DEC-20) & \code{/map/track} (the saved track), \code{/system/mode}, TF \arrowto\ \code{/auto/path} \\
 EKF 1 (\code{robot\_localization}) & Fused \code{odom}, on wheel odometry alone when there is no IMU (DEC-15) \planned & \code{/odom}, IMU (optional) \arrowto\ TF \code{odom}\arrowto\code{base\_link} \\
 EKF 2 (\code{robot\_localization}) \target{V2} & Fused pose in the map: hybrid localization (FR-ADV-011, DEC-23) & \code{/odom}, IMU (optional), \code{/amcl\_pose}, pose of the tape matcher (optional) \arrowto\ TF \code{map}\arrowto\code{odom}, fused pose \\
 tape matcher \target{V2} & Turns the points of the tape into a pose with its covariance (FR-ADV-012, \cref{sec:tapematcher}) & points of \code{polimi\_lines}, distance image of the saved map, EKF 2's pose, TF \arrowto\ pose for EKF 2 \\
@@ -618,7 +618,7 @@ Safety node dead & silent, so closed & the same \\
 \begin{itemize}
   \item \lead{Why:} only SLAM publishes \code{/map}, and only while it runs: after a restart nobody would.
   \item \lead{Writes} the set of DEC-19 while MAPPING runs. \lead{Loads} the newest, or \code{map\_name}, at the start and when MAPPING ends; without a complete set it sends nothing, and the car is not localized.
-  \item \lead{Owner of \code{/map}:} SLAM from A until the end of MAPPING, the map store otherwise, through \code{nav2\_map\_server}, already in the image. The saved track is latched too, for the track planner (DEC-20) and the live view.
+  \item \lead{Owner of \code{/map}:} SLAM from A until the end of MAPPING, the map store otherwise, through \code{nav2\_map\_server}, already in the image. The saved track is on \code{/map/track} (\code{nav\_msgs/Path}), latched, for the track planner (DEC-20) and the live view: under \code{/map} because it is saved with the map and in its coordinates.
   \item \lead{Folder:} \code{maps/saved/}. In \code{maps/<world>/} the simulator writes its worlds again at every start, so the newest would be one of those.
   \decsrc{RASD FR-MAP-004, FR-PTH-005; 31 Dec 2026}
 \end{itemize}
